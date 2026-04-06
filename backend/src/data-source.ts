@@ -11,6 +11,7 @@ import { SystemList } from "./entities/SystemList";
 import { SystemListItem } from "./entities/SystemListItem";
 import { FormDefinition } from "./entities/FormDefinition";
 import { FormRecord } from "./entities/FormRecord";
+import { Report } from "./entities/Report";
 import * as dotenv from "dotenv";
 
 dotenv.config();
@@ -35,7 +36,8 @@ export const AppDataSource = new DataSource({
     SystemList, 
     SystemListItem,
     FormDefinition,
-    FormRecord
+    FormRecord,
+    Report
   ],
   migrations: [],
   subscribers: [],

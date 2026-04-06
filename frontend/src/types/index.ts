@@ -222,3 +222,15 @@ export interface LogframeComment {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface Report {
+  id: string;
+  title: string;
+  dataset: string;
+  outputType: string;
+  metadata?: Record<string, any>;
+  createdById?: string;
+  createdBy?: User;
+  createdAt: string;
+  updatedAt: string;
+}

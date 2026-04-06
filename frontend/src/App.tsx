@@ -11,6 +11,7 @@ import FormRecords from "./pages/FormRecords";
 import Settings from "./pages/Settings";
 import Activities from "./pages/Activities";
 import ActivityDetail from "./pages/ActivityDetail";
+import Analytics from "./pages/Analytics";
 import PublicForm from "./pages/PublicForm";
 
 export default function App() {
@@ -31,6 +32,9 @@ export default function App() {
         <Route path="forms" element={<Forms />} />
         <Route path="forms/:id/design" element={<FormDesign />} />
         <Route path="forms/:id/records" element={<FormRecords />} />
+        
+        {/* Analytics Module */}
+        <Route path="analytics" element={<Analytics />} />
         
         {/* Settings */}
         <Route path="settings" element={<Settings />} />

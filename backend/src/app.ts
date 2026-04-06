@@ -8,6 +8,7 @@ import roleRoutes from "./routes/roleRoutes";
 import permissionRoutes from "./routes/permissionRoutes";
 import systemListRoutes from "./routes/systemListRoutes";
 import formRoutes from "./routes/formRoutes";
+import reportRoutes from "./routes/reportRoutes";
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use("/api/roles", roleRoutes);
 app.use("/api/permissions", permissionRoutes);
 app.use("/api/system-lists", systemListRoutes);
 app.use("/api/forms", formRoutes);
+app.use("/api/reports", reportRoutes);
 
 // Healthy check
 app.get("/health", (req, res) => {
