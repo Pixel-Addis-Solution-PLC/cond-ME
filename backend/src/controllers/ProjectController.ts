@@ -1,0 +1,130 @@
+import { Request, Response } from "express";
+import { AppDataSource } from "../data-source";
+import { Project } from "../entities/Project";
+import { z } from "zod";
+
+const projectSchema = z.object({
+  code: z.string().min(1, "Code is required"),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  startDate: z.string().transform((val) => new Date(val)),
+  endDate: z.string().transform((val) => new Date(val)),
+  status: z.string().default("In Design"),
+  division: z.string().optional(),
+  photo: z.string().optional(),
+  locations: z.array(z.string()).optional(),
+  donors: z.array(z.string()).optional(),
+  sectors: z.array(z.string()).optional(),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
+  budget: z.number().optional(),
+  mainContact: z.string().optional(),
+  implementingPartners: z.array(z.string()).optional(),
+  metadata: z.record(z.string(), z.any()).optional().default({}),
+});
+
+export class ProjectController {
+  private projectRepository = AppDataSource.getRepository(Project);
+
+  async getAll(req: Request, res: Response) {
+    try {
+      const projects = await this.projectRepository
+        .createQueryBuilder("project")
+        .leftJoin("project.nodes", "node")
+        .leftJoin("node.indicators", "indicator")
+        .select("project")
+        .addSelect("COUNT(indicator.id)", "indicatorCount")
+        .groupBy("project.id")
+        .orderBy("project.createdAt", "DESC")
+        .getRawAndEntities();
+
+      const result = projects.entities.map((project, index) => ({
+        ...project,
+        indicatorCount: parseInt(projects.raw[index].indicatorCount || "0", 10),
+      }));
+
+      return res.json(result);
+    } catch (error) {
+      console.error("Error fetching projects:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  async getOne(req: Request, res: Response) {
+    try {
+      const id = req.params.id as string;
+      const project = await this.projectRepository
+        .createQueryBuilder("project")
+        .leftJoin("project.nodes", "node")
+        .leftJoin("node.indicators", "indicator")
+        .where("project.id = :id", { id })
+        .select("project")
+        .addSelect("COUNT(indicator.id)", "indicatorCount")
+        .groupBy("project.id")
+        .getRawAndEntities();
+
+      if (!project.entities[0]) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const result = {
+        ...project.entities[0],
+        indicatorCount: parseInt(project.raw[0].indicatorCount || "0", 10),
+      };
+
+      return res.json(result);
+    } catch (error) {
+      console.error("Error fetching project:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  async create(req: Request, res: Response) {
+    try {
+      const validatedData = projectSchema.parse(req.body);
+      const project = this.projectRepository.create(validatedData as any);
+      const result = await this.projectRepository.save(project);
+      return res.status(201).json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.issues });
+      }
+      console.error("Error creating project:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  async update(req: Request, res: Response) {
+    try {
+      const id = req.params.id as string;
+      const project = await this.projectRepository.findOneBy({ id });
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      const validatedData = projectSchema.partial().parse(req.body);
+      this.projectRepository.merge(project, validatedData as any);
+      const result = await this.projectRepository.save(project);
+      return res.json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Validation error", errors: error.issues });
+      }
+      console.error("Error updating project:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  async delete(req: Request, res: Response) {
+    try {
+      const result = await this.projectRepository.delete(req.params.id);
+      if (result.affected === 0) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      return res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting project:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+}

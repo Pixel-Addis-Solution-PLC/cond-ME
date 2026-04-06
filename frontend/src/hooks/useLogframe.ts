@@ -1,0 +1,102 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import api from "../lib/api";
+import type { LogframeNode } from "../types";
+
+export function useLogframeTree(projectId?: string) {
+  return useQuery<LogframeNode[]>({
+    queryKey: ["logframe", projectId],
+    queryFn: async () => {
+      const { data } = await api.get(`/logframe/project/${projectId}`);
+      return data;
+    },
+    enabled: !!projectId,
+  });
+}
+
+export function useCreateLogframeNode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (node: Partial<LogframeNode>) => {
+      const { data } = await api.post("/logframe", node);
+      return data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", variables.projectId] });
+    },
+  });
+}
+
+export function useUpdateLogframeNode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...data }: Partial<LogframeNode> & { id: string }) => {
+      const { data: result } = await api.put(`/logframe/${id}`, data);
+      return result;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", data.projectId] });
+    },
+  });
+}
+
+export function useDeleteLogframeNode(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/logframe/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
+    },
+  });
+}
+
+export function useDuplicateLogframeNode(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, title, code, includeItems }: { id: string, title?: string, code?: string, includeItems: string[] }) => {
+      const { data } = await api.post(`/logframe/${id}/duplicate`, { title, code, includeItems });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
+    },
+  });
+}
+
+export function useLogframeComments(nodeId: string) {
+  return useQuery({
+    queryKey: ["logframe", "comments", nodeId],
+    queryFn: async () => {
+      const { data } = await api.get(`/logframe/${nodeId}/comments`);
+      return data;
+    },
+    enabled: !!nodeId,
+  });
+}
+
+export function useAddLogframeComment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ nodeId, content }: { nodeId: string, content: string }) => {
+      const { data } = await api.post(`/logframe/${nodeId}/comments`, { content });
+      return data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", "comments", variables.nodeId] });
+    },
+  });
+}
+
+export function useReorderLogframeNode(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { nodeId: string; parentId: string | null; newOrder: number }) => {
+      const { data: result } = await api.put("/logframe/reorder", data);
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
+    },
+  });
+}
