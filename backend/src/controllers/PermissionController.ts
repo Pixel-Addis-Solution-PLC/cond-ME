@@ -40,7 +40,7 @@ export class PermissionController {
 
   async update(req: Request, res: Response) {
     try {
-      const id = req.params.id;
+      const id = req.params.id as string;
       const permission = await this.permissionRepository.findOneBy({ id });
       if (!permission) {
         return res.status(404).json({ message: "Permission not found" });

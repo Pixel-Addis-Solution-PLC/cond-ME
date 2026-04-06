@@ -51,7 +51,7 @@ export class UserController {
 
   async update(req: Request, res: Response) {
     try {
-      const id = req.params.id;
+      const id = req.params.id as string;
       const user = await this.userRepository.findOneBy({ id });
       if (!user) {
         return res.status(404).json({ message: "User not found" });

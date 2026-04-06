@@ -55,7 +55,7 @@ export class RoleController {
 
   async update(req: Request, res: Response) {
     try {
-      const id = req.params.id;
+      const id = req.params.id as string;
       const role = await this.roleRepository.findOneBy({ id });
       if (!role) {
         return res.status(404).json({ message: "Role not found" });

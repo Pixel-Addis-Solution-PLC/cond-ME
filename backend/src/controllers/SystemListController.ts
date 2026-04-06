@@ -43,7 +43,7 @@ export class SystemListController {
   async getOne(req: Request, res: Response) {
     try {
       const list = await this.listRepository.findOne({
-        where: { id: req.params.id },
+        where: { id: req.params.id as string },
         relations: ["items"],
       });
       if (!list) {
@@ -65,8 +65,8 @@ export class SystemListController {
       const savedList = await this.listRepository.save(list);
 
       if (items && items.length > 0) {
-        const listItems = items.map((item) => 
-          this.itemRepository.create({ ...item, systemListId: savedList.id })
+        const listItems = this.itemRepository.create(
+          items.map((item) => ({ ...item, systemListId: savedList.id } as any))
         );
         await this.itemRepository.save(listItems);
       }
@@ -88,7 +88,7 @@ export class SystemListController {
 
   async update(req: Request, res: Response) {
     try {
-      const id = req.params.id;
+      const id = req.params.id as string;
       const list = await this.listRepository.findOne({
         where: { id },
         relations: ["items"]
@@ -120,18 +120,18 @@ export class SystemListController {
           if (itemData.id) {
             const existingItem = list.items.find(i => i.id === itemData.id);
             if (existingItem) {
-              this.itemRepository.merge(existingItem, itemData);
+              this.itemRepository.merge(existingItem, itemData as any);
               await this.itemRepository.save(existingItem);
             }
           } else {
-            const newItem = this.itemRepository.create({ ...itemData, systemListId: id });
+            const newItem = this.itemRepository.create({ ...itemData, systemListId: id } as any);
             await this.itemRepository.save(newItem);
           }
         }
       }
 
       const result = await this.listRepository.findOne({
-        where: { id },
+        where: { id: id as string },
         relations: ["items"],
       });
 

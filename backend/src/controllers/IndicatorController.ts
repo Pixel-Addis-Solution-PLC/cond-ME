@@ -65,7 +65,7 @@ export class IndicatorController {
     try {
       const { id } = req.params;
       const indicator = await this.indicatorRepository.findOne({
-        where: { id },
+        where: { id: id as string },
         relations: ["results"]
       });
       if (!indicator) return res.status(404).json({ message: "Indicator not found" });
