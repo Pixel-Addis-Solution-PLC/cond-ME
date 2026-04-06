@@ -15,7 +15,8 @@ import {
   Plus,
   GitFork,
   Target,
-  Pencil
+  Pencil,
+  Star
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { LogframeNode, Indicator } from "../../types";
@@ -26,7 +27,7 @@ import AddNodeDrawer from "./AddNodeDrawer";
 import LogframeCommentDrawer from "./LogframeCommentDrawer";
 import DuplicateActivityDialog from "./DuplicateActivityDialog";
 import DataVisualizationDialog from "./DataVisualizationDialog";
-import { useDeleteLogframeNode } from "../../hooks/useLogframe";
+import { useDeleteLogframeNode, useToggleActivityFavorite } from "../../hooks/useLogframe";
 
 // Shadcn UI
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
   const [editingIndicator, setEditingIndicator] = useState<Indicator | null>(null);
 
   const deleteNode = useDeleteLogframeNode(projectId);
+  const toggleFavorite = useToggleActivityFavorite();
 
   const {
     attributes,
@@ -113,6 +115,18 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
           >
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </Button>
+
+          {element.type === LogframeNodeType.ACTIVITY && (
+            <button 
+              onClick={() => toggleFavorite.mutate(element)}
+              className={cn(
+                "w-6 h-6 flex items-center justify-center mr-1 transition-all duration-200 hover:scale-110",
+                element.metadata?.isFavorite ? "text-yellow-400" : "text-gray-200 hover:text-yellow-400/50"
+              )}
+            >
+              <Star size={14} fill={element.metadata?.isFavorite ? "currentColor" : "none"} strokeWidth={element.metadata?.isFavorite ? 2 : 1.5} />
+            </button>
+          )}
 
           <div className="flex items-center gap-2.5 min-w-0">
              <LevelBadge level={levelKey} />

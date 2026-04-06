@@ -36,6 +36,37 @@ export function useCreateProject() {
   });
 }
 
+export function useUpdateProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...data }: Partial<Project> & { id: string }) => {
+      const { data: result } = await api.put(`/projects/${id}`, data);
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
+    },
+  });
+}
+
+export function useToggleProjectFavorite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (project: Project) => {
+      const metadata = project.metadata || {};
+      const isFavorite = !metadata.isFavorite;
+      const { data } = await api.put(`/projects/${project.id}`, {
+        metadata: { ...metadata, isFavorite },
+      });
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
+      queryClient.invalidateQueries({ queryKey: ["projects", data.id || data.project?.id] });
+    },
+  });
+}
+
 export function useDeleteProject() {
   const queryClient = useQueryClient();
   return useMutation({

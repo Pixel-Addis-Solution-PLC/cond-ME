@@ -3,8 +3,9 @@ import { GitFork, Database, ArrowLeft, Loader2, AlertCircle, Plus, Search, Filte
 import { useProject } from "../hooks/useProjects";
 import { useLogframeTree } from "../hooks/useLogframe";
 import { useState } from "react";
-import { useCreateLogframeNode, useDeleteLogframeNode } from "../hooks/useLogframe";
+import { useCreateLogframeNode, useDeleteLogframeNode, useToggleActivityFavorite } from "../hooks/useLogframe";
 import AddNodeDrawer from "../components/logframe/AddNodeDrawer";
+import LogframeCommentDrawer from "../components/logframe/LogframeCommentDrawer";
 import ActivityTable from "../components/activities/ActivityTable";
 import { LogframeNodeType } from "../types";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -15,10 +16,13 @@ export default function Activities() {
   const { data: project, isLoading: projectLoading } = useProject(id);
   const { data: tree, isLoading: treeLoading, isError, error } = useLogframeTree(id);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<any>(null);
+  const [selectedChatNode, setSelectedChatNode] = useState<any>(null);
 
   const deleteNode = useDeleteLogframeNode(id!);
   const createNode = useCreateLogframeNode();
+  const toggleFavorite = useToggleActivityFavorite();
 
   if (projectLoading || treeLoading) {
     return (
@@ -84,7 +88,8 @@ export default function Activities() {
   };
 
   const handleChat = (activity: any) => {
-    alert(`Chat for ${activity.title} (Coming soon)`);
+    setSelectedChatNode(activity);
+    setIsChatOpen(true);
   };
 
   return (
@@ -119,12 +124,13 @@ export default function Activities() {
       {/* Table Container */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <ActivityTable 
-          activities={activities} 
+          activities={activities as any} 
           projectId={id!} 
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onCopy={handleCopy}
-          onChat={handleChat}
+          onEdit={handleEdit as any}
+          onDelete={handleDelete as any}
+          onCopy={handleCopy as any}
+          onChat={handleChat as any}
+          onToggleFavorite={(activity: any) => toggleFavorite.mutate(activity)}
         />
       </div>
 
@@ -133,8 +139,15 @@ export default function Activities() {
         onClose={handleClose}
         projectId={id!}
         type={LogframeNodeType.ACTIVITY}
-        node={selectedNode}
+        node={selectedNode as any}
         allNodes={tree || []}
+      />
+
+      <LogframeCommentDrawer 
+        isOpen={isChatOpen}
+        onClose={() => { setIsChatOpen(false); setSelectedChatNode(null); }}
+        nodeId={selectedChatNode?.id || ""}
+        nodeTitle={selectedChatNode?.title || ""}
       />
     </div>
   );

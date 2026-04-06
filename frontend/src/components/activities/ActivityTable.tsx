@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import {
   MessageSquare,
   Edit2,
@@ -23,6 +24,8 @@ interface Activity {
     locations?: string[];
     parentTitle?: string;
     parentCode?: string;
+    plannedTimeline?: Array<{ id: string; startDate: string; endDate: string }>;
+    isFavorite?: boolean;
   };
 }
 
@@ -33,6 +36,7 @@ interface ActivityTableProps {
   onDelete: (id: string, title: string) => void;
   onCopy: (activity: Activity) => void;
   onChat: (activity: Activity) => void;
+  onToggleFavorite: (activity: Activity) => void;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -42,7 +46,7 @@ const STATUS_COLORS: Record<string, string> = {
   "DELAYED": "bg-red-400",
 };
 
-export default function ActivityTable({ activities, projectId, onEdit, onDelete, onCopy, onChat }: ActivityTableProps) {
+export default function ActivityTable({ activities, projectId, onEdit, onDelete, onCopy, onChat, onToggleFavorite }: ActivityTableProps) {
   const { data: users } = useUsers();
 
   const getAssigneeName = (userId?: string) => {
@@ -76,18 +80,32 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
             </tr>
           ) : (
             activities.map((activity) => (
-              <tr key={activity.id} className="group hover:bg-gray-50/30 transition-all">
+              <tr 
+                key={activity.id} 
+                onClick={() => window.location.href = `/projects/${projectId}/activities/${activity.id}`}
+                className="group hover:bg-gray-50/30 transition-all cursor-pointer"
+              >
                 <td className="px-6 py-4 pl-12 relative">
-                  <Star size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-200 group-hover:text-yellow-400 transition-colors cursor-pointer" />
-                  <div className="text-xs font-medium text-gray-700 tracking-tight">
+                  <Star 
+                    size={14} 
+                    onClick={(e) => { e.stopPropagation(); onToggleFavorite(activity); }}
+                    className={cn(
+                      "absolute left-4 top-1/2 -translate-y-1/2 transition-colors cursor-pointer",
+                      activity.metadata?.isFavorite ? "text-yellow-400 fill-yellow-400" : "text-gray-200 hover:text-yellow-400/60"
+                    )} 
+                  />
+                  <Link 
+                    to={`/projects/${projectId}/activities/${activity.id}`}
+                    className="text-xs font-bold text-gray-700 tracking-tight hover:text-primary transition-colors"
+                  >
                     {activity.code} - {activity.title}
-                  </div>
+                  </Link>
                 </td>
                 <td className="px-6 py-4 text-center text-xs text-gray-500 font-mono">
-                  {activity.metadata?.startDate || "-"}
+                  {activity.metadata?.plannedTimeline?.[0]?.startDate || activity.metadata?.startDate || "-"}
                 </td>
                 <td className="px-6 py-4 text-center text-xs text-gray-500 font-mono">
-                  {activity.metadata?.endDate || "-"}
+                  {activity.metadata?.plannedTimeline?.[0]?.endDate || activity.metadata?.endDate || "-"}
                 </td>
                 <td className="px-6 py-4 text-center">
                   <div className="inline-flex px-2 py-1 bg-red-400 text-white text-[10px] font-black rounded-sm shadow-sm ring-1 ring-inset ring-red-500/20">
@@ -121,7 +139,7 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                     <Button 
                       variant="ghost"
                       size="icon"
-                      onClick={() => onChat(activity)}
+                      onClick={(e) => { e.stopPropagation(); onChat(activity); }}
                       title="Comments" 
                       className="h-8 w-8 rounded text-gray-400 hover:text-primary hover:bg-white transition-all shadow-sm p-0"
                     >
@@ -130,7 +148,7 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                     <Button 
                       variant="ghost"
                       size="icon"
-                      onClick={() => onEdit(activity)}
+                      onClick={(e) => { e.stopPropagation(); onEdit(activity); }}
                       title="Edit" 
                       className="h-8 w-8 rounded text-gray-400 hover:text-primary hover:bg-white transition-all shadow-sm p-0"
                     >
@@ -139,7 +157,7 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                     <Button 
                       variant="ghost"
                       size="icon"
-                      onClick={() => onCopy(activity)}
+                      onClick={(e) => { e.stopPropagation(); onCopy(activity); }}
                       title="Copy" 
                       className="h-8 w-8 rounded text-gray-400 hover:text-primary hover:bg-white transition-all shadow-sm p-0"
                     >
@@ -148,7 +166,7 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                     <Button 
                       variant="ghost"
                       size="icon"
-                      onClick={() => onDelete(activity.id, activity.title)}
+                      onClick={(e) => { e.stopPropagation(); onDelete(activity.id, activity.title); }}
                       title="Delete" 
                       className="h-8 w-8 rounded text-gray-400 hover:text-red-500 hover:bg-white transition-all shadow-sm p-0"
                     >

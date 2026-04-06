@@ -36,7 +36,6 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
     startDate: "",
     endDate: "",
     status: "In design",
-    division: "",
     budget: "",
     mainContact: "",
     latitude: "",
@@ -107,7 +106,7 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
                 placeholder="e.g. PROJ-001"
                 value={formData.code}
                 onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                className={cn("h-11 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:border-primary/30 transition-all", errors.code && "border-red-200 bg-red-50/10")}
+                className={cn("h-11 border-2 border-gray-100 rounded-xl text-sm font-medium text-gray-900 focus:border-primary/30 transition-all", errors.code && "border-red-200 bg-red-50/10")}
               />
               {errors.code && <p className="text-[10px] text-red-500 font-bold mt-1 inline-flex items-center gap-1">⚠️ {errors.code}</p>}
             </div>
@@ -120,7 +119,7 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
                 placeholder="Integrated rural development program..."
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                className={cn("min-h-[80px] border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:border-primary/30 transition-all resize-none shadow-sm", errors.title && "border-red-200 bg-red-50/10")}
+                className={cn("min-h-[80px] border-2 border-gray-100 rounded-xl text-sm font-medium text-gray-900 focus:border-primary/30 transition-all resize-none shadow-sm", errors.title && "border-red-200 bg-red-50/10")}
               />
               {errors.title && <p className="text-[10px] text-red-500 font-bold mt-1 inline-flex items-center gap-1">⚠️ {errors.title}</p>}
             </div>
@@ -134,7 +133,7 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
                   type="date"
                   value={formData.startDate}
                   onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                  className="h-11 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:border-primary/30 transition-all"
+                  className="h-11 border-2 border-gray-100 rounded-xl text-sm font-medium text-gray-900 focus:border-primary/30 transition-all"
                 />
               </div>
               <div className="space-y-2">
@@ -145,7 +144,7 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
                   type="date"
                   value={formData.endDate}
                   onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                  className="h-11 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:border-primary/30 transition-all"
+                  className="h-11 border-2 border-gray-100 rounded-xl text-sm font-medium text-gray-900 focus:border-primary/30 transition-all"
                 />
               </div>
             </div>
@@ -154,25 +153,13 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
               <div className="space-y-2">
                 <Label className="text-[11px] font-bold text-gray-400">Status</Label>
                 <Select value={formData.status} onValueChange={(val) => setFormData({ ...formData, status: val || "" })}>
-                  <SelectTrigger className="h-11 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-primary/30">
+                  <SelectTrigger className="h-11 border-2 border-gray-100 rounded-xl text-sm font-medium text-gray-900 bg-white shadow-sm focus:border-primary/30">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-gray-100 shadow-2xl p-1">
                     <SelectItem value="In design" className="py-2.5 text-gray-600 focus:bg-primary/5 cursor-pointer">In design</SelectItem>
                     <SelectItem value="Active" className="py-2.5 text-gray-600 focus:bg-primary/5 cursor-pointer">Active</SelectItem>
                     <SelectItem value="Archived" className="py-2.5 text-gray-600 focus:bg-primary/5 cursor-pointer">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[11px] font-bold text-gray-400">Division unit</Label>
-                <Select value={formData.division} onValueChange={(val) => setFormData({ ...formData, division: val || "" })}>
-                  <SelectTrigger className="h-11 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-primary/30">
-                    <SelectValue placeholder="Select unit..." />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl border-gray-100 shadow-2xl p-1">
-                    <SelectItem value="Division A" className="py-2.5 text-gray-600 focus:bg-primary/5 cursor-pointer">Division A</SelectItem>
-                    <SelectItem value="Division B" className="py-2.5 text-gray-600 focus:bg-primary/5 cursor-pointer">Division B</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -187,7 +174,7 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
                   placeholder="0.00"
                   value={formData.budget}
                   onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                  className="h-11 pl-8 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:border-primary/30 transition-all"
+                  className="h-11 pl-8 border-2 border-gray-100 rounded-xl text-sm font-medium text-gray-900 focus:border-primary/30 transition-all"
                 />
               </div>
             </div>

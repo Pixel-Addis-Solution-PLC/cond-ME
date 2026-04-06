@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { X, Check, Loader2, Plus, Trash2, GitFork } from "lucide-react";
+import { X, Check, Loader2, Plus, Trash2, GitFork, AlertCircle } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useCreateLogframeNode, useUpdateLogframeNode } from "../../hooks/useLogframe";
+import { useProject } from "../../hooks/useProjects";
 import { useUsers } from "../../hooks/useUsers";
 import { useSystemLists } from "../../hooks/useSystemLists";
 import { LogframeNodeType } from "../../types";
-import { cn } from "../../lib/utils";
+import { cn, formatDate } from "../../lib/utils";
 
 // Shadcn UI Imports
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,7 @@ export default function AddNodeDrawer({
 
   const createNode = useCreateLogframeNode();
   const updateNode = useUpdateLogframeNode();
+  const { data: project } = useProject(projectId);
   const { data: users } = useUsers();
   const { data: systemLists } = useSystemLists();
 
@@ -166,8 +168,8 @@ export default function AddNodeDrawer({
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="p-0 sm:max-w-[650px] border-l border-gray-100 flex flex-col h-full bg-white">
-        <SheetHeader className="h-16 px-8 border-b border-gray-100 flex-row items-center gap-4 space-y-0 sticky top-0 bg-white z-10 shrink-0">
+      <SheetContent className="p-0 sm:max-w-[650px] border-l border-gray-200 flex flex-col h-full bg-white">
+        <SheetHeader className="h-16 px-8 border-b border-gray-200 flex-row items-center gap-4 space-y-0 sticky top-0 bg-white z-10 shrink-0">
           <div className="w-10 h-10 rounded-xl bg-[#48c1cf]/10 text-[#48c1cf] flex items-center justify-center shrink-0">
              <GitFork size={20} strokeWidth={2.5} />
           </div>
@@ -185,13 +187,35 @@ export default function AddNodeDrawer({
 
         <div className="flex-1 overflow-y-auto px-10 py-8 space-y-8 scrollbar-thin">
           <section className="space-y-3">
-            <Label className="text-[11px] font-bold text-gray-400 tracking-tight flex items-center justify-between">
-               Title <span className="text-red-400">*</span>
+            <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Goal / Outcome / Output</Label>
+            <Select value={parentId} onValueChange={(val) => setParentId(val || "")}>
+              <SelectTrigger className="h-10 border border-cyan-400/30 ring-inset focus:ring-2 focus:ring-cyan-400/20 rounded-sm text-[13px] font-medium text-gray-700 bg-white shadow-none transition-all">
+                <SelectValue placeholder="Select parent...">
+                   {allNodes.find(n => n.id === parentId)?.code && `${allNodes.find(n => n.id === parentId)?.code} - `}
+                   {allNodes.find(n => n.id === parentId)?.title || "-- Default --"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent className="rounded-sm border-gray-200 shadow-2xl p-0">
+                <SelectItem value="" className="py-2.5 px-3 rounded-none font-medium text-gray-500 italic border-b border-gray-50">-- Default --</SelectItem>
+                {allNodes
+                  .filter(n => n.id !== node?.id && [LogframeNodeType.GOAL, LogframeNodeType.OUTCOME, LogframeNodeType.OUTPUT].includes(n.type))
+                  .map(n => (
+                  <SelectItem key={n.id} value={n.id} className="py-2.5 px-3 rounded-none font-medium text-gray-600 focus:bg-gray-100 border-b border-gray-50 last:border-0 transition-colors cursor-pointer">
+                    {n.code ? `${n.code} - ` : ""}{n.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </section>
+
+          <section className="space-y-3">
+            <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold flex items-center justify-between">
+               Title <span className="text-red-400 text-sm">*</span>
             </Label>
             <Textarea 
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="min-h-[100px] border-2 border-gray-100 rounded-2xl text-sm font-bold text-gray-700 focus:border-[#48c1cf]/30 focus:ring-4 focus:ring-[#48c1cf]/5 transition-all resize-none shadow-sm"
+              className="min-h-[64px] border border-gray-200 rounded-xl text-[13px] font-medium text-gray-800 focus:border-cyan-400/50 focus:ring-4 focus:ring-cyan-400/5 transition-all resize-none shadow-none bg-white"
               placeholder={`Enter ${effectiveType.toLowerCase()} title...`}
               autoFocus
             />
@@ -200,14 +224,16 @@ export default function AddNodeDrawer({
           {effectiveType === LogframeNodeType.ACTIVITY && (
             <>
               <section className="space-y-3">
-                 <Label className="text-[11px] font-bold text-gray-400">Assignee</Label>
+                 <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Assignee</Label>
                  <Select value={assignee} onValueChange={(val) => setAssignee(val || "")}>
-                   <SelectTrigger className="h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-[#48c1cf]/30 transition-all">
-                     <SelectValue placeholder="Assign a user..." />
-                   </SelectTrigger>
-                   <SelectContent className="rounded-xl border-gray-100 shadow-2xl p-1">
+                  <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
+                    <SelectValue placeholder="Select user...">
+                       {users?.find(u => u.id === assignee)?.name}
+                    </SelectValue>
+                  </SelectTrigger>
+                   <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
                      {users?.map(u => (
-                        <SelectItem key={u.id} value={u.id} className="py-3 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer">
+                        <SelectItem key={u.id} value={u.id} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer">
                            {u.name}
                         </SelectItem>
                      ))}
@@ -215,45 +241,78 @@ export default function AddNodeDrawer({
                  </Select>
               </section>
 
-              <section className="space-y-4">
-                <Label className="text-[11px] font-bold text-gray-400">Planned timeline</Label>
+              <section className="space-y-5">
+                <div className="space-y-2">
+                   <Label className="text-[11px] font-bold text-gray-700">Planned timeline</Label>
+                   {project && plannedTimeline.length > 0 && (
+                      (new Date(plannedTimeline[0].startDate) < new Date(project.startDate) || 
+                       new Date(plannedTimeline[0].endDate) > new Date(project.endDate)) && (
+                        <div className="flex items-start gap-2 bg-white text-gray-600 text-[12px] font-medium animate-in fade-in slide-in-from-left-2 transition-all">
+                           <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={16} />
+                           <p>Warning: this activity is outside the project date range (from <span className="font-bold">{project.startDate}</span> to <span className="font-bold">{project.endDate}</span>).</p>
+                        </div>
+                      )
+                   )}
+                </div>
+
                 <div className="space-y-4">
-                   {plannedTimeline.map((item) => (
-                      <div key={item.id} className="flex items-end gap-6 p-4 bg-gray-50/50 rounded-2xl border border-gray-100/50 group">
-                         <div className="flex-1 space-y-2">
-                            <Label className="text-[10px] font-bold text-gray-500">Start date</Label>
-                            <Input 
-                              type="date" 
-                              value={item.startDate}
-                              onChange={(e) => updateTimelineEntry(item.id, "startDate", e.target.value)}
-                              className="h-10 text-sm font-bold text-[#48c1cf] bg-white border-2 border-gray-100 rounded-xl focus:border-[#48c1cf]/30"
-                            />
-                         </div>
-                         <div className="flex-1 space-y-2">
-                            <Label className="text-[10px] font-bold text-gray-500">End date</Label>
-                            <Input 
-                              type="date" 
-                              value={item.endDate}
-                              onChange={(e) => updateTimelineEntry(item.id, "endDate", e.target.value)}
-                              className="h-10 text-sm font-bold text-[#48c1cf] bg-white border-2 border-gray-100 rounded-xl focus:border-[#48c1cf]/30"
-                            />
-                         </div>
-                         <Button 
-                           variant="ghost"
-                           size="icon"
-                           onClick={() => removeTimelineEntry(item.id)}
-                           className="text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg group-hover:opacity-100 transition-all mb-0.5"
-                         >
-                            <Trash2 size={16} />
-                         </Button>
-                      </div>
-                   ))}
+                   <div className="grid grid-cols-[1fr_1fr_40px] gap-6 px-4">
+                      <Label className="text-[11px] font-bold text-gray-900 flex gap-1 items-center">Start date <span className="text-red-500">*</span></Label>
+                      <Label className="text-[11px] font-bold text-gray-900 flex gap-1 items-center">End date <span className="text-red-500">*</span></Label>
+                      <div />
+                   </div>
+
+                   <div className="space-y-1">
+                      {plannedTimeline.map((item, idx) => {
+                         const isMaster = idx === 0;
+                         const isOutsideMaster = !isMaster && plannedTimeline[0].startDate && plannedTimeline[0].endDate && (
+                            new Date(item.startDate) < new Date(plannedTimeline[0].startDate) || 
+                            new Date(item.endDate) > new Date(plannedTimeline[0].endDate)
+                         );
+
+                         return (
+                            <div key={item.id} className="flex items-center gap-6 px-4 py-1.5 border-b border-gray-50 group hover:bg-gray-50/50 transition-colors">
+                               <div className="flex-1">
+                                  <Input 
+                                    type="date" 
+                                    value={item.startDate}
+                                    onChange={(e) => updateTimelineEntry(item.id, "startDate", e.target.value)}
+                                    className={cn(
+                                       "h-10 text-[13px] font-medium text-cyan-500 bg-white border-0 border-b border-dashed border-gray-300 rounded-none focus:ring-0 focus:border-cyan-500 shadow-none px-0",
+                                       isOutsideMaster && "bg-yellow-100/50"
+                                    )}
+                                  />
+                               </div>
+                               <div className="flex-1">
+                                  <Input 
+                                    type="date" 
+                                    value={item.endDate}
+                                    onChange={(e) => updateTimelineEntry(item.id, "endDate", e.target.value)}
+                                    className={cn(
+                                       "h-10 text-[13px] font-medium text-cyan-500 bg-white border-0 border-b border-dashed border-gray-300 rounded-none focus:ring-0 focus:border-cyan-500 shadow-none px-0",
+                                       isOutsideMaster && "bg-yellow-100/50"
+                                    )}
+                                  />
+                               </div>
+                               <Button 
+                                 variant="ghost"
+                                 size="icon"
+                                 onClick={() => removeTimelineEntry(item.id)}
+                                 className="text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg shrink-0"
+                               >
+                                  <Trash2 size={16} />
+                               </Button>
+                            </div>
+                         );
+                      })}
+                   </div>
+
                    <Button 
-                    variant="brand-outline"
+                    variant="outline"
                     onClick={addTimelineEntry}
-                    className="w-full text-[11px] font-bold"
+                    className="h-10 rounded-full border-cyan-400 text-cyan-500 font-bold text-[11px] uppercase tracking-wider px-6 flex items-center gap-2 hover:bg-cyan-50 transition-all shadow-sm"
                    >
-                     <Plus /> Add timeline range
+                     Add dates <div className="w-5 h-5 bg-cyan-400 text-white rounded-full flex items-center justify-center"><Plus size={12} strokeWidth={3} /></div>
                    </Button>
                 </div>
               </section>
@@ -261,10 +320,10 @@ export default function AddNodeDrawer({
               <section className="space-y-3">
                  <Label className="text-[11px] font-bold text-gray-400">Implementation tracking</Label>
                  <Select value={tracking} onValueChange={(val) => setTracking(val || "")}>
-                   <SelectTrigger className="h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-[#48c1cf]/30 transition-all">
+                   <SelectTrigger className="h-12 border-2 border-gray-200 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-[#48c1cf]/30 transition-all">
                      <SelectValue placeholder="Select tracking mode..." />
                    </SelectTrigger>
-                   <SelectContent className="rounded-xl border-gray-100 shadow-2xl p-1">
+                   <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
                      {["Not applicable", "Indicators", "Milestones", "Sub-activities"].map(opt => (
                         <SelectItem key={opt} value={opt} className="py-3 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer">
                            {opt}
@@ -287,7 +346,7 @@ export default function AddNodeDrawer({
                     </Button>
                  </div>
                  {locations.length === 0 ? (
-                    <div className="text-center py-6 border-2 border-dashed border-gray-100 rounded-2xl">
+                    <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-2xl">
                        <span className="text-xs font-bold text-gray-300 italic">No location selected yet</span>
                     </div>
                  ) : (
@@ -310,25 +369,25 @@ export default function AddNodeDrawer({
               </section>
 
               <section className="space-y-4">
-                 <Label className="text-[11px] font-bold text-gray-400">Coordinates</Label>
-                 <div className="grid grid-cols-2 gap-8 p-6 bg-gray-50/50 rounded-2xl border border-gray-100/50">
+                 <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Coordinates</Label>
+                 <div className="grid grid-cols-2 gap-8 p-6 bg-gray-50/30 rounded-2xl border border-gray-200/50">
                     <div className="space-y-2">
-                       <Label className="text-[10px] font-bold text-gray-400">Latitude</Label>
+                       <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Latitude</Label>
                        <Input 
                          type="number" 
                          value={latitude}
                          onChange={(e) => setLatitude(e.target.value)}
-                         className="h-10 text-sm font-bold text-[#48c1cf] bg-white border-2 border-gray-100 rounded-xl focus:border-[#48c1cf]/30"
+                         className="h-10 text-[13px] font-medium text-primary bg-white border border-gray-200 rounded-xl focus:border-cyan-400/50 shadow-none"
                          placeholder="0.0000"
                        />
                     </div>
                     <div className="space-y-2">
-                       <Label className="text-[10px] font-bold text-gray-400">Longitude</Label>
+                       <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Longitude</Label>
                        <Input 
                          type="number" 
                          value={longitude}
                          onChange={(e) => setLongitude(e.target.value)}
-                         className="h-10 text-sm font-bold text-[#48c1cf] bg-white border-2 border-gray-100 rounded-xl focus:border-[#48c1cf]/30"
+                         className="h-10 text-[13px] font-medium text-primary bg-white border border-gray-200 rounded-xl focus:border-cyan-400/50 shadow-none"
                          placeholder="0.0000"
                        />
                     </div>
@@ -337,14 +396,16 @@ export default function AddNodeDrawer({
 
               <section className="space-y-6 pt-4">
                  <div className="space-y-3">
-                   <Label className="text-[11px] font-bold text-gray-400">Activity type</Label>
+                   <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Activity type</Label>
                    <Select value={selectedActivityTypes} onValueChange={(val) => setSelectedActivityTypes(val || "")}>
-                     <SelectTrigger className="h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-[#48c1cf]/30 transition-all">
-                       <SelectValue placeholder="Select type..." />
+                     <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
+                       <SelectValue placeholder="Select type...">
+                          {systemLists?.find(l => l.name.toLowerCase().includes("activity type"))?.items?.find(it => it.id === selectedActivityTypes)?.name}
+                       </SelectValue>
                      </SelectTrigger>
-                     <SelectContent className="rounded-xl border-gray-100 shadow-2xl p-1">
-                       {systemLists?.find(l => l.name === "Activity Types")?.items?.map(it => (
-                         <SelectItem key={it.id || it.name} value={it.id || it.name} className="py-3 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] cursor-pointer transition-colors">
+                     <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
+                       {systemLists?.find(l => l.name.toLowerCase().includes("activity type"))?.items?.map(it => (
+                         <SelectItem key={it.id || it.name} value={it.id || it.name} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
                            {it.name}
                          </SelectItem>
                        ))}
@@ -353,14 +414,16 @@ export default function AddNodeDrawer({
                  </div>
                  
                  <div className="space-y-3">
-                   <Label className="text-[11px] font-bold text-gray-400">Cross-cutting issue</Label>
+                   <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Cross-cutting issue</Label>
                    <Select value={selectedCrossCutting} onValueChange={(val) => setSelectedCrossCutting(val || "")}>
-                     <SelectTrigger className="h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-[#48c1cf]/30 transition-all">
-                       <SelectValue placeholder="Select issue..." />
+                     <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
+                       <SelectValue placeholder="Select issue...">
+                          {systemLists?.find(l => l.name.toLowerCase().includes("cross-cutting"))?.items?.find(it => it.id === selectedCrossCutting)?.name}
+                       </SelectValue>
                      </SelectTrigger>
-                     <SelectContent className="rounded-xl border-gray-100 shadow-2xl p-1">
-                       {systemLists?.find(l => l.name === "Cross-Cutting Issues")?.items?.map(it => (
-                         <SelectItem key={it.id || it.name} value={it.id || it.name} className="py-3 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] cursor-pointer transition-colors">
+                     <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
+                       {systemLists?.find(l => l.name.toLowerCase().includes("cross-cutting"))?.items?.map(it => (
+                         <SelectItem key={it.id || it.name} value={it.id || it.name} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
                            {it.name}
                          </SelectItem>
                        ))}
@@ -369,15 +432,17 @@ export default function AddNodeDrawer({
                  </div>
 
                  <div className="space-y-3">
-                   <Label className="text-[11px] font-bold text-gray-400">Responsible(s)</Label>
+                   <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Responsible(s)</Label>
                     <Select value={selectedResponsibles} onValueChange={(val) => setSelectedResponsibles(val || "")}>
-                      <SelectTrigger className="h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-[#48c1cf]/30 transition-all">
-                        <SelectValue placeholder="Select responsible..." />
+                      <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
+                        <SelectValue placeholder="Select responsible...">
+                           {users?.find(u => u.id === selectedResponsibles)?.name}
+                        </SelectValue>
                       </SelectTrigger>
-                      <SelectContent className="rounded-xl border-gray-100 shadow-2xl p-1">
-                         {systemLists?.find(l => l.name === "Responsibles")?.items?.map(it => (
-                           <SelectItem key={it.id || it.name} value={it.id || it.name} className="py-3 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] cursor-pointer transition-colors">
-                             {it.name}
+                      <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
+                         {users?.map(u => (
+                           <SelectItem key={u.id} value={u.id} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
+                             {u.name}
                            </SelectItem>
                          ))}
                       </SelectContent>
@@ -389,24 +454,24 @@ export default function AddNodeDrawer({
 
           <div className="grid grid-cols-2 gap-8 pt-4 border-t-2 border-gray-50">
             <section className="space-y-3">
-              <Label className="text-[11px] font-bold text-gray-400">Code</Label>
+              <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Code</Label>
               <Input 
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white"
+                className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50"
                 placeholder="e.g. 1.1"
               />
             </section>
             <section className="space-y-3">
-               <Label className="text-[11px] font-bold text-gray-400">Status</Label>
+               <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Status</Label>
                <Select value={status} onValueChange={(val) => setStatus(val || "")}>
-                 <SelectTrigger className="h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-[#48c1cf]/30 transition-all">
+                 <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
                    <SelectValue placeholder="Select status..." />
                  </SelectTrigger>
-                 <SelectContent className="rounded-xl border-gray-100 shadow-2xl p-1">
+                 <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
                    {["Not Started", "Active", "Completed", "Delayed"].map(opt => (
-                      <SelectItem key={opt} value={opt} className="py-3 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer">
+                      <SelectItem key={opt} value={opt} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer">
                          {opt}
                       </SelectItem>
                    ))}
@@ -416,17 +481,17 @@ export default function AddNodeDrawer({
           </div>
 
           <section className="space-y-3">
-            <Label className="text-[11px] font-bold text-gray-400">Description</Label>
+            <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Description</Label>
             <Textarea 
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="min-h-[120px] border-2 border-gray-100 rounded-2xl text-sm font-medium text-gray-600 bg-gray-50/30 focus:border-[#48c1cf]/30 focus:ring-4 focus:ring-[#48c1cf]/5 transition-all resize-none shadow-inner"
+              className="min-h-[80px] border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white focus:border-cyan-400/50 focus:ring-4 focus:ring-cyan-400/5 transition-all resize-none shadow-none p-4"
               placeholder="Provide more context..."
             />
           </section>
         </div>
 
-        <div className="p-8 bg-white border-t border-gray-100 flex justify-center sticky bottom-0 z-10 shrink-0">
+        <div className="p-8 bg-white border-t border-gray-200 flex justify-center sticky bottom-0 z-10 shrink-0">
           <Button 
             variant="brand"
             size="xl"

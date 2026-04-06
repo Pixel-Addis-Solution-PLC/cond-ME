@@ -10,6 +10,7 @@ import FormDesign from "./pages/FormDesign";
 import FormRecords from "./pages/FormRecords";
 import Settings from "./pages/Settings";
 import Activities from "./pages/Activities";
+import ActivityDetail from "./pages/ActivityDetail";
 import PublicForm from "./pages/PublicForm";
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="projects" element={<Projects />} />
         <Route path="projects/:id" element={<ProjectDetail />} />
         <Route path="projects/:id/activities" element={<Activities />} />
+        <Route path="projects/:id/activities/:activityId" element={<ActivityDetail />} />
         <Route path="projects/logframe" element={<Logframe />} />
         <Route path="projects/:id/logframe" element={<Logframe />} />
         <Route path="projects/:id/data-entry" element={<DataEntry />} />

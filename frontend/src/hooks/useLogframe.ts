@@ -35,6 +35,7 @@ export function useUpdateLogframeNode() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["logframe", data.projectId] });
+      queryClient.invalidateQueries({ queryKey: ["logframe", "node", data.id] });
     },
   });
 }
@@ -98,5 +99,32 @@ export function useReorderLogframeNode(projectId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
     },
+  });
+}
+export function useToggleActivityFavorite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (node: LogframeNode) => {
+      const metadata = node.metadata || {};
+      const isFavorite = !metadata.isFavorite;
+      const { data } = await api.put(`/logframe/${node.id}`, {
+        metadata: { ...metadata, isFavorite },
+      });
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", data.projectId] });
+    },
+  });
+}
+
+export function useLogframeNode(nodeId?: string) {
+  return useQuery<LogframeNode>({
+    queryKey: ["logframe", "node", nodeId],
+    queryFn: async () => {
+      const { data } = await api.get(`/logframe/${nodeId}`);
+      return data;
+    },
+    enabled: !!nodeId,
   });
 }

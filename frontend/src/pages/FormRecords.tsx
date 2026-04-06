@@ -30,8 +30,12 @@ import {
   useUpdateRecord,
   useDeleteRecord
 } from "../hooks/useForms";
+import { useProjects } from "../hooks/useProjects";
+import { useUsers } from "../hooks/useUsers";
+import { useSystemLists, useSystemList } from "../hooks/useSystemLists";
+import { useLogframeTree } from "../hooks/useLogframe";
 import { cn } from "../lib/utils";
-import type { FormDefinition, FormField, FormRecord } from "../types";
+import type { FormDefinition, FormField, FormRecord, Project, User, SystemList, LogframeNode } from "../types";
 
 import FormHeader from "../components/forms/FormHeader";
 import ShareFormDrawer from "../components/forms/ShareFormDrawer";
@@ -199,6 +203,7 @@ export default function FormRecords() {
                           field={field}
                           value={formData[field.id] || ""}
                           onChange={(val) => handleFieldChange(field.id, val)}
+                          form={form}
                         />
                       </div>
                     ))}
@@ -245,7 +250,7 @@ export default function FormRecords() {
   );
 }
 
-function DynamicInput({ field, value, onChange }: { field: FormField, value: any, onChange: (val: any) => void }) {
+function DynamicInput({ field, value, onChange, form }: { field: FormField, value: any, onChange: (val: any) => void, form?: FormDefinition }) {
   const commonClasses = "border-2 border-gray-100 rounded-xl focus:border-primary/30 transition-all text-sm font-medium text-gray-700 bg-white shadow-sm";
 
   if (field.type === "Yes/No") {
@@ -273,20 +278,16 @@ function DynamicInput({ field, value, onChange }: { field: FormField, value: any
     );
   }
 
-  if (["select", "Projects", "Project activities", "System or project list", "Custom form", "Custom options", "Organizational unit"].includes(field.type)) {
+  if (["select", "Projects", "Project activities", "System or project list", "Custom form", "Custom options", "Organizational unit", "Responsible(s)", "Indicators", "Milestones", "Sub-activities"].includes(field.type)) {
     return (
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className={cn("h-11", commonClasses)}>
-          <SelectValue placeholder="Select an option..." />
-        </SelectTrigger>
-        <SelectContent>
-          {field.options?.map(opt => (
-            <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-          ))}
-          {!field.options && <SelectItem value="Option 1">Option 1 (Mock)</SelectItem>}
-          {!field.options && <SelectItem value="Option 2">Option 2 (Mock)</SelectItem>}
-        </SelectContent>
-      </Select>
+      <ApiSelect
+        field={field}
+        value={value}
+        onChange={onChange}
+        projectId={field.config?.projectId || form?.projectId}
+        systemListId={field.config?.systemListId}
+        commonClasses={commonClasses}
+      />
     );
   }
 
@@ -442,6 +443,64 @@ function DynamicInput({ field, value, onChange }: { field: FormField, value: any
         </div>
       )}
     </div>
+  );
+}
+
+interface ApiSelectProps {
+  field: FormField;
+  value: any;
+  onChange: (val: any) => void;
+  projectId?: string;
+  systemListId?: string;
+  commonClasses: string;
+}
+
+function ApiSelect({ field, value, onChange, projectId, systemListId, commonClasses }: ApiSelectProps) {
+  const { data: projects, isLoading: projectsLoading } = useProjects();
+  const { data: users, isLoading: usersLoading } = useUsers();
+  const { data: systemList, isLoading: listLoading } = useSystemList(systemListId);
+  const { data: logframe, isLoading: logframeLoading } = useLogframeTree(projectId);
+
+  const getOptions = () => {
+    if (field.type === "Projects") {
+      return projects?.map(p => ({ label: p.title, value: p.id })) || [];
+    }
+    if (field.type === "System or project list" || field.type === "Organizational unit") {
+      return systemList?.items?.map(i => ({ label: i.name, value: i.id || i.name })) || [];
+    }
+    if (field.type === "Project activities" || ["Indicators", "Milestones", "Sub-activities"].includes(field.type)) {
+      const flatten = (nodes: LogframeNode[]): any[] => nodes.reduce((acc: any[], n) => [...acc, n, ...flatten(n.children || [])], []);
+      const nodes = logframe ? flatten(logframe) : [];
+      return nodes.map(n => ({ label: `${n.code ? n.code + ' ' : ''}${n.title}`, value: n.id }));
+    }
+    if (field.type === "Responsible(s)") {
+      return users?.map(u => ({ label: u.name, value: u.id })) || [];
+    }
+    if (field.options) {
+      return field.options.map(o => ({ label: o, value: o }));
+    }
+    return [];
+  };
+
+  const options = getOptions();
+  const isLoading = projectsLoading || usersLoading || listLoading || logframeLoading;
+
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className={cn("h-11", commonClasses)}>
+        <SelectValue placeholder={isLoading ? "Loading data..." : (field.placeholder || "Select an option...")}>
+          {options.find(opt => opt.value === value)?.label}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {options.map(opt => (
+          <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+        ))}
+        {options.length === 0 && !isLoading && (
+          <SelectItem value="none" disabled>No options available</SelectItem>
+        )}
+      </SelectContent>
+    </Select>
   );
 }
 
