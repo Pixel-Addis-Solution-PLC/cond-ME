@@ -12,6 +12,7 @@ router.post("/", (req, res) => controller.create(req, res));
 // Real Import/Export routes
 router.get("/template", (req, res) => controller.generateTemplate(req, res));
 router.post("/import/:projectId", upload.single("file"), (req, res) => controller.importNodes(req, res));
+router.get("/export/:projectId", (req, res) => controller.exportNodes(req, res));
 
 router.get("/:id", (req, res) => controller.getOne(req, res));
 router.post("/:id/duplicate", (req, res) => controller.duplicateNode(req, res));

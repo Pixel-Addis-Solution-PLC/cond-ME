@@ -98,13 +98,22 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error("Error downloading template:", error);
     }
   };
 
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
+  const handleImportClick = (e?: React.MouseEvent) => {
+    if (e) {
+      e.stopPropagation();
+    }
+    
+    setTimeout(() => {
+      if (fileInputRef.current) {
+        fileInputRef.current.click();
+      }
+    }, 100);
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,7 +139,21 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
     }
   };
 
-  const handleExport = () => {};
+  const handleExport = async () => {
+    try {
+      const response = await api.get(`/logframe/export/${projectId}`, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `logframe_export_${projectTitle.replace(/\s+/g, "_")}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Error exporting logframe:", error);
+    }
+  };
 
   const findNodeAndParent = (nodes: LogframeNode[], id: string, parentId: string | null = null): { node: LogframeNode, parentId: string | null, siblings: LogframeNode[] } | null => {
     for (const node of nodes) {
@@ -175,7 +198,7 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
         ref={fileInputRef} 
         onChange={handleFileChange} 
         accept=".csv" 
-        className="hidden" 
+        style={{ display: 'none' }}
       />
 
       <div className="space-y-4 max-w-[1600px] mx-auto">
@@ -245,16 +268,16 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 rounded-xl border-gray-100 p-1.5 bg-white">
-                <DropdownMenuItem onClick={handleGenerateTemplate} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
+                <DropdownMenuItem onSelect={async (e) => { e.preventDefault(); await handleGenerateTemplate(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
                    <FileSpreadsheet size={16} className="text-gray-400" />
                    Generate Template
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleImportClick} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
+                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleImportClick(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
                    <FileText size={16} className="text-gray-400" />
                    Import Template
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="my-1.5 bg-gray-50" />
-                <DropdownMenuItem onClick={() => {}} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
+                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
                    <History size={16} className="text-gray-400" />
                    Import History
                 </DropdownMenuItem>
@@ -264,6 +287,7 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
             <Button 
               variant="outline"
               size="sm"
+              onClick={handleExport}
               className="h-9 rounded-lg border-gray-200 text-gray-400 hover:text-gray-900 transition-all font-bold text-[9px] gap-2 px-4"
             >
               <Download size={14} strokeWidth={3} /> Export

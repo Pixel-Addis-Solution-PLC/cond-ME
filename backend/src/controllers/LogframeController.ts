@@ -86,27 +86,30 @@ export class LogframeController {
         "Code",
         "Title",
         "Baseline",
+        "BaselineDate",
         "Target",
         "Unit",
         "Frequency",
-        "DataType"
+        "DataType",
+        "Direction",
+        "Description"
       ];
       
       const sampleRows = [
-        ["GOAL", "", "G1", "Reduce regional poverty and increase socio-economic resilience", "", "", "", "", ""],
-        ["OUTCOME", "G1", "OC1", "Increased access to quality primary education", "", "", "", "", ""],
-        ["INDICATOR", "OC1", "", "% of youth completing primary education", "45", "85", "%", "Annual", "PERCENTAGE"],
-        ["OUTPUT", "OC1", "OP1", "New eco-friendly schools constructed and equipped", "", "", "", "", ""],
-        ["INDICATOR", "OP1", "", "Number of classrooms built", "0", "12", "Classrooms", "Quarterly", "NUMBER"],
-        ["ACTIVITY", "OP1", "A1", "Site selection and environmental impact assessment", "", "", "", "", ""],
+        ["GOAL", "", "G1", "Reduce regional poverty and increase socio-economic resilience", "", "", "", "", "", "", "", "Main goal for poverty reduction"],
+        ["OUTCOME", "G1", "OC1", "Increased access to quality primary education", "", "", "", "", "", "", "", "Education outcome"],
+        ["INDICATOR", "OC1", "", "% of youth completing primary education", "45", "2024-01-01", "85", "%", "Annual", "PERCENTAGE", "INCREASING", "Percentage of youth aged 12-18 completing primary education"],
+        ["OUTPUT", "OC1", "OP1", "New eco-friendly schools constructed and equipped", "", "", "", "", "", "", "", "School construction output"],
+        ["INDICATOR", "OP1", "", "Number of classrooms built", "0", "2024-01-01", "12", "Classrooms", "Quarterly", "NUMBER", "INCREASING", "Total number of new classrooms constructed"],
+        ["ACTIVITY", "OP1", "A1", "Site selection and environmental impact assessment", "", "", "", "", "", "", "", "Initial site assessment activity"],
       ];
 
       const csvContent = [
         headers.join(","),
-        ...sampleRows.map(row => row.join(","))
+        ...sampleRows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
       ].join("\n");
 
-      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
       res.setHeader("Content-Disposition", 'attachment; filename="logframe_template.csv"');
       return res.send(csvContent);
     } catch (error) {
@@ -142,7 +145,7 @@ export class LogframeController {
 
       for (let i = 0; i < results.length; i++) {
         const row = results[i];
-        const { Type, ParentCode, Code, Title, Baseline, Target, Unit, Frequency, DataType } = row;
+        const { Type, ParentCode, Code, Title, Baseline, BaselineDate, Target, Unit, Frequency, DataType, Direction, Description } = row;
 
         if (!Type || !Title) {
           console.warn(`Skipping invalid row ${i + 1}: Missing Type or Title`);
@@ -160,6 +163,9 @@ export class LogframeController {
             continue;
           }
 
+          const metadata: any = {};
+          if (BaselineDate) metadata.baselineDate = BaselineDate;
+
           const indicator = this.indicatorRepository.create({
             nodeId: parentNodeId,
             name: Title,
@@ -168,7 +174,9 @@ export class LogframeController {
             unit: Unit || "",
             frequency: Frequency || "Quarterly",
             dataType: (DataType?.toUpperCase() as any) || IndicatorDataType.NUMBER,
-            direction: IndicatorDirection.INCREASING
+            direction: (Direction?.toUpperCase() as any) || IndicatorDirection.INCREASING,
+            description: Description || "",
+            metadata
           });
           await queryRunner.manager.save(Indicator, indicator);
         } else {
@@ -202,6 +210,98 @@ export class LogframeController {
       return res.status(500).json({ message: "Import failed", error: String(error) });
     } finally {
       await queryRunner.release();
+    }
+  }
+
+  async exportNodes(req: Request, res: Response) {
+    try {
+      const projectId = req.params.projectId as string;
+      
+      const nodes = await this.nodeRepository.find({
+        where: { projectId },
+        order: { order: "ASC" },
+        relations: ["indicators", "project"],
+      });
+
+      if (nodes.length === 0) {
+        return res.status(404).json({ message: "No data found for this project" });
+      }
+
+      const rows: string[][] = [];
+      const headers = [
+        "Type",
+        "ParentCode",
+        "Code",
+        "Title",
+        "Baseline",
+        "BaselineDate",
+        "Target",
+        "Unit",
+        "Frequency",
+        "DataType",
+        "Direction",
+        "Description"
+      ];
+      rows.push(headers);
+
+      const nodeCodeMap = new Map<string, string>();
+      nodes.forEach(node => {
+        if (node.code) nodeCodeMap.set(node.id, node.code);
+      });
+
+      const processNode = (node: LogframeNode) => {
+        const parentCode = node.parentId ? nodeCodeMap.get(node.parentId) || "" : "";
+        rows.push([
+          node.type,
+          parentCode,
+          node.code || "",
+          node.title,
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]);
+
+        if (node.indicators && node.indicators.length > 0) {
+          node.indicators.forEach(indicator => {
+            rows.push([
+              "INDICATOR",
+              node.code || "",
+              "",
+              indicator.name,
+              String(indicator.baselineValue || 0),
+              indicator.metadata?.baselineDate || "",
+              String(indicator.targetValue || 0),
+              indicator.unit || "",
+              indicator.frequency || "Quarterly",
+              indicator.dataType || "NUMBER",
+              indicator.direction || "INCREASING",
+              indicator.description || ""
+            ]);
+          });
+        }
+      };
+
+      nodes.forEach(processNode);
+
+      const csvContent = rows.map(row => 
+        row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+      ).join("\n");
+
+      const projectName = nodes[0]?.project?.title || "project";
+      const sanitizedName = projectName.replace(/[^a-zA-Z0-9]/g, "_");
+      const timestamp = new Date().toISOString().split('T')[0];
+
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="logframe_${sanitizedName}_${timestamp}.csv"`);
+      return res.send(csvContent);
+    } catch (error) {
+      console.error("Error exporting logframe:", error);
+      return res.status(500).json({ message: "Internal server error" });
     }
   }
 
