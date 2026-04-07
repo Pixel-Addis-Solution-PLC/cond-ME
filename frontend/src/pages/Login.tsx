@@ -41,8 +41,8 @@ export default function Login() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden">
-      {/* Left Panel */}
-      <div className="w-[50%] bg-[#00BCD4] flex flex-col justify-center px-16">
+      {/* Left Panel — uses app primary color */}
+      <div className="w-[50%] bg-primary flex flex-col justify-center px-16">
         {/* Logo */}
         <div className="flex items-center gap-2 mb-12">
           <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
@@ -55,7 +55,7 @@ export default function Login() {
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 max-w-[460px]">
           {/* Email */}
-          <div className="flex items-center bg-[#00ACC1] rounded px-4 py-3 gap-3">
+          <div className="flex items-center bg-primary-600 rounded px-4 py-3 gap-3">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
               <rect x="2" y="4" width="20" height="16" rx="2" />
               <path d="M2 7l10 7 10-7" />
@@ -71,7 +71,7 @@ export default function Login() {
           </div>
 
           {/* Password */}
-          <div className="flex items-center bg-[#00ACC1] rounded px-4 py-3 gap-3">
+          <div className="flex items-center bg-primary-600 rounded px-4 py-3 gap-3">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 018 0v4" />
@@ -96,7 +96,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="border border-white text-white px-8 py-2 rounded-full text-sm hover:bg-white hover:text-[#00BCD4] transition-colors disabled:opacity-60"
+              className="border border-white text-white px-8 py-2 rounded-full text-sm hover:bg-white hover:text-primary transition-colors disabled:opacity-60"
             >
               {loading ? "..." : "LOGIN"}
             </button>
@@ -104,13 +104,13 @@ export default function Login() {
         </form>
       </div>
 
-      {/* Right Panel — photo mosaic */}
+      {/* Right Panel — photo mosaic with primary overlay */}
       <div className="flex-1 relative overflow-hidden">
         <div className="grid grid-cols-3 grid-rows-4 h-full w-full gap-1">
           {photos.map((src, i) => (
             <div key={i} className="relative overflow-hidden">
               <img src={src} alt="" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-[#00BCD4]/50" />
+              <div className="absolute inset-0 bg-primary/50" />
             </div>
           ))}
         </div>

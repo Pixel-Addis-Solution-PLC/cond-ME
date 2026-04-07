@@ -84,7 +84,7 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
       {/* Node Row */}
       <div 
         className={cn(
-          "group grid grid-cols-[1fr_repeat(4,140px)_160px] gap-0 h-10 items-center border-b border-gray-100 transition-colors bg-white relative",
+          "group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-10 items-center border-b border-gray-100 transition-colors bg-white relative",
           stripeClass,
           expanded && hasContent && "border-b-transparent"
         )}
@@ -130,7 +130,7 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
 
           <div className="flex items-center gap-2.5 min-w-0">
              <LevelBadge level={levelKey} />
-             <span className="text-[11px] font-semibold text-gray-700 truncate leading-none">
+             <span className="text-[11px] font-semibold text-gray-700 leading-tight py-2">
                {element.code ? `${element.code} — ` : ""}{element.title}
              </span>
           </div>
@@ -140,11 +140,13 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
         <div className="border-l border-gray-100/50 h-full"></div>
         <div className="border-l border-gray-100/50 h-full"></div>
         <div className="border-l border-gray-100/50 h-full"></div>
-        <div className="border-l border-gray-100/50 h-full"></div>        {/* Actions Cell */}
+        <div className="border-l border-gray-100/50 h-full"></div>
+
+        {/* Actions Cell - Now Last */}
         <div className="h-full border-l border-gray-100/50 flex items-center justify-end px-6 gap-2">
            <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                 <Button variant="ghost" size="icon-sm" className="h-[28px] w-[28px] rounded-lg text-gray-400 hover:text-[#48c1cf] opacity-0 group-hover:opacity-100 transition-all outline-none">
+                 <Button variant="ghost" size="icon-sm" className="h-[28px] w-[28px] rounded-lg text-gray-400 hover:text-[#48c1cf] transition-all outline-none">
                     <Plus size={14} />
                  </Button>
               </DropdownMenuTrigger>
@@ -155,11 +157,18 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
                   </DropdownMenuItem>
                 )}
                 {element.type === LogframeNodeType.OUTCOME && (
-                  <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.OUTPUT); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
-                      <GitFork size={14} className="opacity-40" /> Add output
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.OUTPUT); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
+                        <GitFork size={14} className="opacity-40" /> Add output
+                    </DropdownMenuItem>
+                  </>
                 )}
                 {element.type === LogframeNodeType.OUTPUT && (
+                  <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.ACTIVITY); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
+                      <GitFork size={14} className="opacity-40" /> Add activity
+                  </DropdownMenuItem>
+                )}
+                {element.type === LogframeNodeType.ACTIVITY && (
                   <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.ACTIVITY); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
                       <GitFork size={14} className="opacity-40" /> Add activity
                   </DropdownMenuItem>
@@ -171,7 +180,7 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
               </DropdownMenuContent>
            </DropdownMenu>
 
-           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+           <div className="flex items-center gap-1 transition-opacity">
              <Button variant="ghost" size="icon" onClick={() => setCommentDrawerOpen(true)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
                 <MessageSquare size={14} />
              </Button>
@@ -259,7 +268,7 @@ function IndicatorRow({
   onComment: (ind: Indicator) => void 
 }) {
   return (
-    <div className="group grid grid-cols-[1fr_repeat(4,140px)_160px] gap-0 h-10 items-center border-b border-gray-50 transition-colors hover:bg-gray-50/30 bg-white relative node-stripe-indicator">
+    <div className="group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-10 items-center border-b border-gray-50 transition-colors hover:bg-gray-50/30 bg-white relative node-stripe-indicator">
       <div 
         className="flex items-center h-full relative"
         style={{ paddingLeft: `${depth * 32 + 16}px` }}
@@ -268,7 +277,7 @@ function IndicatorRow({
         <div className="tree-node-horizontal-line" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px' }} />
         <div className="flex items-center gap-3 min-w-0">
            <LevelBadge level="Indicator" className="scale-90" />
-           <span className="text-[11.5px] font-bold text-gray-600 truncate leading-none">
+           <span className="text-[11.5px] font-bold text-gray-600 leading-tight py-2">
              {indicator.name}
            </span>
         </div>
@@ -302,7 +311,7 @@ function IndicatorRow({
          )}
       </div>
 
-      <div className="h-full border-l border-gray-100/30 flex items-center justify-end px-6 gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="h-full border-l border-gray-100/30 flex items-center justify-end px-6 gap-1 transition-opacity">
          <Button variant="ghost" size="icon" onClick={() => onComment(indicator)} className="h-8 w-8 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
             <MessageSquare size={13} />
          </Button>

@@ -274,7 +274,7 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
         {/* Professional Table Container */}
         <div className="bg-white border border-gray-100 rounded-xl overflow-hidden min-h-[600px] flex flex-col shadow-none">
           {/* Table Header */}
-          <div className="grid grid-cols-[1fr_repeat(4,140px)_160px] gap-0 px-0 h-11 items-center bg-gray-50/50 border-b border-gray-100 sticky top-0 z-10 select-none">
+          <div className="grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 px-0 h-11 items-center bg-gray-50/50 border-b border-gray-100 sticky top-0 z-10 select-none">
             <div className="px-6 text-[10.5px] font-bold text-gray-400 border-r border-gray-100/50 h-full flex items-center">Element title</div>
             <div className="px-4 text-[10.5px] font-bold text-gray-400 border-r border-gray-100/50 h-full flex items-center">Baseline</div>
             <div className="px-4 text-[10.5px] font-bold text-gray-400 border-r border-gray-100/50 h-full flex items-center">Target</div>

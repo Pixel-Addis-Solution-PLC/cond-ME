@@ -234,3 +234,21 @@ export interface Report {
   createdAt: string;
   updatedAt: string;
 }
+
+export type AttachmentType = "FILE" | "LINK" | "IMAGE";
+
+export interface Attachment {
+  id: string;
+  name: string;
+  type: AttachmentType;
+  url: string;
+  mimeType?: string;
+  size?: number;
+  projectId?: string;
+  project?: Project;
+  nodeId?: string;
+  node?: { id: string; title: string };
+  uploadedById?: string;
+  uploadedBy?: User;
+  createdAt: string;
+}

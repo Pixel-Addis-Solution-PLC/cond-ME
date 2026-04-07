@@ -351,19 +351,60 @@ function RoleManagement() {
   const { data: roles, isLoading, isError, error } = useRoles();
   const { data: permissions } = usePermissions();
   const deleteRole = useDeleteRole();
+  const createRole = useCreateRole();
+  const updateRole = useUpdateRole();
+
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [selectedPermissionIds, setSelectedPermissionIds] = useState<string[]>([]);
+
+  const handleOpenCreate = () => {
+    setEditingRole(null);
+    setName("");
+    setDescription("");
+    setSelectedPermissionIds([]);
+    setIsDrawerOpen(true);
+  };
+
+  const handleOpenEdit = (role: Role) => {
+    setEditingRole(role);
+    setName(role.name);
+    setDescription(role.description || "");
+    setSelectedPermissionIds(role.permissions?.map(p => p.id) || []);
+    setIsDrawerOpen(true);
+  };
+
+  const togglePermission = (id: string) => {
+    setSelectedPermissionIds(prev =>
+      prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
+    );
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = { name, description, permissionIds: selectedPermissionIds };
+    if (editingRole) {
+      updateRole.mutate({ id: editingRole.id, ...payload }, { onSuccess: () => setIsDrawerOpen(false) });
+    } else {
+      createRole.mutate(payload, { onSuccess: () => setIsDrawerOpen(false) });
+    }
+  };
 
   if (isLoading) return <LoadingState message="Loading roles..." />;
   if (isError) return <ErrorState message={(error as any)?.message || "Failed to load roles"} />;
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full relative">
       <div className="p-6 border-b border-gray-50 flex items-center justify-between gap-4">
         <div>
           <h3 className="text-sm font-bold text-gray-800">User roles</h3>
           <p className="text-xs text-gray-400 mt-0.5 font-medium">Define access levels and assign permissions to roles.</p>
         </div>
-        <Button 
+        <Button
           variant="default"
+          onClick={handleOpenCreate}
           className="flex items-center gap-2 h-10 px-5 rounded-xl shadow-sm font-bold transition-all"
         >
           <Plus size={16} />
@@ -379,42 +420,32 @@ function RoleManagement() {
                 <Shield size={20} />
               </div>
               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-gray-50 transition-all p-0">
+                <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(role)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-gray-50 transition-all p-0">
                   <Edit2 size={14} />
                 </Button>
-                <Button 
+                <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => {
-                    if (confirm(`Delete role ${role.name}?`)) deleteRole.mutate(role.id);
-                  }}
+                  onClick={() => { if (confirm(`Delete role ${role.name}?`)) deleteRole.mutate(role.id); }}
                   className="h-8 w-8 rounded-lg text-gray-400 hover:text-red-500 hover:bg-gray-50 transition-all p-0"
                 >
                   <Trash2 size={14} />
                 </Button>
               </div>
             </div>
-            
             <h4 className="font-bold text-gray-800 text-base">{role.name}</h4>
             <p className="text-xs text-gray-400 mt-1 line-clamp-2 min-h-[32px]">{role.description || "No description provided."}</p>
-            
             <div className="mt-5 pt-5 border-t border-gray-50 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-gray-400">Permissions</span>
-                <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                  {role.permissions?.length || 0}
-                </span>
+                <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">{role.permissions?.length || 0}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {role.permissions?.slice(0, 3).map(p => (
-                  <span key={p.id} className="text-[9px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                    {p.name.split('.').pop()}
-                  </span>
+                  <span key={p.id} className="text-[9px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{p.name.split('.').pop()}</span>
                 ))}
                 {(role.permissions?.length || 0) > 3 && (
-                  <span className="text-[9px] font-bold text-gray-400 px-1 py-0.5">
-                    +{role.permissions.length - 3} more
-                  </span>
+                  <span className="text-[9px] font-bold text-gray-400 px-1 py-0.5">+{role.permissions.length - 3} more</span>
                 )}
                 {(role.permissions?.length || 0) === 0 && (
                   <span className="text-[9px] font-medium text-gray-300 italic">No permissions assigned</span>
@@ -424,6 +455,99 @@ function RoleManagement() {
           </div>
         ))}
       </div>
+
+      {/* Role Drawer */}
+      {isDrawerOpen && (
+        <>
+          <div className="fixed inset-0 bg-black/40 z-40" onClick={() => setIsDrawerOpen(false)} />
+          <div className="fixed right-0 top-0 bottom-0 w-[420px] bg-white z-50 shadow-2xl flex flex-col animate-slide-in-right overflow-hidden">
+            <div className="flex items-stretch border-b border-gray-100 bg-white h-20 shrink-0">
+              <Button
+                variant="ghost"
+                onClick={() => setIsDrawerOpen(false)}
+                className="w-20 h-full rounded-none flex items-center justify-center text-gray-400 hover:text-gray-600 shrink-0 p-0"
+              >
+                <XCircle size={28} />
+              </Button>
+              <div className="flex flex-col justify-center px-8">
+                <h2 className="text-xl font-bold text-primary tracking-tight leading-tight">{editingRole ? "Edit role" : "Create role"}</h2>
+                <p className="text-[10px] text-gray-400 font-bold mt-0.5">Access level configuration</p>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-8 space-y-6 scrollbar-thin">
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <Label className="text-[11px] font-bold text-gray-400">Role name *</Label>
+                  <Input
+                    required
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    className="h-11 border-2 border-gray-100 rounded-xl focus:border-primary/30 font-bold text-gray-700"
+                    placeholder="e.g. Field Officer"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[11px] font-bold text-gray-400">Description</Label>
+                  <Textarea
+                    value={description}
+                    onChange={e => setDescription(e.target.value)}
+                    className="border-2 border-gray-100 rounded-xl focus:border-primary/30 font-medium text-gray-700 resize-none"
+                    placeholder="Describe what this role can do..."
+                    rows={3}
+                  />
+                </div>
+                <div className="space-y-3">
+                  <Label className="text-[11px] font-bold text-gray-400">Permissions</Label>
+                  <div className="space-y-2">
+                    {permissions?.map(p => (
+                      <div
+                        key={p.id}
+                        onClick={() => togglePermission(p.id)}
+                        className={cn(
+                          "flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all select-none",
+                          selectedPermissionIds.includes(p.id)
+                            ? "bg-primary/5 border-primary/20 text-primary"
+                            : "bg-white border-gray-100 text-gray-500 hover:border-gray-200"
+                        )}
+                      >
+                        <div className={cn(
+                          "w-4 h-4 rounded-sm border-2 shrink-0 flex items-center justify-center transition-all",
+                          selectedPermissionIds.includes(p.id)
+                            ? "bg-primary border-primary"
+                            : "border-gray-300 bg-white"
+                        )}>
+                          {selectedPermissionIds.includes(p.id) && (
+                            <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                              <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          )}
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold">{p.name}</div>
+                          {p.description && <div className="text-[10px] text-gray-400">{p.description}</div>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </form>
+            </div>
+            <div className="p-8 border-t border-gray-100 bg-gray-50/50 flex gap-4">
+              <Button variant="outline" onClick={() => setIsDrawerOpen(false)} className="flex-1 h-12 rounded-xl border-2 border-gray-100 text-gray-500 font-bold">
+                Cancel
+              </Button>
+              <Button
+                variant="default"
+                onClick={handleSubmit}
+                disabled={createRole.isPending || updateRole.isPending}
+                className="flex-[2] h-12 rounded-xl shadow-md flex items-center justify-center gap-2 font-bold"
+              >
+                {(createRole.isPending || updateRole.isPending) ? <Loader2 className="animate-spin" size={18} /> : (editingRole ? "Save changes" : "Create role")}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

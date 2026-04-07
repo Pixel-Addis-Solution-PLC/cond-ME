@@ -5,6 +5,9 @@ import { Permission } from "./entities/Permission";
 import { SystemList } from "./entities/SystemList";
 import { SystemListItem } from "./entities/SystemListItem";
 import { FormDefinition, FormStatus } from "./entities/FormDefinition";
+import { Attachment, AttachmentType } from "./entities/Attachment";
+import { Project } from "./entities/Project";
+import { LogframeNode } from "./entities/LogframeNode";
 
 async function seed() {
   await AppDataSource.initialize();
@@ -16,6 +19,9 @@ async function seed() {
   const listRepo = AppDataSource.getRepository(SystemList);
   const itemRepo = AppDataSource.getRepository(SystemListItem);
   const formRepo = AppDataSource.getRepository(FormDefinition);
+  const attachmentRepo = AppDataSource.getRepository(Attachment);
+  const projectRepo = AppDataSource.getRepository(Project);
+  const nodeRepo = AppDataSource.getRepository(LogframeNode);
 
   // 1. Create Permissions
   const permissionsData = [
@@ -199,6 +205,51 @@ async function seed() {
       const newForm = formRepo.create(fData as any);
       await formRepo.save(newForm);
       console.log(`Created sample form: ${fData.title}`);
+    }
+  }
+
+  // 6. Create Sample Attachments
+  const sampleProject = await projectRepo.findOne({ where: {} });
+  const sampleNode = await nodeRepo.findOne({ where: {} });
+  const adminUser = await userRepo.findOneBy({ email: "admin@logalto.com" });
+
+  const attachmentsData = [
+    {
+      name: "Project Overview",
+      type: AttachmentType.LINK,
+      url: "https://docs.google.com/document/d/example",
+      projectId: sampleProject?.id || null,
+      nodeId: sampleNode?.id || null,
+      uploadedById: adminUser?.id || null,
+    },
+    {
+      name: "Field Report Q1.pdf",
+      type: AttachmentType.FILE,
+      url: "/uploads/sample-field-report.pdf",
+      mimeType: "application/pdf",
+      size: 204800,
+      projectId: sampleProject?.id || null,
+      nodeId: sampleNode?.id || null,
+      uploadedById: adminUser?.id || null,
+    },
+    {
+      name: "Site Photo",
+      type: AttachmentType.IMAGE,
+      url: "/uploads/sample-site-photo.jpg",
+      mimeType: "image/jpeg",
+      size: 512000,
+      projectId: sampleProject?.id || null,
+      nodeId: null,
+      uploadedById: adminUser?.id || null,
+    },
+  ];
+
+  for (const aData of attachmentsData) {
+    const existing = await attachmentRepo.findOne({ where: { name: aData.name } });
+    if (!existing) {
+      const attachment = attachmentRepo.create(aData as any);
+      await attachmentRepo.save(attachment);
+      console.log(`Created attachment: ${aData.name}`);
     }
   }
 

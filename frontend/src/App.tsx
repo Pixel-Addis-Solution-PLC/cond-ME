@@ -14,6 +14,7 @@ import ActivityDetail from "./pages/ActivityDetail";
 import Analytics from "./pages/Analytics";
 import PublicForm from "./pages/PublicForm";
 import Login from "./pages/Login";
+import FilesPage from "./pages/Files";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const user = localStorage.getItem("user");
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="forms/:id/design" element={<FormDesign />} />
         <Route path="forms/:id/records" element={<FormRecords />} />
         <Route path="analytics" element={<Analytics />} />
+        <Route path="files" element={<FilesPage />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
