@@ -1,5 +1,11 @@
 import { useLocation, Link, useNavigate } from "react-router-dom";
-import { Bell, ChevronRight, HelpCircle, ArrowLeft } from "lucide-react";
+import { Bell, ChevronRight, HelpCircle, ArrowLeft, LogOut } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import { getInitials } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { useProject } from "../../hooks/useProjects";
@@ -101,16 +107,33 @@ export default function Topbar() {
           </Button>
         </div>
 
-        {/* User avatar */}
-        <div className="flex items-center gap-3 cursor-pointer group">
-          <div className="hidden lg:text-right lg:block">
-            <div className="text-[12px] font-semibold text-gray-900 leading-none mb-0.5">Wondwosen G.</div>
-            <div className="text-[10px] text-gray-500 font-medium leading-none">Project Manager</div>
-          </div>
-          <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold shadow-sm">
-            {getInitials("Wondwosen Gizachew")}
-          </div>
-        </div>
+        {/* User avatar + logout */}
+        {(() => {
+          const user = JSON.parse(localStorage.getItem("user") || "{}");
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <div className="flex items-center gap-3 cursor-pointer group">
+                  <div className="hidden lg:text-right lg:block">
+                    <div className="text-[12px] font-semibold text-gray-900 leading-none mb-0.5">{user.name || "User"}</div>
+                    <div className="text-[10px] text-gray-500 font-medium leading-none">{user.role?.name || ""}</div>
+                  </div>
+                  <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold shadow-sm">
+                    {getInitials(user.name || "U")}
+                  </div>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem
+                  onClick={() => { localStorage.removeItem("user"); navigate("/login"); }}
+                  className="text-red-500 focus:text-red-500 focus:bg-red-50 cursor-pointer gap-2"
+                >
+                  <LogOut size={14} /> Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        })()}
       </div>
     </header>
   );

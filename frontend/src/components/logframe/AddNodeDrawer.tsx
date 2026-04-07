@@ -188,7 +188,7 @@ export default function AddNodeDrawer({
         <div className="flex-1 overflow-y-auto px-10 py-8 space-y-8 scrollbar-thin">
           <section className="space-y-3">
             <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Goal / Outcome / Output</Label>
-            <Select value={parentId} onValueChange={(val) => setParentId(val || "")}>
+            <Select value={parentId || "none"} onValueChange={(val) => setParentId(val === "none" ? "" : val)}>
               <SelectTrigger className="h-10 border border-cyan-400/30 ring-inset focus:ring-2 focus:ring-cyan-400/20 rounded-sm text-[13px] font-medium text-gray-700 bg-white shadow-none transition-all">
                 <SelectValue placeholder="Select parent...">
                    {allNodes.find(n => n.id === parentId)?.code && `${allNodes.find(n => n.id === parentId)?.code} - `}
@@ -196,7 +196,7 @@ export default function AddNodeDrawer({
                 </SelectValue>
               </SelectTrigger>
               <SelectContent className="rounded-sm border-gray-200 shadow-2xl p-0">
-                <SelectItem value="" className="py-2.5 px-3 rounded-none font-medium text-gray-500 italic border-b border-gray-50">-- Default --</SelectItem>
+                <SelectItem value="none" className="py-2.5 px-3 rounded-none font-medium text-gray-500 italic border-b border-gray-50">-- Default --</SelectItem>
                 {allNodes
                   .filter(n => n.id !== node?.id && [LogframeNodeType.GOAL, LogframeNodeType.OUTCOME, LogframeNodeType.OUTPUT].includes(n.type))
                   .map(n => (

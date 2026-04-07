@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import authRoutes from "./routes/authRoutes";
 import projectRoutes from "./routes/projectRoutes";
 import logframeRoutes from "./routes/logframeRoutes";
 import indicatorRoutes from "./routes/indicatorRoutes";
@@ -16,6 +17,7 @@ app.use(cors());
 app.use(express.json());
 
 // Routes
+app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/logframe", logframeRoutes);
 app.use("/api/indicators", indicatorRoutes);

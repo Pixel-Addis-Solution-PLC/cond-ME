@@ -70,11 +70,13 @@ async function seed() {
     {
       email: "admin@logalto.com",
       name: "System Admin",
+      password: "admin123",
       roleId: adminRole.id,
     },
     {
       email: "manager@logalto.com",
       name: "Wondwosen Gizachew",
+      password: "manager123",
       roleId: managerRole.id,
     }
   ];
