@@ -161,6 +161,17 @@ export class ReportController {
         case "Project List":
           data = await this.projectRepository.find();
           break;
+        case "Sector Distribution": {
+          const projects = await this.projectRepository.find();
+          const sectorsCount: Record<string, number> = {};
+          projects.forEach(p => {
+             p.sectors?.forEach(s => {
+                sectorsCount[s] = (sectorsCount[s] || 0) + 1;
+             });
+          });
+          data = Object.keys(sectorsCount).map(s => ({ sector: s, count: sectorsCount[s] }));
+          break;
+        }
         case "Activity List":
           data = await AppDataSource.getRepository("LogframeNode").find({
              where: { type: "ACTIVITY" as any },
@@ -214,6 +225,14 @@ export class ReportController {
           ];
           metadata.measures = [
             { id: "budget", label: "Total Budget", type: "currency" }
+          ];
+          break;
+        case "Sector Distribution":
+          metadata.dimensions = [
+            { id: "sector", label: "Sector", type: "string" }
+          ];
+          metadata.measures = [
+            { id: "count", label: "Project Count", type: "number" }
           ];
           break;
         case "Activity List":

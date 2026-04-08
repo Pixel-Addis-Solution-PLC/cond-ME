@@ -186,6 +186,17 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
     }
   };
 
+  const flattenNodes = (nodes: LogframeNode[]): LogframeNode[] => {
+    let result: LogframeNode[] = [];
+    for (const node of nodes) {
+      result.push(node);
+      if (node.children?.length > 0) {
+        result = [...result, ...flattenNodes(node.children)];
+      }
+    }
+    return result;
+  };
+
   return (
     <DndContext 
       sensors={sensors}
@@ -326,6 +337,7 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
                     element={el}
                     depth={0}
                     projectId={projectId}
+                    allNodes={flattenNodes(elements)}
                   />
                 ))
               )}
@@ -361,9 +373,9 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
         isOpen={nodeDrawerOpen}
         onClose={() => setNodeDrawerOpen(false)}
         projectId={projectId}
-        allNodes={elements}
+        allNodes={flattenNodes(elements)}
         type={targetType}
-        node={drawerMode === "edit" ? undefined : undefined}
+        node={undefined}
       />
     </DndContext>
   );

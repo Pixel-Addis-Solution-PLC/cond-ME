@@ -11,7 +11,8 @@ import {
   BarChart3,
   ChevronRight,
 } from "lucide-react";
-import { MOCK_PROJECTS } from "../lib/mock-data";
+import { useDashboardStats, useDashboardProjects } from "../hooks/useDashboard";
+import { useReports } from "../hooks/useReports";
 import { formatCurrency } from "../lib/utils";
 import type { Project } from "../types";
 
@@ -21,39 +22,11 @@ const STATUS_COLORS: Record<string, string> = {
   Archived: "bg-gray-100 text-gray-500",
 };
 
-const STATS = [
-  {
-    label: "Active Projects",
-    value: "3",
-    delta: "+1 this month",
-    positive: true,
-    icon: FolderKanban,
-    color: "text-primary bg-primary/10",
-  },
-  {
-    label: "Total Indicators",
-    value: "73",
-    delta: "Across all projects",
-    positive: null,
-    icon: BarChart3,
-    color: "text-outcome bg-outcome/10",
-  },
-  {
-    label: "On Track",
-    value: "61%",
-    delta: "+4% vs last period",
-    positive: true,
-    icon: CheckCircle2,
-    color: "text-success bg-success/10",
-  },
-  {
-    label: "Pending Data Entry",
-    value: "12",
-    delta: "Indicators awaiting data",
-    positive: false,
-    icon: AlertCircle,
-    color: "text-indicator bg-indicator/10",
-  },
+const DEFAULT_STATS = [
+  { label: "Active Projects", key: "activeProjects", icon: FolderKanban, color: "text-primary bg-primary/10" },
+  { label: "Total Indicators", key: "totalIndicators", icon: BarChart3, color: "text-outcome bg-outcome/10" },
+  { label: "Avg. Performance", key: "avgAchievement", icon: CheckCircle2, color: "text-success bg-success/10", unit: "%" },
+  { label: "Pending Data", key: "pendingData", icon: AlertCircle, color: "text-indicator bg-indicator/10" },
 ];
 
 function ProgressBar({ value }: { value: number }) {
@@ -136,7 +109,13 @@ function ProjectCard({ project }: { project: Project }) {
 }
 
 export default function Dashboard() {
-  const activeProjects = MOCK_PROJECTS.filter((p) => p.status === "Active");
+  const { data: stats, isLoading: isLoadingStats } = useDashboardStats();
+  const { data: projects, isLoading: isLoadingProjects } = useDashboardProjects();
+  const { data: reports } = useReports();
+
+  const userJson = localStorage.getItem("user");
+  const user = userJson ? JSON.parse(userJson) : null;
+  const firstName = user?.name?.split(' ')[0] || "User";
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -145,7 +124,7 @@ export default function Dashboard() {
         <div>
           <h1 className="text-xl font-bold text-gray-900">Dashboard</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Welcome back, Wondwosen — here's your M&E overview.
+            Welcome back, {firstName} — here's your M&E overview.
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs text-gray-400 bg-white border border-gray-200 rounded-lg px-3 py-2">
@@ -156,27 +135,17 @@ export default function Dashboard() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {STATS.map((stat) => (
+        {DEFAULT_STATS.map((stat) => (
           <div key={stat.label} className="stat-card animate-slide-up">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${stat.color}`}>
               <stat.icon size={18} />
             </div>
             <div>
-              <div className="text-2xl font-bold text-gray-900">{stat.value}</div>
-              <div className="text-xs text-gray-500 mt-0.5">{stat.label}</div>
-              <div
-                className={`text-[10px] mt-1 font-medium ${
-                  stat.positive === true
-                    ? "text-success"
-                    : stat.positive === false
-                    ? "text-danger"
-                    : "text-gray-400"
-                }`}
-              >
-                {stat.positive === true && "↑ "}
-                {stat.positive === false && "↓ "}
-                {stat.delta}
+              <div className="text-2xl font-bold text-gray-900">
+                {isLoadingStats ? "..." : (stats?.[stat.key as keyof typeof stats] ?? 0)}
+                {stat.unit}
               </div>
+              <div className="text-xs text-gray-500 mt-0.5">{stat.label}</div>
             </div>
           </div>
         ))}
@@ -185,7 +154,7 @@ export default function Dashboard() {
       {/* Projects section */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-gray-700">Active Projects</h2>
+          <h2 className="text-sm font-semibold text-gray-700">Recent Active Projects</h2>
           <Link
             to="/projects"
             className="flex items-center gap-1 text-xs text-primary font-medium hover:underline"
@@ -193,59 +162,88 @@ export default function Dashboard() {
             View all <ChevronRight size={12} />
           </Link>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {activeProjects.map((p) => (
-            <ProjectCard key={p.id} project={p} />
-          ))}
-        </div>
-      </div>
-
-      {/* Quick links */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link to="/projects/proj-001/logframe" className="card card-hover p-4 flex items-center gap-4 group">
-          <div className="w-10 h-10 rounded-xl bg-goal-light flex items-center justify-center">
-            <TrendingUp size={18} className="text-goal" />
-          </div>
-          <div className="flex-1">
-            <div className="text-sm font-semibold text-gray-700 group-hover:text-goal transition-colors">
-              View Logframe
-            </div>
-            <div className="text-xs text-gray-400">Design indicators & targets</div>
-          </div>
-          <ArrowUpRight size={14} className="text-gray-300 group-hover:text-goal transition-colors" />
-        </Link>
-
-        <Link to="/projects/proj-001/data-entry" className="card card-hover p-4 flex items-center gap-4 group">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-            <BarChart3 size={18} className="text-primary" />
-          </div>
-          <div className="flex-1">
-            <div className="text-sm font-semibold text-gray-700 group-hover:text-primary transition-colors">
-              Data Entry
-            </div>
-            <div className="text-xs text-gray-400">Enter indicator results</div>
-          </div>
-          <ArrowUpRight size={14} className="text-gray-300 group-hover:text-primary transition-colors" />
-        </Link>
-
-        <div className="card p-4 flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-outcome/10 flex items-center justify-center">
-            <Users size={18} className="text-outcome" />
-          </div>
-          <div className="flex-1">
-            <div className="text-sm font-semibold text-gray-700">Team Members</div>
-            <div className="text-xs text-gray-400">3 active members</div>
-          </div>
-          <div className="flex -space-x-2">
-            {["WG", "AM", "DT"].map((init) => (
-              <div
-                key={init}
-                className="w-7 h-7 rounded-full bg-outcome/30 border-2 border-white flex items-center justify-center text-[9px] font-semibold text-outcome"
-              >
-                {init}
-              </div>
+        
+        {isLoadingProjects ? (
+           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {[1,2,3].map(i => <div key={i} className="h-44 bg-gray-50 rounded-xl animate-pulse" />)}
+           </div>
+        ) : projects?.length === 0 ? (
+           <div className="bg-gray-50 rounded-xl p-10 text-center text-gray-400 text-sm">
+              No active projects found. <Link to="/projects" className="text-primary hover:underline">Create your first project</Link>
+           </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {projects?.map((p: any) => (
+              <ProjectCard key={p.id} project={p} />
             ))}
           </div>
+        )}
+      </div>
+
+      {/* Quick links & Reports */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Reports Mini-List */}
+        <div className="md:col-span-2 card p-5">
+           <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                 <BarChart3 size={16} className="text-primary" />
+                 My Latest Reports
+              </h3>
+              <Link to="/analytics" className="text-[11px] text-primary hover:underline">Manage All</Link>
+           </div>
+           
+           <div className="space-y-2">
+              {reports && reports.length > 0 ? (
+                 reports.slice(0, 3).map((report: any) => (
+                    <Link 
+                       key={report.id} 
+                       to="/analytics" 
+                       className="flex items-center justify-between p-2 rounded hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100"
+                    >
+                       <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                             <TrendingUp size={14} />
+                          </div>
+                          <div>
+                             <div className="text-xs font-medium text-gray-700">{report.title}</div>
+                             <div className="text-[10px] text-gray-400">{report.dataset}</div>
+                          </div>
+                       </div>
+                       <ChevronRight size={14} className="text-gray-300" />
+                    </Link>
+                 ))
+              ) : (
+                 <div className="py-4 text-center text-[11px] text-gray-400 italic">No reports created yet.</div>
+              )}
+           </div>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <Link to={projects?.[0] ? `/projects/${projects[0].id}/logframe` : "/projects"} className="card card-hover p-4 flex items-center gap-4 group">
+            <div className="w-10 h-10 rounded-xl bg-goal-light flex items-center justify-center">
+              <TrendingUp size={18} className="text-goal" />
+            </div>
+            <div className="flex-1">
+              <div className="text-sm font-semibold text-gray-700 group-hover:text-goal transition-colors">
+                View Logframe
+              </div>
+              <div className="text-xs text-gray-400">Design indicators</div>
+            </div>
+            <ArrowUpRight size={14} className="text-gray-300 group-hover:text-goal transition-colors" />
+          </Link>
+
+          <Link to={projects?.[0] ? `/projects/${projects[0].id}/data-entry` : "/projects"} className="card card-hover p-4 flex items-center gap-4 group">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <BarChart3 size={18} className="text-primary" />
+            </div>
+            <div className="flex-1">
+              <div className="text-sm font-semibold text-gray-700 group-hover:text-primary transition-colors">
+                Data Entry
+              </div>
+              <div className="text-xs text-gray-400">Enter results</div>
+            </div>
+            <ArrowUpRight size={14} className="text-gray-300 group-hover:text-primary transition-colors" />
+          </Link>
         </div>
       </div>
     </div>

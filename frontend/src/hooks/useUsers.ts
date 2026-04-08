@@ -21,10 +21,10 @@ export function useCreateUser() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
-    },
+    }, 
   });
-}
-
+} 
+    
 export function useUpdateUser() {
   const queryClient = useQueryClient();
   return useMutation({

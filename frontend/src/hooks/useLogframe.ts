@@ -79,8 +79,8 @@ export function useLogframeComments(nodeId: string) {
 export function useAddLogframeComment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ nodeId, content }: { nodeId: string, content: string }) => {
-      const { data } = await api.post(`/logframe/${nodeId}/comments`, { content });
+    mutationFn: async ({ nodeId, content, author }: { nodeId: string, content: string, author?: string }) => {
+      const { data } = await api.post(`/logframe/${nodeId}/comments`, { content, author });
       return data;
     },
     onSuccess: (_, variables) => {

@@ -11,5 +11,7 @@ router.post("/:id/comments", (req, res) => controller.addComment(req, res));
 router.put("/:id", (req, res) => controller.updateIndicator(req, res));
 router.delete("/:id", (req, res) => controller.deleteIndicator(req, res));
 router.post("/results", (req, res) => controller.addResult(req, res));
+router.put("/results/:id", (req, res) => controller.updateResult(req, res));
+router.delete("/results/:id", (req, res) => controller.deleteResult(req, res));
 
 export default router;

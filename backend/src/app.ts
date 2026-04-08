@@ -10,7 +10,7 @@ import permissionRoutes from "./routes/permissionRoutes";
 import systemListRoutes from "./routes/systemListRoutes";
 import formRoutes from "./routes/formRoutes";
 import reportRoutes from "./routes/reportRoutes";
-import attachmentRoutes from "./routes/attachmentRoutes";
+import dashboardRoutes from "./routes/dashboardRoutes";
 import path from "path";
 
 const app = express();
@@ -29,7 +29,7 @@ app.use("/api/permissions", permissionRoutes);
 app.use("/api/system-lists", systemListRoutes);
 app.use("/api/forms", formRoutes);
 app.use("/api/reports", reportRoutes);
-app.use("/api/attachments", attachmentRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
 // Healthy check

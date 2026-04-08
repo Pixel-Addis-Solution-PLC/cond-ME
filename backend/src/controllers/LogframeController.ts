@@ -344,9 +344,9 @@ export class LogframeController {
   async addComment(req: Request, res: Response) {
     try {
       const id = req.params.id as string;
-      const { text, author } = z.object({
-        text: z.string().min(1),
-        author: z.string().min(1)
+      const { content, author } = z.object({
+        content: z.string().min(1),
+        author: z.string().optional()
       }).parse(req.body);
 
       const node = await this.nodeRepository.findOneBy({ id });
@@ -355,8 +355,8 @@ export class LogframeController {
       const comments = node.metadata?.comments || [];
       const newComment = {
         id: Math.random().toString(36).substring(2, 11),
-        text,
-        author,
+        content,
+        author: author || "Team Member",
         createdAt: new Date().toISOString()
       };
 

@@ -129,21 +129,52 @@ export class IndicatorController {
           if (!indicator) return res.status(404).json({ message: "Indicator not found" });
 
           const validatedData = indicatorSchema.partial().parse(req.body);
-          this.indicatorRepository.merge(indicator, validatedData as any);
-          const result = await this.indicatorRepository.save(indicator);
-          return res.json(result);
-      } catch (error) {
-          if (error instanceof z.ZodError) return res.status(400).json({ message: "Validation error", errors: error.issues });
-          return res.status(500).json({ message: "Internal server error" });
-      }
+      this.indicatorRepository.merge(indicator, validatedData as any);
+      const result = await this.indicatorRepository.save(indicator);
+      return res.json(result);
+    } catch (error) {
+      if (error instanceof z.ZodError) return res.status(400).json({ message: "Validation error", errors: error.issues });
+      return res.status(500).json({ message: "Internal server error" });
+    }
   }
 
   async deleteIndicator(req: Request, res: Response) {
-      try {
-          await this.indicatorRepository.delete(req.params.id as string);
-          return res.status(204).send();
-      } catch (error) {
-          return res.status(500).json({ message: "Internal server error" });
-      }
+    try {
+      await this.indicatorRepository.delete(req.params.id as string);
+      return res.status(204).send();
+    } catch (error) {
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  async deleteResult(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+      const result = await this.resultRepository.findOneBy({ id: id as string });
+      if (!result) return res.status(404).json({ message: "Result not found" });
+
+      await this.resultRepository.delete(id);
+      return res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting indicator result:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  async updateResult(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+      const result = await this.resultRepository.findOneBy({ id: id as string });
+      if (!result) return res.status(404).json({ message: "Result not found" });
+
+      const validatedData = resultSchema.partial().parse(req.body);
+      this.resultRepository.merge(result, validatedData as any);
+      const updatedResult = await this.resultRepository.save(result);
+      return res.json(updatedResult);
+    } catch (error) {
+      if (error instanceof z.ZodError) return res.status(400).json({ message: "Validation error", errors: error.issues });
+      console.error("Error updating indicator result:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
   }
 }

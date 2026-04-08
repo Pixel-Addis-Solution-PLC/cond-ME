@@ -16,7 +16,11 @@ router.post("/login", async (req: Request, res: Response) => {
     relations: ["role", "role.permissions"],
   });
 
-  if (!user || user.password !== password) {
+  if (!user) {
+    return res.status(401).json({ message: "Invalid email or password" });
+  }
+
+  if (user.password !== password) {
     return res.status(401).json({ message: "Invalid email or password" });
   }
 

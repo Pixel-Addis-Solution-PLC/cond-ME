@@ -4,6 +4,7 @@ import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/Projects";
 import ProjectDetail from "./pages/ProjectDetail";
 import Logframe from "./pages/Logframe";
+import IndicatorDetail from "./pages/IndicatorDetail";
 import DataEntry from "./pages/DataEntry";
 import Forms from "./pages/Forms";
 import FormDesign from "./pages/FormDesign";
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="projects/:id/activities/:activityId" element={<ActivityDetail />} />
         <Route path="projects/logframe" element={<Logframe />} />
         <Route path="projects/:id/logframe" element={<Logframe />} />
+        <Route path="projects/:id/indicators/:indicatorId" element={<IndicatorDetail />} />
         <Route path="projects/:id/data-entry" element={<DataEntry />} />
         <Route path="forms" element={<Forms />} />
         <Route path="forms/:id/design" element={<FormDesign />} />

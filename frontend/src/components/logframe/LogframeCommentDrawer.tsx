@@ -35,8 +35,14 @@ export default function LogframeCommentDrawer({
 
   const handleSend = () => {
     if (!newComment.trim()) return;
+    
+    // Get user info for author attribution
+    const userJson = localStorage.getItem("user");
+    const user = userJson ? JSON.parse(userJson) : null;
+    const author = user?.name || "Team Member";
+
     addComment.mutate(
-      { nodeId, content: newComment },
+      { nodeId, content: newComment, author },
       {
         onSuccess: () => setNewComment(""),
       }

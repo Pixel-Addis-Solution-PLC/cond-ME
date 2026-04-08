@@ -13,7 +13,8 @@ export enum IndicatorDataType {
   PERCENTAGE = "PERCENTAGE",
   BOOLEAN = "BOOLEAN",
   CURRENCY = "CURRENCY",
-  QUALITATIVE = "QUALITATIVE"
+  QUALITATIVE = "QUALITATIVE",
+  RATIO = "RATIO"
 }
 
 export enum IndicatorDirection {

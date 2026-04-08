@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { 
@@ -16,7 +17,8 @@ import {
   GitFork,
   Target,
   Pencil,
-  Star
+  Star,
+  ArrowUpRight
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { LogframeNode, Indicator } from "../../types";
@@ -43,9 +45,10 @@ interface LogframeRowProps {
   element: LogframeNode;
   depth: number;
   projectId: string;
+  allNodes?: LogframeNode[];
 }
 
-export default function LogframeRow({ element, depth, projectId }: LogframeRowProps) {
+export default function LogframeRow({ element, depth, projectId, allNodes = [] }: LogframeRowProps) {
   const [expanded, setExpanded] = useState(true);
   const [indicatorDrawerOpen, setIndicatorDrawerOpen] = useState(false);
   const [nodeDrawerOpen, setNodeDrawerOpen] = useState(false);
@@ -55,6 +58,7 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
   const [vizDialogOpen, setVizDialogOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<Indicator | null>(null);
+  const navigate = useNavigate();
 
   const deleteNode = useDeleteLogframeNode(projectId);
   const toggleFavorite = useToggleActivityFavorite();
@@ -75,7 +79,6 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
   };
 
   const hasContent = (element.children?.length > 0) || (element.indicators?.length > 0);
-
   const levelKey = (element.type.charAt(0) + element.type.slice(1).toLowerCase()) as any;
   const stripeClass = `node-stripe-${element.type.toLowerCase()}`;
 
@@ -94,45 +97,45 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
           style={{ paddingLeft: `${depth * 32 + 16}px` }}
         >
           {depth > 0 && (
-            <>
-              <div className="tree-node-vertical-line" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
-              <div className="tree-node-horizontal-line" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px' }} />
-            </>
+            <div className="tree-node-vertical-line" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
+          )}
+          {depth > 0 && (
+            <div className="tree-node-horizontal-line" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px' }} />
           )}
           
-          <div {...attributes} {...listeners} className="p-1 -ml-6 cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity">
-            <GripVertical size={14} className="text-gray-300" />
-          </div>
-          
-          <Button
-            variant="ghost" 
-            size="icon" 
-            onClick={() => setExpanded(!expanded)}
-            className={cn(
-              "w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-900 transition-all shrink-0 outline-none mr-2 p-0",
-              !hasContent && "opacity-0 pointer-events-none"
-            )}
-          >
-            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </Button>
-
-          {element.type === LogframeNodeType.ACTIVITY && (
+          {hasContent ? (
             <button 
-              onClick={() => toggleFavorite.mutate(element)}
-              className={cn(
-                "w-6 h-6 flex items-center justify-center mr-1 transition-all duration-200 hover:scale-110",
-                element.metadata?.isFavorite ? "text-yellow-400" : "text-gray-200 hover:text-yellow-400/50"
-              )}
+              onClick={() => setExpanded(!expanded)}
+              className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors mr-1 z-10"
             >
-              <Star size={14} fill={element.metadata?.isFavorite ? "currentColor" : "none"} strokeWidth={element.metadata?.isFavorite ? 2 : 1.5} />
+              {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </button>
+          ) : (
+            <div className="w-5 mr-1" />
           )}
+
+          <div 
+            {...attributes} 
+            {...listeners}
+            className="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-gray-400 cursor-grab active:cursor-grabbing mr-1"
+          >
+            <GripVertical size={14} />
+          </div>
 
           <div className="flex items-center gap-2.5 min-w-0">
              <LevelBadge level={levelKey} />
-             <span className="text-[11px] font-semibold text-gray-700 leading-tight py-2">
-               {element.code ? `${element.code} — ` : ""}{element.title}
-             </span>
+             {element.type === LogframeNodeType.ACTIVITY ? (
+               <button 
+                 onClick={() => navigate(`/projects/${projectId}/activities/${element.id}`)}
+                 className="text-[11px] font-semibold text-gray-700 leading-tight py-2 hover:text-[#48c1cf] transition-colors text-left truncate"
+               >
+                 {element.code ? `${element.code} — ` : ""}{element.title}
+               </button>
+             ) : (
+               <span className="text-[11px] font-semibold text-gray-700 leading-tight py-2 truncate">
+                 {element.code ? `${element.code} — ` : ""}{element.title}
+               </span>
+             )}
           </div>
         </div>
 
@@ -142,7 +145,7 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
         <div className="border-l border-gray-100/50 h-full"></div>
         <div className="border-l border-gray-100/50 h-full"></div>
 
-        {/* Actions Cell - Now Last */}
+        {/* Actions Cell */}
         <div className="h-full border-l border-gray-100/50 flex items-center justify-end px-6 gap-2">
            <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -157,33 +160,23 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
                   </DropdownMenuItem>
                 )}
                 {element.type === LogframeNodeType.OUTCOME && (
-                  <>
-                    <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.OUTPUT); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
-                        <GitFork size={14} className="opacity-40" /> Add output
-                    </DropdownMenuItem>
-                  </>
+                  <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.OUTPUT); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
+                      <PlusCircle size={14} className="opacity-40" /> Add output
+                  </DropdownMenuItem>
                 )}
                 {element.type === LogframeNodeType.OUTPUT && (
-                  <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.ACTIVITY); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
-                      <GitFork size={14} className="opacity-40" /> Add activity
-                  </DropdownMenuItem>
-                )}
-                {element.type === LogframeNodeType.ACTIVITY && (
-                  <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.ACTIVITY); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
-                      <GitFork size={14} className="opacity-40" /> Add activity
-                  </DropdownMenuItem>
+                   <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.ACTIVITY); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
+                      <Pencil size={14} className="opacity-40" /> Add activity
+                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator className="bg-gray-50" />
-                <DropdownMenuItem onClick={() => setIndicatorDrawerOpen(true)} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-[#f5a623] focus:bg-[#f5a623]/5 focus:text-[#f5a623]">
-                   <div className="w-2 h-2 rounded-full bg-[#f5a623]" /> Add indicator
+                <DropdownMenuItem onClick={() => { setEditingIndicator(null); setIndicatorDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-[#48c1cf] focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
+                   <Target size={14} /> Add indicator
                 </DropdownMenuItem>
               </DropdownMenuContent>
            </DropdownMenu>
 
-           <div className="flex items-center gap-1 transition-opacity">
-             <Button variant="ghost" size="icon" onClick={() => setCommentDrawerOpen(true)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
-                <MessageSquare size={14} />
-             </Button>
+           <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
              <Button variant="ghost" size="icon" onClick={() => { setDrawerMode("edit"); setNodeDrawerOpen(true); }} className="h-8 w-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
                 <Pencil size={14} />
              </Button>
@@ -203,9 +196,11 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
               indicator={indicator}
               depth={depth + 1}
               onEdit={(ind) => { setEditingIndicator(ind); setIndicatorDrawerOpen(true); }}
-              onDelete={(id) => { /* Delete logic */ }}
+              onDelete={(id) => { /* Add delete logic if needed */ }}
               onAnalyze={(ind) => { setVizDialogOpen(true); }}
               onComment={(ind) => { setCommentDrawerOpen(true); }}
+              projectId={projectId}
+              parentCode={element.code}
             />
           ))}
 
@@ -216,6 +211,7 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
               element={child}
               depth={depth + 1}
               projectId={projectId}
+              allNodes={allNodes}
             />
           ))}
         </div>
@@ -235,6 +231,7 @@ export default function LogframeRow({ element, depth, projectId }: LogframeRowPr
         projectId={projectId} 
         parent={element}
         type={targetType} 
+        allNodes={allNodes}
         node={drawerMode === "edit" ? element : undefined} 
       />
       <LogframeCommentDrawer 
@@ -258,15 +255,21 @@ function IndicatorRow({
   onEdit, 
   onDelete,
   onAnalyze, 
-  onComment 
+  onComment,
+  projectId,
+  parentCode
 }: { 
   indicator: Indicator, 
   depth: number, 
   onEdit: (ind: Indicator) => void, 
   onDelete: (id: string) => void,
   onAnalyze: (ind: Indicator) => void,
-  onComment: (ind: Indicator) => void 
+  onComment: (ind: Indicator) => void,
+  projectId: string,
+  parentCode?: string
 }) {
+  const navigate = useNavigate();
+
   return (
     <div className="group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-10 items-center border-b border-gray-50 transition-colors hover:bg-gray-50/30 bg-white relative node-stripe-indicator">
       <div 
@@ -276,10 +279,17 @@ function IndicatorRow({
         <div className="tree-node-vertical-line" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
         <div className="tree-node-horizontal-line" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px' }} />
         <div className="flex items-center gap-3 min-w-0">
-           <LevelBadge level="Indicator" className="scale-90" />
-           <span className="text-[11.5px] font-bold text-gray-600 leading-tight py-2">
-             {indicator.name}
-           </span>
+           <LevelBadge 
+              level="Indicator" 
+              className="scale-90" 
+              customLabel={indicator.name?.toUpperCase() || "INDICATOR"} 
+           />
+           <button 
+              onClick={() => navigate(`/projects/${projectId}/indicators/${indicator.id}`)}
+              className="text-[11.5px] font-bold text-gray-600 leading-tight py-2 hover:text-[#48c1cf] transition-colors text-left"
+           >
+             {parentCode ? `${parentCode} — ` : ""}{indicator.description || indicator.name}
+           </button>
         </div>
       </div>
 

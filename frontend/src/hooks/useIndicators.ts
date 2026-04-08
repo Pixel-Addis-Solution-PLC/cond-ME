@@ -90,6 +90,36 @@ export function useAddIndicatorResult() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["indicators"] });
+      queryClient.invalidateQueries({ queryKey: ["indicator"] });
+      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    },
+  });
+}
+
+export function useDeleteIndicatorResult() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/indicators/results/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["indicators"] });
+      queryClient.invalidateQueries({ queryKey: ["indicator"] });
+      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    },
+  });
+}
+
+export function useUpdateIndicatorResult() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...data }: Partial<IndicatorResult> & { id: string }) => {
+      const { data: result } = await api.put(`/indicators/results/${id}`, data);
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["indicators"] });
+      queryClient.invalidateQueries({ queryKey: ["indicator"] });
       queryClient.invalidateQueries({ queryKey: ["logframe"] });
     },
   });

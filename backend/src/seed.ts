@@ -91,9 +91,14 @@ async function seed() {
     let user = await userRepo.findOneBy({ email: u.email });
     if (!user) {
       user = userRepo.create(u);
-      await userRepo.save(user);
-      console.log(`Created user: ${u.email}`);
+      console.log(`Creating user: ${u.email}`);
+    } else {
+      user.password = u.password;
+      user.roleId = u.roleId;
+      user.name = u.name;
+      console.log(`Updating existing user: ${u.email}`);
     }
+    await userRepo.save(user);
   }
 
   // 4. Create System Lists
