@@ -241,6 +241,19 @@ function IndicatorOptions({ options, updateOption, availableFields }: any) {
           </SelectContent>
         </Select>
       </div>
+
+      <div className="space-y-4">
+        <h3 className="text-[14px] font-medium text-[#00acc1] uppercase tracking-wide">Columns</h3>
+        <Select value={options.columnsBy || "none"} onValueChange={(v) => updateOption('columnsBy', v === 'none' ? "" : v)}>
+          <SelectTrigger className="h-9 rounded-sm border-gray-300 text-[13px]"><SelectValue placeholder="Select field (Optional)..." /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">{" "}</SelectItem>
+            {availableFields.map((f: any) => (
+              <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   );
 }
@@ -252,8 +265,20 @@ function GenericOptions({ options, updateOption, availableFields }: any) {
         <h3 className="text-[14px] font-medium text-[#00acc1] uppercase tracking-wide">Grouping</h3>
         <div className="grid grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="text-[12px] font-bold text-gray-700">Group by</label>
+            <label className="text-[12px] font-bold text-gray-700">Rows (Group by)</label>
             <Select value={options.groupBy || "none"} onValueChange={(v) => updateOption('groupBy', v === 'none' ? "" : v)}>
+              <SelectTrigger className="h-9 rounded-sm border-[#00acc1] text-[13px]"><SelectValue placeholder="-" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">{" "}</SelectItem>
+                {availableFields.map((f: any) => (
+                  <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <label className="text-[12px] font-bold text-gray-700">Columns (Pivot by)</label>
+            <Select value={options.columnsBy || "none"} onValueChange={(v) => updateOption('columnsBy', v === 'none' ? "" : v)}>
               <SelectTrigger className="h-9 rounded-sm border-[#00acc1] text-[13px]"><SelectValue placeholder="-" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">{" "}</SelectItem>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   X, 
   Plus, 
@@ -102,25 +102,27 @@ export default function IndicatorDetailDrawer({
       <SheetContent className="p-0 sm:max-w-[1100px] border-l border-gray-100 flex flex-col h-full bg-slate-50 shadow-2xl">
         <SheetHeader className="h-16 px-6 border-b border-gray-200 flex-row items-center justify-between space-y-0 sticky top-0 bg-white z-10 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="flex flex-col text-left">
+             <div className="flex flex-col text-left">
               <div className="flex items-center gap-2">
                 <span className="text-[14px] font-bold text-gray-400">1.1.1.1</span>
                 <SheetTitle className="text-lg font-bold text-gray-800">
                   {indicator?.name}
                 </SheetTitle>
-                <Button variant="ghost" size="icon-sm" className="h-6 w-6 text-cyan-500 hover:bg-cyan-50 rounded-full">
+                <Button variant="ghost" size="icon-sm" className="h-6 w-6 text-[#48c1cf] hover:bg-cyan-50 rounded-full">
                   <Pencil size={14} />
                 </Button>
               </div>
+              {indicator?.description && (
+                <p className="text-[11px] text-gray-500 italic line-clamp-1 max-w-[600px] mt-0.5 font-medium px-0.5">
+                  {indicator.description}
+                </p>
+              )}
             </div>
           </div>
           
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="h-8 text-[10px] font-bold border-gray-200 text-gray-500 hover:text-gray-900 gap-1.5 px-3">
+            <Button variant="outline" size="sm" className="h-8 text-[10px] font-bold border-gray-200 text-gray-500 hover:text-gray-900 gap-1.5 px-3 uppercase">
               VIEW CHANGE LOG
-            </Button>
-            <Button variant="ghost" size="icon" className="h-10 w-10 text-cyan-500 bg-cyan-50 rounded-lg">
-              <MessageSquare size={18} />
             </Button>
             <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 text-gray-400">
               <X size={18} />
@@ -130,174 +132,148 @@ export default function IndicatorDetailDrawer({
 
         <div className="flex-1 flex overflow-hidden">
           {/* Left Sidebar: Metadata */}
-          <div className="w-[350px] bg-white border-r border-gray-200 overflow-y-auto p-6 space-y-8">
+          <div className="w-[300px] bg-white border-r border-gray-100 overflow-y-auto p-6 space-y-8 shrink-0">
             {/* Performance Gauge Section */}
-            <div className="flex flex-col items-center justify-center py-4 bg-slate-50 rounded-2xl border border-gray-100">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-4">Current Rate</span>
-              <div className="relative w-32 h-32 flex items-center justify-center">
+            <div className="flex flex-col items-center justify-center py-4 bg-slate-50/50 rounded-2xl border border-gray-100">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-4">Overall progress</span>
+              <div className="relative w-28 h-28 flex items-center justify-center">
                  <svg className="w-full h-full transform -rotate-90">
+                   <circle cx="56" cy="56" r="50" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-gray-200" />
                    <circle
-                     cx="64"
-                     cy="64"
-                     r="58"
+                     cx="56"
+                     cy="56"
+                     r="50"
                      stroke="currentColor"
-                     strokeWidth="8"
-                     fill="transparent"
-                     className="text-gray-200"
-                   />
-                   <circle
-                     cx="64"
-                     cy="64"
-                     r="58"
-                     stroke="currentColor"
-                     strokeWidth="8"
-                     strokeDasharray={364.4}
-                     strokeDashoffset={364.4 - (parseFloat(getLatestRate()) || 0) / 100 * 364.4}
+                     strokeWidth="6"
+                     strokeDasharray={314.15}
+                     strokeDashoffset={314.15 - (parseFloat(getLatestRate()) || 0) / 100 * 314.15}
                      strokeLinecap="round"
                      fill="transparent"
-                     className="text-cyan-500 transition-all duration-1000"
+                     className="text-[#48c1cf] transition-all duration-1000"
                    />
                  </svg>
                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-2xl font-black text-gray-800">{getLatestRate()}</span>
+                    <span className="text-xl font-black text-gray-800">{getLatestRate()}</span>
                  </div>
               </div>
             </div>
 
             {/* Attributes List */}
             <div className="space-y-6">
-               <div className="space-y-4">
-                  <div className="flex items-start justify-between">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase">Type</span>
-                    <span className="text-[12px] font-bold text-gray-800">{indicator?.dataType || "Quantitative"}</span>
+               <div className="space-y-3">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase">INDICATOR TYPE</span>
+                    <span className="text-[12px] font-bold text-gray-700">{indicator?.dataType || "Quantitative"}</span>
                   </div>
                   <div className="h-px bg-gray-50" />
                   
-                  <div className="flex items-start justify-between">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase">Data entry input</span>
-                    <span className="text-[12px] font-bold text-gray-800 text-right max-w-[180px]">
-                      {indicator?.metadata?.dataEntryInput || "Enter progress only"}
-                    </span>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase">MEASURING UNIT</span>
+                    <span className="text-[12px] font-bold text-gray-700">{indicator?.unit || "Number"}</span>
                   </div>
                   <div className="h-px bg-gray-50" />
 
-                  <div className="flex items-start justify-between">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase">Relationship between Progress and Cumulative values</span>
-                    <span className="text-[12px] font-bold text-gray-800 text-right max-w-[150px]">
-                      {indicator?.metadata?.progressCumulativeRelation || "Dependent"}
-                    </span>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase">BASELINE</span>
+                    <span className="text-[12px] font-bold text-gray-700">{indicator?.baselineValue ?? 0}</span>
                   </div>
                   <div className="h-px bg-gray-50" />
 
-                  <div className="flex items-start justify-between">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase">Baseline value</span>
-                    <span className="text-[12px] font-bold text-gray-800">{indicator?.baselineValue ?? 0}</span>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase">TOTAL TARGET</span>
+                    <span className="text-[12px] font-bold text-[#48c1cf]">{indicator?.targetValue || "—"}</span>
                   </div>
                   <div className="h-px bg-gray-50" />
 
-                  <div className="flex items-start justify-between">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase">Baseline date</span>
-                    <span className="text-[12px] font-bold text-gray-800">{indicator?.metadata?.baselineDate || "N/A"}</span>
-                  </div>
-                  <div className="h-px bg-gray-50" />
-
-                  <div className="flex items-start justify-between">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase">Measuring unit</span>
-                    <span className="text-[12px] font-bold text-gray-800">{indicator?.unit || "Number"}</span>
-                  </div>
-                  <div className="h-px bg-gray-50" />
-
-                  <div className="flex items-start justify-between">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase">Frequency</span>
-                    <span className="text-[12px] font-bold text-gray-800 uppercase">{indicator?.frequency || "Quarterly"}</span>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase">FREQUENCY</span>
+                    <span className="text-[12px] font-bold text-gray-700 uppercase">{indicator?.frequency || "Quarterly"}</span>
                   </div>
                </div>
             </div>
           </div>
 
-          {/* Right Section: History */}
-          <div className="flex-1 overflow-y-auto p-8">
-            <div className="flex items-center justify-between mb-8">
-               <div className="flex items-center gap-3">
-                  <h2 className="text-2xl font-light text-cyan-400 tracking-tight">History</h2>
-               </div>
-               <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => setIsAddResultOpen(true)}
-                className="h-9 rounded-full border-gray-200 text-[#48c1cf] font-bold text-[10px] gap-2 px-4 uppercase shadow-sm"
-               >
-                 <Plus size={14} className="text-[#48c1cf]" /> Add Actual Value
-               </Button>
-            </div>
+          {/* Right Section: Content */}
+          <div className="flex-1 overflow-y-auto p-8 bg-white">
+            <div className="space-y-6 animate-in fade-in duration-300">
+              <div className="flex items-center justify-between">
+                 <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                   <History size={20} className="text-[#48c1cf]" /> Values
+                 </h2>
+                 <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setIsAddResultOpen(true)}
+                  className="h-8 rounded-full border-[#48c1cf] text-[#48c1cf] font-bold text-[10px] gap-2 px-4 uppercase shadow-sm hover:bg-cyan-50"
+                 >
+                   <Plus size={14} /> Add Actual Value
+                 </Button>
+              </div>
 
-            {/* History Table */}
-            <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-gray-50/50 border-b border-gray-100">
-                    <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase">Date</th>
-                    <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-right">Progress</th>
-                    <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-right">Cumulative</th>
-                    <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-center">Rate</th>
-                    <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase">Notes</th>
-                    <th className="py-3 px-6 w-10"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {results.map((res, i) => {
-                    // Cumulative calculation (mock logic: sum previous for now if not provided)
-                    const cumulative = res.actualValue; // Simplified
-                    const rate = calculateRate(cumulative, indicator?.targetValue || 0);
-
-                    return (
-                      <tr key={res.id} className={cn(
-                        "group border-b border-gray-50 hover:bg-slate-50/50 transition-colors",
-                        i === 0 && "bg-cyan-50/10"
-                      )}>
-                        <td className="py-4 px-6 text-sm font-bold text-gray-700">
-                          {format(new Date(res.periodStartDate), "yyyy 'Q'q")}
-                        </td>
-                        <td className="py-4 px-6 text-sm font-bold text-cyan-600 text-right">
-                          {res.actualValue}
-                        </td>
-                        <td className="py-4 px-6 text-sm font-bold text-gray-800 text-right">
-                          {cumulative}
-                        </td>
-                        <td className="py-4 px-6 text-center">
-                          <span className={cn(
-                            "px-2 py-1 rounded text-[10px] font-bold",
-                            rate === "N/A" ? "bg-gray-100 text-gray-400" : "bg-gray-200 text-gray-600"
-                          )}>
-                            {rate}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6 text-xs text-gray-500 italic max-w-xs truncate">
-                          {res.comment || "-"}
-                        </td>
-                        <td className="py-4 px-6">
-                           <Button 
-                            variant="ghost" 
-                            size="icon-sm" 
-                            onClick={() => deleteResult.mutate(res.id)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity hover:text-red-500"
-                           >
-                              <Trash2 size={14} />
-                           </Button>
+              <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gray-50/50 border-b border-gray-100">
+                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase">Date</th>
+                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-right">Progress</th>
+                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-right">Cumulative</th>
+                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-center">Rate</th>
+                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase">Notes</th>
+                      <th className="py-3 px-6 w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {results.map((res, i) => {
+                      const rate = calculateRate(res.actualValue, indicator?.targetValue || 0);
+                      return (
+                        <tr key={res.id} className={cn(
+                          "group border-b border-gray-50 hover:bg-slate-50/50 transition-colors",
+                          i === 0 && "bg-cyan-50/10"
+                        )}>
+                          <td className="py-4 px-6 text-sm font-bold text-gray-700">
+                            {format(new Date(res.periodStartDate), "yyyy 'Q'q")}
+                          </td>
+                          <td className="py-4 px-6 text-sm font-bold text-[#48c1cf] text-right">
+                            {res.actualValue}
+                          </td>
+                          <td className="py-4 px-6 text-sm font-bold text-gray-800 text-right">
+                            {res.actualValue}
+                          </td>
+                          <td className="py-4 px-6 text-center">
+                            <span className={cn(
+                              "px-2 py-1 rounded text-[10px] font-bold",
+                              rate === "N/A" ? "bg-gray-100 text-gray-400" : "bg-gray-100 text-[#48c1cf]"
+                            )}>
+                              {rate}
+                            </span>
+                          </td>
+                          <td className="py-4 px-6 text-xs text-gray-500 italic max-w-xs truncate">
+                            {res.comment || "—"}
+                          </td>
+                          <td className="py-4 px-6">
+                             <Button 
+                              variant="ghost" 
+                              size="icon-sm" 
+                              onClick={() => deleteResult.mutate(res.id)}
+                              className="opacity-0 group-hover:opacity-100 transition-opacity hover:text-red-500"
+                             >
+                                <Trash2 size={14} />
+                             </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {results.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="py-20 text-center">
+                          <History size={40} className="mx-auto text-gray-200 mb-4" />
+                          <p className="text-gray-400 font-bold text-sm">No historical data found</p>
                         </td>
                       </tr>
-                    );
-                  })}
-                  {results.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="py-20 text-center">
-                        <History size={40} className="mx-auto text-gray-200 mb-4" />
-                        <p className="text-gray-400 font-bold text-sm">No historical data found</p>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>

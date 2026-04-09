@@ -92,6 +92,7 @@ export interface IndicatorResult {
   periodStartDate: string;
   periodEndDate: string;
   actualValue: number;
+  disaggregatedValues?: Record<string, number>;
   comment?: string;
   metadata?: Record<string, any>;
 }

@@ -165,7 +165,7 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
     if (type.includes("chart")) {
       return (
         <div className="space-y-4">
-           <div className="h-[500px] w-full">
+           <div className="h-[400px] w-full bg-white p-6 rounded-2xl border border-gray-100 shadow-sm mt-4">
               <ResponsiveContainer width="100%" height="100%">
                 {type.includes("pie") ? (
                   <PieChart>
@@ -173,37 +173,45 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
                       data={chartData as any}
                       cx="50%"
                       cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) => `${name}: ${((percent || 0) * 100).toFixed(0)}%`}
-                      outerRadius={160}
+                      innerRadius={60}
+                      outerRadius={140}
                       fill="#8884d8"
+                      paddingAngle={2}
                       dataKey={isIndicator ? "Progress" : "value"}
                     >
                       {chartData.map((entry: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip />
-                    <Legend verticalAlign="top" align="right" iconType="rect" />
+                    <Tooltip 
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' }}
+                      itemStyle={{ fontWeight: 600 }}
+                    />
+                    <Legend verticalAlign="bottom" height={36} iconType="circle" />
                   </PieChart>
                 ) : (
-                  <BarChart data={chartData as any} layout={type.includes("horizontal") ? "vertical" : "horizontal"} barGap={0}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eee" />
+                  <BarChart data={chartData as any} layout={type.includes("horizontal") ? "vertical" : "horizontal"} barGap={8}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                     {type.includes("horizontal") ? (
                       <>
                         <XAxis type="number" hide />
-                        <YAxis dataKey="name" type="category" width={150} tick={{fontSize: 12, fill: '#666'}} axisLine={false} tickLine={false} />
+                        <YAxis dataKey="name" type="category" width={150} tick={{fontSize: 11, fill: '#64748b', fontWeight: 600}} axisLine={false} tickLine={false} />
                       </>
                     ) : (
                       <>
-                        <XAxis dataKey="name" tick={{fontSize: 12, fill: '#666'}} axisLine={false} tickLine={false} />
-                        <YAxis tick={{fontSize: 12, fill: '#666'}} axisLine={false} tickLine={false} />
+                        <XAxis dataKey="name" tick={{fontSize: 11, fill: '#64748b', fontWeight: 600}} axisLine={false} tickLine={false} dy={10} />
+                        <YAxis tick={{fontSize: 11, fill: '#64748b', fontWeight: 600}} axisLine={false} tickLine={false} dx={-10} />
                       </>
                     )}
-                    <Tooltip cursor={{fill: '#f5f5f5'}} />
-                    <Legend verticalAlign="top" align="right" iconType="rect" wrapperStyle={{paddingBottom: '20px'}} />
-                    <Bar dataKey={isIndicator ? "Progress" : "value"} fill="#3b82f6" radius={0} barSize={40} />
-                    {isIndicator && <Bar dataKey="Target" fill="#84cc16" radius={0} barSize={40} />}
+                    <Tooltip 
+                       cursor={{fill: '#f8fafc'}}
+                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)', padding: '12px 16px' }}
+                       labelStyle={{ fontWeight: 800, color: '#1e293b', marginBottom: '4px' }}
+                       itemStyle={{ fontWeight: 600, fontSize: '13px' }}
+                    />
+                    <Legend verticalAlign="top" align="right" iconType="circle" wrapperStyle={{paddingBottom: '20px'}} />
+                    <Bar dataKey={isIndicator ? "Progress" : "value"} fill="#00acc1" radius={[4, 4, 0, 0]} barSize={type.includes("horizontal") ? 20 : 32} />
+                    {isIndicator && <Bar dataKey="Target" fill="#e2e8f0" radius={[4, 4, 0, 0]} barSize={32} />}
                   </BarChart>
                 )}
               </ResponsiveContainer>
@@ -212,9 +220,78 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
       );
     }
 
-    // Table Rendering
+    // Pivot Table Rendering
+    if (type === "pivot table" && safeOptions.groupBy && safeOptions.columnsBy) {
+      const rowKey = safeOptions.groupBy;
+      const colKey = safeOptions.columnsBy;
+      
+      // Extract unique row headers and column headers
+      const rowHeaders = new Set<string>();
+      const colHeaders = new Set<string>();
+      const matrix: Record<string, Record<string, number>> = {};
+
+      processedData.forEach(item => {
+        const rVal = rowKey.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "Undefined";
+        const cVal = colKey.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "Undefined";
+        
+        rowHeaders.add(rVal);
+        colHeaders.add(cVal);
+
+        if (!matrix[rVal]) matrix[rVal] = {};
+        matrix[rVal][cVal] = (matrix[rVal][cVal] || 0) + 1; // Assuming Count aggregation for now. Sum can be added.
+      });
+
+      const cols = Array.from(colHeaders).sort();
+      const rows = Array.from(rowHeaders).sort();
+
+      return (
+        <div className="border border-gray-200 rounded-sm overflow-hidden mt-4 shadow-sm bg-white">
+          <Table>
+            <TableHeader className="bg-[#f8fafc]">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="text-[12px] font-black text-gray-500 uppercase tracking-tight h-12 border-r border-gray-100 bg-white sticky left-0 z-10 w-[200px]">
+                  {rowKey.split('.').pop()?.replace(/([A-Z])/g, ' $1')}
+                </TableHead>
+                {cols.map(col => (
+                  <TableHead key={col} className="text-[12px] font-bold text-gray-700 h-12 text-center border-b-2 border-transparent">
+                    {col}
+                  </TableHead>
+                ))}
+                <TableHead className="text-[12px] font-black text-[#00acc1] h-12 text-center bg-[#00acc1]/5">Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => {
+                let rowTotal = 0;
+                return (
+                  <TableRow key={row} className="hover:bg-gray-50/50">
+                    <TableCell className="font-bold text-[12px] text-gray-800 border-r border-gray-100 sticky left-0 bg-white z-10">
+                      {row}
+                    </TableCell>
+                    {cols.map(col => {
+                      const val = matrix[row][col] || 0;
+                      rowTotal += val;
+                      return (
+                        <TableCell key={col} className="text-center text-[13px] text-gray-600 font-medium">
+                          {val > 0 ? val : <span className="text-gray-300">-</span>}
+                        </TableCell>
+                      );
+                    })}
+                    <TableCell className="text-center text-[13px] font-black text-[#00acc1] bg-[#00acc1]/5">
+                      {rowTotal}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      );
+    }
+
+    // Standard Table Rendering
     const headers = safeOptions.groupBy ? [safeOptions.groupBy, "count"] : Object.keys(processedData[0]).filter(k => 
-      !['id', 'metadata', 'data', 'submittedBy', 'form', 'node'].includes(k) && typeof processedData[0][k] !== 'object'
+      !['id', 'metadata', 'data', 'submittedBy', 'form', 'node', 'parent', 'project'].includes(k) && typeof processedData[0][k] !== 'object'
     ).slice(0, 8);
 
     const displayData = safeOptions.groupBy ? (() => {
@@ -228,12 +305,12 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
     })() : processedData;
 
     return (
-      <div className="border border-gray-200 rounded-sm overflow-hidden mt-4 shadow-sm">
+      <div className="border border-gray-200 rounded-sm overflow-hidden mt-4 shadow-sm bg-white">
         <Table>
-          <TableHeader className="bg-gray-50/50">
+          <TableHeader className="bg-[#f8fafc]">
             <TableRow className="hover:bg-transparent">
               {headers.map((header) => (
-                <TableHead key={header} className="text-[12px] font-bold text-black uppercase tracking-tight h-10">
+                <TableHead key={header} className="text-[12px] font-bold text-gray-500 uppercase tracking-tight h-10">
                    {header.split('.').pop()?.replace(/([A-Z])/g, ' $1')}
                 </TableHead>
               ))}
@@ -241,11 +318,11 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
           </TableHeader>
           <TableBody>
             {displayData.map((row, i) => (
-              <TableRow key={i} className="hover:bg-gray-50/30">
+              <TableRow key={i} className="hover:bg-gray-50/50">
                 {headers.map((header) => {
                   const val = header.split('.').reduce((obj: any, i: string) => obj?.[i], row);
                   return (
-                    <TableCell key={header} className="text-[13px] text-gray-700 py-3">
+                    <TableCell key={header} className="text-[13px] text-gray-700 py-3 font-medium">
                       {formatCellValue(val, header, row)}
                     </TableCell>
                   );

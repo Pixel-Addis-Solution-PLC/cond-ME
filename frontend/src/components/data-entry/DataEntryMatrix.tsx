@@ -1,24 +1,88 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import {
   BarChart2,
   GitFork,
   MessageSquare,
-  History,
+  History as HistoryIcon,
+  ChevronRight,
+  ChevronDown,
 } from "lucide-react";
 import type { Indicator } from "../../types";
-import { useAddIndicatorResult } from "../../hooks/useIndicators";
+import IndicatorDetailDrawer from "../logframe/IndicatorDetailDrawer";
+import IndicatorNotesDialog from "../logframe/IndicatorNotesDialog";
+import IndicatorReportDialog from "../logframe/IndicatorReportDialog";
+import { useAddIndicatorResult, useUpdateIndicatorResult } from "../../hooks/useIndicators";
+import { useSystemLists } from "../../hooks/useSystemLists";
 import { cn } from "../../lib/utils";
 import { Input } from "../../components/ui/input";
+import { Badge } from "../../components/ui/badge";
+import { 
+  Tooltip, 
+  TooltipContent, 
+  TooltipTrigger, 
+  TooltipProvider 
+} from "../../components/ui/tooltip";
+import type { PeriodFrequency } from "../../lib/indicator-calculations";
+import { generatePeriods, calculateCumulative, calculateRate } from "../../lib/indicator-calculations";
 
 interface DataEntryMatrixProps {
   indicators: Indicator[];
   projectId: string;
+  frequency: PeriodFrequency;
+  isGroupByEnabled: boolean;
+  columnSettings: {
+    showBaseline: boolean;
+    showProgress: boolean;
+    showCumulative: boolean;
+    showProgressTarget: boolean;
+    showCumulativeTarget: boolean;
+    showNotes: boolean;
+    showFinalTarget: boolean;
+  };
 }
 
-export default function DataEntryMatrix({ indicators, projectId }: DataEntryMatrixProps) {
+export default function DataEntryMatrix({ 
+  indicators, 
+  projectId, 
+  frequency,
+  isGroupByEnabled,
+  columnSettings
+}: DataEntryMatrixProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const addResultMutation = useAddIndicatorResult();
+  const updateResultMutation = useUpdateIndicatorResult();
+  const { data: systemLists } = useSystemLists();
+
+  // Dialog States
+  const [activeIndicatorId, setActiveIndicatorId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  
+  const [notesIndicatorId, setNotesIndicatorId] = useState<string | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+
+  const [reportIndicatorId, setReportIndicatorId] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+
+  const openIndicatorDetail = (id: string, type: "history" | "notes" | "report") => {
+    if (type === "history") {
+      setActiveIndicatorId(id);
+      setDetailOpen(true);
+    } else if (type === "notes") {
+      setNotesIndicatorId(id);
+      setNotesOpen(true);
+    } else if (type === "report") {
+      setReportIndicatorId(id);
+      setReportOpen(true);
+    }
+  };
+
+  // Mock project dates for period generation
+  const projectStart = "2026-01-01";
+  const projectEnd = "2026-12-31";
+  const periods = generatePeriods(projectStart, projectEnd, frequency);
+  const currentPeriod = periods[1] || periods[0]; // Default to Q2 or first period
 
   if (indicators.length === 0) {
     return (
@@ -59,18 +123,26 @@ export default function DataEntryMatrix({ indicators, projectId }: DataEntryMatr
             
             {/* Detail Subheaders */}
              <tr className="text-[10px] font-bold text-gray-400 border-b border-gray-100 bg-white">
-              <th className="px-6 py-2"></th>
-              <th className="px-2 py-2 border-l border-gray-100 text-center w-24">Date</th>
-              <th className="px-2 py-2 text-center w-16">Value</th>
+              <th className="px-6 py-2 sticky left-0 z-20 bg-white"></th>
+              {columnSettings.showBaseline && (
+                <>
+                  <th className="px-2 py-2 border-l border-gray-100 text-center w-24">Date</th>
+                  <th className="px-2 py-2 text-center w-16">Value</th>
+                </>
+              )}
               
-              <th className="px-2 py-2 border-l border-gray-100 bg-[#48c1cf]/5 text-center w-20">Progress</th>
-              <th className="px-2 py-2 bg-[#48c1cf]/5 text-center w-20">Cumulative</th>
-              <th className="px-2 py-2 bg-[#48c1cf]/5 text-center w-20">P. Target</th>
-              <th className="px-2 py-2 bg-[#48c1cf]/5 text-center w-20">C. Target</th>
-              <th className="px-2 py-2 bg-[#48c1cf]/5 text-center w-32">Notes</th>
+              {columnSettings.showProgress && <th className="px-2 py-2 border-l border-gray-100 bg-[#48c1cf]/5 text-center w-20">Progress</th>}
+              {columnSettings.showCumulative && <th className="px-2 py-2 bg-[#48c1cf]/5 text-center w-20">Cumulative</th>}
+              {columnSettings.showProgressTarget && <th className="px-2 py-2 bg-[#48c1cf]/5 text-center w-20">P. Target</th>}
+              {columnSettings.showCumulativeTarget && <th className="px-2 py-2 bg-[#48c1cf]/5 text-center w-20">C. Target</th>}
+              {columnSettings.showNotes && <th className="px-2 py-2 bg-[#48c1cf]/5 text-center w-32">Notes</th>}
 
-              <th className="px-2 py-2 border-l border-gray-100 text-center w-20">Cumulative</th>
-              <th className="px-2 py-2 text-center w-16">Rate</th>
+              {columnSettings.showFinalTarget && (
+                <>
+                  <th className="px-2 py-2 border-l border-gray-100 text-center w-20">Cumulative</th>
+                  <th className="px-2 py-2 text-center w-16">Rate</th>
+                </>
+              )}
               <th className="px-4 py-2 border-l border-gray-100"></th>
             </tr>
           </thead>
@@ -78,91 +150,242 @@ export default function DataEntryMatrix({ indicators, projectId }: DataEntryMatr
             {indicators.map((indicator, idx) => {
                const code = indicator.metadata?.code || (idx === 0 ? "1" : idx === 1 ? "1.1" : idx === 2 ? "1.1.1.1" : `1.${idx}`);
                const depth = code.split('.').length;
-               
+               const level = indicator.metadata?.level || (idx === 0 ? "GOAL" : idx === 3 ? "ACTIVITY" : idx === 6 ? "OUTPUT" : null);
+
                return (
-                <tr key={indicator.id} className="group hover:bg-gray-50/30 transition-colors h-16">
-                  <td className="px-6 py-2">
-                    <div className={cn(
-                      "flex items-center gap-3 text-[12px] font-bold text-gray-700",
-                      depth > 1 ? "pl-6" : ""
+                <React.Fragment key={indicator.id}>
+                  {isGroupByEnabled && level && (
+                    <tr className={cn(
+                      "border-y border-gray-200/50 transition-colors",
+                      level === "GOAL" && "bg-gray-100/90",
+                      level === "ACTIVITY" && "bg-purple-50/70",
+                      level === "OUTPUT" && "bg-cyan-50/70"
                     )}>
-                      {depth > 1 && <GitFork size={12} className="rotate-90 text-gray-300 shrink-0" />}
-                      <span className="text-[#48c1cf]/60 shrink-0">{code}</span>
-                      <span className="truncate">{indicator.name}</span>
-                    </div>
-                  </td>
-                  
-                  {/* Baseline */}
-                  <td className="px-2 py-2 text-center border-l border-gray-100">
-                     <span className="text-[10px] font-bold text-gray-400">2026-01-01</span>
-                  </td>
-                  <td className="px-2 py-2 text-center">
-                     <span className="text-[11px] font-black text-gray-700">{indicator.baselineValue || 0}</span>
-                  </td>
+                      <td colSpan={15} className="px-4 py-1.5 overflow-hidden sticky left-0 z-30 bg-inherit">
+                        <div className="flex items-center gap-2">
+                           <Badge 
+                             className={cn(
+                               "text-[9px] font-black px-2 py-0.5 rounded-sm tracking-tighter border-none shadow-sm",
+                               level === "GOAL" && "bg-[#333333] text-white",
+                               level === "ACTIVITY" && "bg-[#9b59b6] text-white",
+                               level === "OUTPUT" && "bg-[#48c1cf] text-white"
+                             )}
+                           >
+                             {level}
+                           </Badge>
+                           <span className="text-[11px] font-bold text-gray-700 uppercase tracking-tight">{code} — {level === "GOAL" ? "Goal 1" : level === "ACTIVITY" ? "activity 1" : "Output 1"}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  <tr className="group hover:bg-gray-50/30 transition-colors h-16">
+                    <td className="px-6 py-2 sticky left-0 z-10 bg-white group-hover:bg-gray-50/30 border-r border-gray-100 shadow-[2px_0_5px_rgba(0,0,0,0.02)]">
+                      <div className={cn(
+                        "flex items-center gap-2 text-[12px] font-bold text-gray-700",
+                        depth > 1 ? "pl-6" : ""
+                      )}>
+                        <button 
+                          onClick={() => setExpandedRows(prev => ({ ...prev, [indicator.id]: !prev[indicator.id] }))}
+                          className={cn(
+                            "w-5 h-5 flex items-center justify-center rounded hover:bg-gray-100 transition-colors",
+                            (!indicator.metadata?.selectedDisaggregationIds?.length) && "invisible"
+                          )}
+                        >
+                          {expandedRows[indicator.id] ? <ChevronDown size={14} className="text-[#48c1cf]" /> : <ChevronRight size={14} className="text-gray-300" />}
+                        </button>
+                        {depth > 1 && <GitFork size={12} className="rotate-90 text-gray-300 shrink-0" />}
+                        <TooltipProvider delayDuration={300}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="flex items-center gap-2 cursor-help group/name">
+                                <span className="text-[#48c1cf]/60 shrink-0 group-hover/name:text-[#48c1cf] transition-colors">{code}</span>
+                                <span className="truncate group-hover/name:text-gray-900 transition-colors">{indicator.name}</span>
+                              </div>
+                            </TooltipTrigger>
+                            {indicator.description && (
+                              <TooltipContent side="right" className="max-w-xs bg-slate-800 text-white border-slate-700 shadow-xl p-3">
+                                <p className="text-[11px] font-medium leading-relaxed">{indicator.description}</p>
+                              </TooltipContent>
+                            )}
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </td>
+                    
+                    {/* Baseline */}
+                    {columnSettings.showBaseline && (
+                      <>
+                        <td className="px-2 py-2 text-center border-l border-gray-100">
+                           <span className="text-[10px] font-bold text-gray-400">{indicator.metadata?.baselineDate || "2026-01-01"}</span>
+                        </td>
+                        <td className="px-2 py-2 text-center">
+                           <span className="text-[11px] font-black text-gray-700">{indicator.baselineValue || 0}</span>
+                        </td>
+                      </>
+                    )}
 
-                  {/* Current Section (Interactive) */}
-                  <td className="px-2 py-2 border-l border-[#48c1cf]/10 bg-[#48c1cf]/10 text-center">
-                    <button 
-                      onClick={() => { setEditingId(indicator.id); setEditValue(""); }}
-                      className="w-full text-[11px] font-black text-gray-400 hover:text-[#48c1cf] transition-colors py-1"
-                    >
-                      {editingId === indicator.id ? (
-                        <Input 
-                          autoFocus
-                          type="number"
-                          className="w-12 h-8 bg-white border-2 border-[#48c1cf] text-[#48c1cf] rounded-lg text-center p-0 outline-none shadow-sm"
-                          value={editValue}
-                          onChange={(e) => setEditValue(e.target.value)}
-                          onBlur={() => setEditingId(null)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              // Save logic here
-                              setEditingId(null);
-                            }
-                          }}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </button>
-                  </td>
-                  <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
-                    <span className="text-[11px] font-black text-gray-700">—</span>
-                  </td>
-                  <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
-                     <span className="text-[10px] font-bold text-gray-400">100.00</span>
-                  </td>
-                  <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
-                     <span className="text-[10px] font-bold text-gray-400">100.00</span>
-                  </td>
-                  <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
-                     <div className="w-full h-0.5 bg-[#48c1cf]/10 rounded-full scale-x-50 opacity-0 group-hover:opacity-100 transition-all duration-300" />
-                  </td>
+                    {/* Current Section (Interactive) */}
+                    {columnSettings.showProgress && (
+                      <td className="px-2 py-2 border-l border-[#48c1cf]/10 bg-[#48c1cf]/10 text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <span className="text-[#48c1cf] text-[10px] font-bold">↑</span>
+                          <button 
+                            onClick={() => { setEditingId(indicator.id); setEditValue(""); }}
+                            className="text-[11px] font-black text-gray-600 border-b border-dotted border-[#48c1cf] transition-colors py-1 hover:text-[#48c1cf]"
+                          >
+                            {editingId === indicator.id ? (
+                              <Input 
+                                autoFocus
+                                type="number"
+                                className="w-12 h-8 bg-white border-2 border-[#48c1cf] text-[#48c1cf] rounded-lg text-center p-0 outline-none shadow-sm"
+                                value={editValue}
+                                onChange={(e) => setEditValue(e.target.value)}
+                                onBlur={() => setEditingId(null)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    setEditingId(null);
+                                  }
+                                }}
+                              />
+                            ) : (
+                              indicator.results?.[0]?.actualValue || "—"
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                    {columnSettings.showCumulative && (
+                      <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
+                        <span className="text-[11px] font-black text-gray-700 border-b border-dotted border-gray-300">
+                          {calculateCumulative(indicator.results || [], currentPeriod.endDate, indicator) || "—"}
+                        </span>
+                      </td>
+                    )}
+                    {columnSettings.showProgressTarget && (
+                      <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
+                         <span className="text-[10px] font-bold text-gray-400">—</span>
+                      </td>
+                    )}
+                    {columnSettings.showCumulativeTarget && (
+                      <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
+                         <span className="text-[10px] font-bold text-gray-400">
+                           {indicator.metadata?.targets?.[0]?.value || "—"}
+                         </span>
+                      </td>
+                    )}
+                    {columnSettings.showNotes && (
+                      <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
+                         <div className="w-full h-0.5 bg-[#48c1cf]/10 rounded-full scale-x-50 opacity-0 group-hover:opacity-100 transition-all duration-300" />
+                      </td>
+                    )}
 
-                  {/* Final Target */}
-                  <td className="px-2 py-2 border-l border-gray-100 text-center">
-                     <span className="text-[11px] font-black text-gray-700">{indicator.targetValue || "—"}</span>
-                  </td>
-                  <td className="px-2 py-2 text-center">
-                    <div className="inline-block px-3 py-1 bg-gray-100 text-gray-500 text-[10px] font-bold rounded border border-gray-200">
-                       N/A
-                    </div>
-                  </td>
+                    {/* Final Target */}
+                    {columnSettings.showFinalTarget && (
+                      <>
+                        <td className="px-2 py-2 border-l border-gray-100 text-center">
+                           <span className="text-[11px] font-black text-gray-700">{indicator.targetValue || "—"}</span>
+                        </td>
+                        <td className="px-2 py-2 text-center">
+                          <div className={cn(
+                            "inline-block px-3 py-1 text-[10px] font-bold rounded border",
+                            indicator.targetValue ? "bg-gray-100 text-gray-500 border-gray-200" : "bg-gray-50 text-gray-300 border-gray-100"
+                          )}>
+                             {indicator.targetValue ? calculateRate(43, indicator.baselineValue || 0, indicator.targetValue) + "%" : "N/A"}
+                          </div>
+                        </td>
+                      </>
+                    )}
 
-                  {/* Actions */}
-                  <td className="px-4 py-2 border-l border-gray-100">
-                    <div className="flex items-center gap-3 text-gray-300">
-                      <button className="hover:text-[#48c1cf] transition-all transform hover:scale-110"><MessageSquare size={14} /></button>
-                      <button className="hover:text-[#48c1cf] transition-all transform hover:scale-110"><BarChart2 size={14} /></button>
-                      <button className="hover:text-[#48c1cf] transition-all transform hover:scale-110"><History size={14} /></button>
-                    </div>
-                  </td>
-                </tr>
-              );
+                    {/* Actions */}
+                    <td className="px-4 py-2 border-l border-gray-100">
+                      <div className="flex items-center gap-3 text-gray-300">
+                        <button 
+                          onClick={() => openIndicatorDetail(indicator.id, "notes")}
+                          className="hover:text-[#48c1cf] transition-all transform hover:scale-110"
+                        >
+                          <MessageSquare size={14} />
+                        </button>
+                        <button 
+                          onClick={() => openIndicatorDetail(indicator.id, "report")}
+                          className="hover:text-[#48c1cf] transition-all transform hover:scale-110"
+                        >
+                          <BarChart2 size={14} />
+                        </button>
+                        <button 
+                          onClick={() => openIndicatorDetail(indicator.id, "history")}
+                          className="hover:text-[#48c1cf] transition-all transform hover:scale-110"
+                        >
+                          <HistoryIcon size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  {/* Disaggregated Rows */}
+                  {expandedRows[indicator.id] && (() => {
+                    const lists = indicator.metadata?.selectedDisaggregationIds?.map((id: string) => systemLists?.find(l => l.id === id)).filter(Boolean);
+                    if (!lists || lists.length === 0) return null;
+
+                    // Compute combinations
+                    const combinations = (lists.reduce((acc: string[][], list: any) => {
+                      const names = (list.items as any[]).map(i => i.name);
+                      if (acc.length === 0) return names.map(n => [n]);
+                      return acc.flatMap(prefix => names.map(n => [...prefix, n]));
+                    }, []) as string[][]);
+
+                    return combinations.map((combo, cIdx) => {
+                      const label = combo.join(" / ");
+                      const key = label;
+                      const disaggValue = (indicator.results?.[0] as any)?.disaggregatedValues?.[key] || 0;
+
+                      return (
+                        <tr key={cIdx} className="bg-gray-50/20 text-[11px] h-10 border-b border-gray-50">
+                          <td className="px-6 py-1 pl-14 sticky left-0 z-10 bg-inherit border-r border-gray-100">
+                            <span className="text-gray-500 font-medium italic">{label}</span>
+                          </td>
+                          {columnSettings.showBaseline && <td colSpan={2} className="border-l border-gray-100"></td>}
+                          {columnSettings.showProgress && (
+                            <td className="text-center bg-[#48c1cf]/5">
+                              <span className="font-bold text-gray-600">{disaggValue || "—"}</span>
+                            </td>
+                          )}
+                          {columnSettings.showCumulative && <td className="bg-[#48c1cf]/[0.01] text-center"><span className="text-gray-400 italic">—</span></td>}
+                          {columnSettings.showProgressTarget && <td className="bg-[#48c1cf]/[0.01]"></td>}
+                          {columnSettings.showCumulativeTarget && <td className="bg-[#48c1cf]/[0.01]"></td>}
+                          {columnSettings.showNotes && <td className="bg-[#48c1cf]/[0.01]"></td>}
+                          {columnSettings.showFinalTarget && <td colSpan={2} className="border-l border-gray-100"></td>}
+                          <td className="border-l border-gray-100"></td>
+                        </tr>
+                      );
+                    });
+                  })()}
+                </React.Fragment>
+               );
             })}
           </tbody>
         </table>
       </div>
+      {activeIndicatorId && (
+        <IndicatorDetailDrawer 
+          isOpen={detailOpen}
+          onClose={() => setDetailOpen(false)}
+          indicatorId={activeIndicatorId}
+        />
+      )}
+      {notesIndicatorId && (
+        <IndicatorNotesDialog
+          isOpen={notesOpen}
+          onClose={() => setNotesOpen(false)}
+          indicatorId={notesIndicatorId}
+        />
+      )}
+      {reportIndicatorId && (
+        <IndicatorReportDialog
+          isOpen={reportOpen}
+          onClose={() => setReportOpen(false)}
+          indicatorId={reportIndicatorId}
+        />
+      )}
     </div>
   );
 }

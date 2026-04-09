@@ -13,5 +13,6 @@ router.delete("/:id", (req, res) => controller.deleteIndicator(req, res));
 router.post("/results", (req, res) => controller.addResult(req, res));
 router.put("/results/:id", (req, res) => controller.updateResult(req, res));
 router.delete("/results/:id", (req, res) => controller.deleteResult(req, res));
+router.post("/project/:projectId/calculate", (req, res) => controller.calculateProjectIndicators(req, res));
 
 export default router;

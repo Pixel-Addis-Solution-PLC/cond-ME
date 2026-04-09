@@ -124,3 +124,17 @@ export function useUpdateIndicatorResult() {
     },
   });
 }
+
+export function useCalculateIndicators() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (projectId: string) => {
+      const { data } = await api.post(`/indicators/project/${projectId}/calculate`);
+      return data;
+    },
+    onSuccess: (_, projectId) => {
+      queryClient.invalidateQueries({ queryKey: ["indicators", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    },
+  });
+}

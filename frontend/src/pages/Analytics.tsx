@@ -12,7 +12,8 @@ import {
   Share2,
   Download,
   Save,
-  Ruler
+  Ruler,
+  Pin
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "../lib/utils";
@@ -148,6 +149,24 @@ export default function Analytics() {
                </Button>
                <Button onClick={handleExport} variant="outline" className="h-[32px] rounded-full border-[#00bcd4] text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none">
                  <Download size={14} /> EXPORT
+               </Button>
+               <Button 
+                onClick={() => {
+                   if (!selectedReportId) return;
+                   const saved = localStorage.getItem('logalto_dashboard_layout');
+                   let layout = saved ? JSON.parse(saved) : [];
+                   if (!layout.includes(selectedReportId)) {
+                      layout.push(selectedReportId);
+                      localStorage.setItem('logalto_dashboard_layout', JSON.stringify(layout));
+                      alert("Report pinned to your Dashboard!");
+                   } else {
+                      alert("Report is already on your dashboard.");
+                   }
+                }}
+                variant="outline" 
+                className="h-[32px] rounded-full border-[#00bcd4] text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none"
+               >
+                 <Pin size={14} /> PIN
                </Button>
                <Button variant="outline" className="h-[32px] rounded-full border-[#00bcd4] text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none">
                  <Share2 size={14} /> SHARE

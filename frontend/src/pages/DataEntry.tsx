@@ -1,15 +1,60 @@
+import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { GitFork, Loader2, AlertCircle, ChevronDown, Plus } from "lucide-react";
 import DataEntryMatrix from "../components/data-entry/DataEntryMatrix";
 import { useProject } from "../hooks/useProjects";
-import { useIndicators } from "../hooks/useIndicators";
+import { useIndicators, useCalculateIndicators } from "../hooks/useIndicators";
+import { useToast } from "../hooks/use-toast";
 import { Button, buttonVariants } from "../components/ui/button";
 import { cn } from "../lib/utils";
+import { 
+  DropdownMenu, 
+  DropdownMenuTrigger, 
+  DropdownMenuContent, 
+  DropdownMenuItem 
+} from "../components/ui/dropdown-menu";
+import { 
+  Popover, 
+  PopoverTrigger, 
+  PopoverContent 
+} from "../components/ui/popover";
+import { Checkbox } from "../components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "../components/ui/label";
+import { Calculator, Download, Settings2 } from "lucide-react";
+
+export type PeriodFrequency = "Once" | "Monthly" | "Quarterly" | "Yearly";
 
 export default function DataEntry() {
   const { id } = useParams<{ id: string }>();
   const { data: project, isLoading: projectLoading } = useProject(id);
   const { data: indicators, isLoading: indicatorsLoading, isError, error } = useIndicators(id);
+  const calculateMutation = useCalculateIndicators();
+  const { toast } = useToast();
+
+  const [frequency, setFrequency] = useState<PeriodFrequency | null>(null);
+  const [isGroupByEnabled, setIsGroupByEnabled] = useState(true);
+
+  // Compute available frequencies dynamically
+  const availableFrequencies = indicators ? Array.from(new Set(indicators.map(i => i.frequency || "Once"))) as PeriodFrequency[] : [];
+  
+  // Set default frequency if none selected
+  if (availableFrequencies.length > 0 && !frequency) {
+    setFrequency(availableFrequencies[0]);
+  }
+
+  const filteredIndicators = indicators ? indicators.filter(i => (i.frequency || "Once") === frequency) : [];
+
+  const [columnSettings, setColumnSettings] = useState({
+    preset: "Default" as "Default" | "Custom",
+    showBaseline: true,
+    showProgress: true,
+    showCumulative: true,
+    showProgressTarget: true,
+    showCumulativeTarget: true,
+    showNotes: true,
+    showFinalTarget: true,
+  });
 
   if (projectLoading || indicatorsLoading) {
     return (
@@ -68,35 +113,174 @@ export default function DataEntry() {
         </div>
       </div>
 
-      {/* Project Info & Import */}
-      <div className="flex items-center justify-between">
-        <div>
-           <div className="text-[11px] font-bold text-gray-400">Project</div>
-           <div className="text-sm font-bold text-gray-600">{project.code} - {project.title}</div>
-        </div>
-        <Button variant="outline" className="h-9 px-4 rounded-xl border-2 border-[#5bc0de] text-[#5bc0de] font-bold transition-all shadow-sm">
-           <Plus size={16} strokeWidth={2.5} />
-           New record
-        </Button>
-      </div>
-
       {/* Toolbar Controls */}
-      <div className="flex items-center justify-end gap-6 text-[11px]">
-        <Button variant="outline" className="h-9 px-4 rounded-xl border border-[#5bc0de] text-[#5bc0de] font-bold bg-white shadow-sm">
-          <div className="w-4 h-4 rounded-full border-2 border-[#5bc0de] flex items-center justify-center">
-             <div className="w-1.5 h-1.5 rounded-full bg-[#5bc0de]" />
+      <div className="flex flex-col gap-4">
+        {/* Top Action Row */}
+        <div className="flex items-center justify-end gap-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger>
+              <Button variant="outline" className="h-9 px-4 rounded-full border-none bg-[#48c1cf] text-white font-bold hover:bg-[#3fb0be] transition-all flex items-center gap-2">
+                <Download size={16} strokeWidth={3} />
+                IMPORT
+                <ChevronDown size={14} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 bg-[#333333] border-none text-white p-2 rounded-lg translate-y-2">
+              <DropdownMenuItem className="focus:bg-[#444444] focus:text-white cursor-pointer py-3 px-4 text-sm font-medium border-b border-gray-700/50">
+                Generate Data Entry Template
+              </DropdownMenuItem>
+              <DropdownMenuItem className="focus:bg-[#444444] focus:text-white cursor-pointer py-3 px-4 text-sm font-medium">
+                Import Data Entry Template (BETA)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              if (id) {
+                calculateMutation.mutate(id, {
+                  onSuccess: () => {
+                    toast({
+                      title: "Success",
+                      description: "Indicator values calculated successfully from form records.",
+                    });
+                  },
+                  onError: (err: any) => {
+                    toast({
+                      title: "Error",
+                      description: err?.response?.data?.message || "Failed to calculate values.",
+                      variant: "destructive",
+                    });
+                  }
+                });
+              }
+            }}
+            disabled={calculateMutation.isPending}
+            className="h-9 px-4 rounded-full border-none bg-white text-[#48c1cf] border-[#48c1cf] border-2 font-bold hover:bg-cyan-50 transition-all flex items-center gap-2"
+          >
+            {calculateMutation.isPending ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Calculator size={16} strokeWidth={3} />
+            )}
+            {calculateMutation.isPending ? "CALCULATING..." : "CALCULATE VALUES"}
+          </Button>
+
+          <div className="flex bg-white border-2 border-[#48c1cf] rounded-full overflow-hidden p-0.5 ml-2">
+            {availableFrequencies.map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFrequency(f)}
+                className={cn(
+                  "px-6 py-1.5 text-[11px] font-black transition-all rounded-full uppercase tracking-widest",
+                  frequency === f 
+                    ? "bg-[#48c1cf] text-white shadow-sm" 
+                    : "text-[#48c1cf] hover:bg-cyan-50"
+                )}
+              >
+                {f}
+              </button>
+            ))}
           </div>
-          Customize columns
-          <ChevronDown size={12} />
-        </Button>
-        <label className="flex items-center gap-2 text-gray-600 font-medium cursor-pointer">
-          <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-[#5bc0de] focus:ring-[#5bc0de]" />
-          Group by Goal, Outcome, Output, Activity
-        </label>
+        </div>
+
+        {/* Configuration Row */}
+        <div className="flex items-center justify-end gap-6 text-[11px]">
+          <Popover>
+            <PopoverTrigger>
+              <Button variant="outline" className="h-9 px-4 rounded-xl border-none bg-[#48c1cf] text-white font-bold hover:bg-[#3fb0be] transition-all flex items-center gap-2 shadow-sm uppercase tracking-wide text-[11px]">
+                <Settings2 size={16} strokeWidth={2.5} />
+                Customize columns
+                <ChevronDown size={14} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64 bg-[#333333] border-none text-white p-4 rounded-lg shadow-2xl translate-y-2">
+              <div className="space-y-4">
+                <RadioGroup 
+                  value={columnSettings.preset} 
+                  onValueChange={(val: string) => setColumnSettings(prev => ({ ...prev, preset: val as "Default" | "Custom" }))}
+                  className="flex items-center gap-4 border-b border-gray-700 pb-3"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="Default" id="default" className="border-white text-white" />
+                    <Label htmlFor="default" className="text-[12px] font-bold">Default</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="Custom" id="custom" className="border-white text-white" />
+                    <Label htmlFor="custom" className="text-[12px] font-bold">Custom</Label>
+                  </div>
+                </RadioGroup>
+
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <Checkbox 
+                      id="baseline" 
+                      checked={columnSettings.showBaseline} 
+                      onCheckedChange={(val) => setColumnSettings(prev => ({ ...prev, showBaseline: !!val }))}
+                      className="border-white data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                    />
+                    <Label htmlFor="baseline" className="text-[12px] font-medium">Baseline</Label>
+                  </div>
+
+                  <div className="pl-2 border-l-2 border-gray-700 py-1 space-y-3">
+                    <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-1">For each period:</div>
+                    {[
+                      { id: 'showProgress', label: 'Progress' },
+                      { id: 'showCumulative', label: 'Cumulative' },
+                      { id: 'showProgressTarget', label: 'Progress target' },
+                      { id: 'showCumulativeTarget', label: 'Cumulative target' },
+                      { id: 'showNotes', label: 'Notes' },
+                    ].map(col => (
+                      <div key={col.id} className="flex items-center gap-3 ml-1">
+                        <Checkbox 
+                          id={col.id} 
+                          checked={(columnSettings as any)[col.id]}
+                          onCheckedChange={(val) => setColumnSettings(prev => ({ ...prev, [col.id]: !!val }))}
+                          className="border-white data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                        />
+                        <Label htmlFor={col.id} className="text-[12px] font-medium">{col.label}</Label>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <Checkbox 
+                      id="final" 
+                      checked={columnSettings.showFinalTarget} 
+                      onCheckedChange={(val) => setColumnSettings(prev => ({ ...prev, showFinalTarget: !!val }))}
+                      className="border-white data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                    />
+                    <Label htmlFor="final" className="text-[12px] font-medium">Final target</Label>
+                  </div>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <div className="flex items-center gap-3 bg-white px-4 py-1.5 rounded-xl border-2 border-gray-100 shadow-sm">
+             <Checkbox 
+               id="groupby" 
+               checked={isGroupByEnabled} 
+               onCheckedChange={(val) => setIsGroupByEnabled(!!val)}
+               className="w-5 h-5 border-gray-300 rounded text-[#48c1cf] focus:ring-[#48c1cf]"
+             />
+             <Label htmlFor="groupby" className="text-[11px] font-bold text-gray-600 block leading-tight cursor-pointer">
+               Group by Goal, Outcome, Output, Activity
+             </Label>
+          </div>
+        </div>
       </div>
 
       {/* Matrix */}
-      <DataEntryMatrix indicators={indicators || []} projectId={id!} />
+      <DataEntryMatrix 
+        indicators={filteredIndicators || []} 
+        projectId={id!} 
+        frequency={frequency || "Quarterly"}
+        isGroupByEnabled={isGroupByEnabled}
+        columnSettings={columnSettings}
+      />
     </div>
   );
 }

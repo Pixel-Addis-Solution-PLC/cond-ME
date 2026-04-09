@@ -15,6 +15,7 @@ import { useDashboardStats, useDashboardProjects } from "../hooks/useDashboard";
 import { useReports } from "../hooks/useReports";
 import { formatCurrency } from "../lib/utils";
 import type { Project } from "../types";
+import DashboardWidgetGrid from "../components/dashboard/DashboardWidgetGrid";
 
 const STATUS_COLORS: Record<string, string> = {
   Active: "bg-green-100 text-green-700",
@@ -180,71 +181,25 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Quick links & Reports */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Reports Mini-List */}
-        <div className="md:col-span-2 card p-5">
-           <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                 <BarChart3 size={16} className="text-primary" />
-                 My Latest Reports
-              </h3>
-              <Link to="/analytics" className="text-[11px] text-primary hover:underline">Manage All</Link>
-           </div>
-           
-           <div className="space-y-2">
-              {reports && reports.length > 0 ? (
-                 reports.slice(0, 3).map((report: any) => (
-                    <Link 
-                       key={report.id} 
-                       to="/analytics" 
-                       className="flex items-center justify-between p-2 rounded hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100"
-                    >
-                       <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-400">
-                             <TrendingUp size={14} />
-                          </div>
-                          <div>
-                             <div className="text-xs font-medium text-gray-700">{report.title}</div>
-                             <div className="text-[10px] text-gray-400">{report.dataset}</div>
-                          </div>
-                       </div>
-                       <ChevronRight size={14} className="text-gray-300" />
-                    </Link>
-                 ))
-              ) : (
-                 <div className="py-4 text-center text-[11px] text-gray-400 italic">No reports created yet.</div>
-              )}
-           </div>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <Link to={projects?.[0] ? `/projects/${projects[0].id}/logframe` : "/projects"} className="card card-hover p-4 flex items-center gap-4 group">
-            <div className="w-10 h-10 rounded-xl bg-goal-light flex items-center justify-center">
-              <TrendingUp size={18} className="text-goal" />
-            </div>
-            <div className="flex-1">
-              <div className="text-sm font-semibold text-gray-700 group-hover:text-goal transition-colors">
-                View Logframe
-              </div>
-              <div className="text-xs text-gray-400">Design indicators</div>
-            </div>
-            <ArrowUpRight size={14} className="text-gray-300 group-hover:text-goal transition-colors" />
-          </Link>
-
-          <Link to={projects?.[0] ? `/projects/${projects[0].id}/data-entry` : "/projects"} className="card card-hover p-4 flex items-center gap-4 group">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-              <BarChart3 size={18} className="text-primary" />
-            </div>
-            <div className="flex-1">
-              <div className="text-sm font-semibold text-gray-700 group-hover:text-primary transition-colors">
-                Data Entry
-              </div>
-              <div className="text-xs text-gray-400">Enter results</div>
-            </div>
-            <ArrowUpRight size={14} className="text-gray-300 group-hover:text-primary transition-colors" />
+      {/* Widget Grid Dashboard */}
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-sm font-semibold text-gray-700">My Dashboard Widgets</h2>
+          <Link
+            to="/analytics"
+            className="flex items-center gap-1 text-xs text-primary font-medium hover:underline"
+          >
+            Go to Analytics <ChevronRight size={12} />
           </Link>
         </div>
+        
+        {reports && reports.length > 0 ? (
+          <DashboardWidgetGrid availableReports={reports} />
+        ) : (
+           <div className="bg-gray-50 rounded-xl p-10 text-center text-gray-400 text-sm border-2 border-dashed border-gray-200">
+              No reports created yet. <Link to="/analytics" className="text-primary hover:underline">Create a report</Link> to pin it to your dashboard.
+           </div>
+        )}
       </div>
     </div>
   );

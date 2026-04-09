@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { AppDataSource } from "../data-source";
 import { Indicator, IndicatorDataType, IndicatorDirection } from "../entities/Indicator";
 import { IndicatorResult } from "../entities/IndicatorResult";
+import { FormRecord } from "../entities/FormRecord";
 import { z } from "zod";
 
 const indicatorSchema = z.object({
@@ -29,6 +30,7 @@ const resultSchema = z.object({
 export class IndicatorController {
   private indicatorRepository = AppDataSource.getRepository(Indicator);
   private resultRepository = AppDataSource.getRepository(IndicatorResult);
+  private formRecordRepository = AppDataSource.getRepository(FormRecord);
 
   async addIndicator(req: Request, res: Response) {
     try {
@@ -174,6 +176,131 @@ export class IndicatorController {
     } catch (error) {
       if (error instanceof z.ZodError) return res.status(400).json({ message: "Validation error", errors: error.issues });
       console.error("Error updating indicator result:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  async calculateProjectIndicators(req: Request, res: Response) {
+    try {
+      const { projectId } = req.params;
+      
+      const indicators = await this.indicatorRepository.createQueryBuilder("indicator")
+        .innerJoin("indicator.node", "node")
+        .where("node.projectId = :projectId", { projectId })
+        .leftJoinAndSelect("indicator.results", "results")
+        .getMany();
+
+      const results = [];
+
+      for (const indicator of indicators) {
+        if (!indicator.metadata?.linkCustomForm || !indicator.metadata?.selectedFormId) continue;
+
+        const { 
+          selectedFormId, 
+          calculationMethod, 
+          calculationField, 
+          formFilters = [],
+          disaggregations,
+          selectedDisaggregationIds = [],
+          disaggregationFieldMappings = {},
+          categoryMappings = {}
+        } = indicator.metadata;
+
+        // Fetch form records
+        const records = await this.formRecordRepository.find({
+          where: { formId: selectedFormId, projectId: projectId as string }
+        });
+
+        // Helper to apply filters
+        const applyFilters = (recordList: FormRecord[], filters: any[]) => {
+          return recordList.filter(record => {
+             for (const filter of filters) {
+               const val = record.data[filter.fieldId];
+               // Simple implementation of operators
+               if (filter.operator === "==" && val != filter.value) return false;
+               if (filter.operator === "!=" && val == filter.value) return false;
+               if (filter.operator === ">" && Number(val) <= Number(filter.value)) return false;
+               if (filter.operator === "<" && Number(val) >= Number(filter.value)) return false;
+               if (filter.operator === ">=" && Number(val) < Number(filter.value)) return false;
+               if (filter.operator === "<=" && Number(val) > Number(filter.value)) return false;
+               if (filter.operator === "contains" && !String(val).toLowerCase().includes(filter.value.toLowerCase())) return false;
+             }
+             return true;
+          });
+        };
+
+        const filteredRecords = applyFilters(records, formFilters);
+        let finalValue = 0;
+
+        if (calculationMethod === "Percentage") {
+          const numFilters = indicator.metadata.numeratorFilters || [];
+          const denFilters = indicator.metadata.denominatorFilters || [];
+          const numRecords = applyFilters(records, numFilters);
+          const denRecords = applyFilters(records, denFilters);
+          
+          const getVal = (recList: FormRecord[], method: string, field: string) => {
+             if (method === "Count") return recList.length;
+             const sum = recList.reduce((acc, r) => acc + (Number(r.data[field]) || 0), 0);
+             return method === "Average" ? (recList.length ? sum / recList.length : 0) : sum;
+          };
+
+          const num = getVal(numRecords, indicator.metadata.numeratorCalcMethod, indicator.metadata.numeratorValueField);
+          const den = getVal(denRecords, indicator.metadata.denominatorCalcMethod, indicator.metadata.denominatorValueField);
+          finalValue = den ? (num / den) * 100 : 0;
+        } else {
+          if (calculationMethod === "Count") {
+            finalValue = filteredRecords.length;
+          } else {
+            const sum = filteredRecords.reduce((acc, r) => acc + (Number(r.data[calculationField]) || 0), 0);
+            finalValue = calculationMethod === "Average" ? (filteredRecords.length ? sum / filteredRecords.length : 0) : sum;
+          }
+        }
+
+        // Handle Disaggregations (simplified: store in metadata for grid retrieval)
+        const disaggregatedResults: Record<string, number> = {};
+        if (disaggregations && selectedDisaggregationIds.length > 0) {
+           for (const listId of selectedDisaggregationIds) {
+             const fieldId = disaggregationFieldMappings[listId];
+             const mappings = categoryMappings[listId] || {};
+             if (fieldId) {
+               for (const categoryId in mappings) {
+                 const mappedValue = mappings[categoryId];
+                 const catRecords = filteredRecords.filter(r => r.data[fieldId] === mappedValue);
+                 
+                 let catValue = 0;
+                 if (calculationMethod === "Count") catValue = catRecords.length;
+                 else {
+                    const cSum = catRecords.reduce((acc, r) => acc + (Number(r.data[calculationField]) || 0), 0);
+                    catValue = calculationMethod === "Average" ? (catRecords.length ? cSum / catRecords.length : 0) : cSum;
+                 }
+                 disaggregatedResults[`${listId}:${categoryId}`] = catValue;
+               }
+             }
+           }
+        }
+
+        // Update latest result or create new one
+        let resultEntity = indicator.results?.[0]; // Simplification: update first/latest
+        if (!resultEntity) {
+          resultEntity = this.resultRepository.create({
+            indicatorId: indicator.id,
+            periodStartDate: new Date(),
+            periodEndDate: new Date(),
+            actualValue: finalValue,
+            metadata: { disaggregatedResults }
+          });
+        } else {
+          resultEntity.actualValue = finalValue;
+          resultEntity.metadata = { ...resultEntity.metadata, disaggregatedResults };
+        }
+        
+        await this.resultRepository.save(resultEntity);
+        results.push({ indicatorId: indicator.id, value: finalValue });
+      }
+
+      return res.json({ message: "Calculation complete", results });
+    } catch (error) {
+      console.error("Error calculating indicators:", error);
       return res.status(500).json({ message: "Internal server error" });
     }
   }
