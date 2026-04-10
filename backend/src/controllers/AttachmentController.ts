@@ -90,7 +90,8 @@ export class AttachmentController {
 
   async delete(req: Request, res: Response) {
     try {
-      const attachment = await this.repo.findOneBy({ id: req.params.id });
+      const id = req.params.id as string;
+      const attachment = await this.repo.findOneBy({ id });
       if (!attachment) return res.status(404).json({ message: "Not found" });
 
       // Delete physical file if it's not a link
@@ -99,7 +100,7 @@ export class AttachmentController {
         if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
       }
 
-      await this.repo.delete(req.params.id);
+      await this.repo.delete(id);
       return res.status(204).send();
     } catch (e) {
       return res.status(500).json({ message: "Internal server error" });
