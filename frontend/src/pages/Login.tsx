@@ -40,23 +40,23 @@ export default function Login() {
   ];
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden">
+    <div className="flex flex-col md:flex-row h-screen w-screen overflow-hidden">
       {/* Left Panel — uses app primary color */}
-      <div className="w-[50%] bg-primary flex flex-col justify-center px-16">
+      <div className="w-full md:w-[50%] bg-primary flex flex-col justify-center px-6 sm:px-10 md:px-16 py-8 md:py-0">
         {/* Logo */}
-        <div className="flex items-center gap-2 mb-12">
-          <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+        <div className="flex items-center gap-2 mb-8 md:mb-12">
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none" className="md:w-9 md:h-9">
             <path d="M18 4L32 28H4L18 4Z" fill="white" opacity="0.9" />
             <path d="M10 20L18 8L26 20" fill="white" />
           </svg>
-          <span className="text-white text-3xl font-light tracking-wide">condalto</span>
+          <span className="text-white text-2xl md:text-3xl font-light tracking-wide">condalto</span>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 max-w-[460px]">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full max-w-[460px]">
           {/* Email */}
           <div className="flex items-center bg-primary-600 rounded px-4 py-3 gap-3">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" className="shrink-0">
               <rect x="2" y="4" width="20" height="16" rx="2" />
               <path d="M2 7l10 7 10-7" />
             </svg>
@@ -72,7 +72,7 @@ export default function Login() {
 
           {/* Password */}
           <div className="flex items-center bg-primary-600 rounded px-4 py-3 gap-3">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" className="shrink-0">
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 018 0v4" />
             </svg>
@@ -89,14 +89,14 @@ export default function Login() {
           {error && <p className="text-white/90 text-sm">{error}</p>}
 
           {/* Footer row */}
-          <div className="flex items-center justify-between mt-2">
-            <button type="button" className="text-white text-sm underline-offset-2 hover:underline">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-2 mt-2">
+            <button type="button" className="text-white text-sm underline-offset-2 hover:underline text-center sm:text-left">
               Forgot password ?
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="border border-white text-white px-8 py-2 rounded-full text-sm hover:bg-white hover:text-primary transition-colors disabled:opacity-60"
+              className="border border-white text-white px-8 py-2 rounded-full text-sm hover:bg-white hover:text-primary transition-colors disabled:opacity-60 whitespace-nowrap"
             >
               {loading ? "..." : "LOGIN"}
             </button>
@@ -105,7 +105,7 @@ export default function Login() {
       </div>
 
       {/* Right Panel — photo mosaic with primary overlay */}
-      <div className="flex-1 relative overflow-hidden">
+      <div className="hidden md:flex flex-1 relative overflow-hidden">
         <div className="grid grid-cols-3 grid-rows-4 h-full w-full gap-1">
           {photos.map((src, i) => (
             <div key={i} className="relative overflow-hidden">
