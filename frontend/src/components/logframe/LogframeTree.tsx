@@ -91,6 +91,11 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
   const handleGenerateTemplate = async () => {
     try {
       const response = await api.get("/logframe/template", { responseType: "blob" });
+      
+      if (!response.data) {
+        throw new Error('No data received from server');
+      }
+      
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
@@ -99,8 +104,10 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error downloading template:", error);
+      console.error("Error details:", error.response?.data);
+      alert(`Template download failed: ${error.response?.data?.message || error.message || 'Unknown error'}`);
     }
   };
 
@@ -125,14 +132,19 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
 
     setIsImporting(true);
     try {
-      await api.post(`/logframe/import/${projectId}`, formData, {
+      const response = await api.post(`/logframe/import/${projectId}`, formData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
+      
+      console.log('Import response:', response);
+      
       setImportSuccess(true);
       queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
       setTimeout(() => setImportSuccess(false), 3000);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Import failed:", error);
+      console.error("Error details:", error.response?.data);
+      alert(`Import failed: ${error.response?.data?.message || error.message || 'Unknown error'}`);
     } finally {
       setIsImporting(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -142,6 +154,11 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
   const handleExport = async () => {
     try {
       const response = await api.get(`/logframe/export/${projectId}`, { responseType: "blob" });
+      
+      if (!response.data) {
+        throw new Error('No data received from server');
+      }
+      
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement("a");
       link.href = url;
@@ -150,8 +167,10 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error exporting logframe:", error);
+      console.error("Error details:", error.response?.data);
+      alert(`Export failed: ${error.response?.data?.message || error.message || 'Unknown error'}`);
     }
   };
 

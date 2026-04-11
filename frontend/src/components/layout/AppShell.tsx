@@ -8,10 +8,10 @@ export default function AppShell() {
       <Sidebar />
       <Topbar />
       <main
-        className="pl-[240px] pt-[60px] min-h-screen"
+        className="lg:pl-[240px] pt-[60px] min-h-screen"
         style={{ minHeight: "100vh" }}
       >
-        <div className="p-6 min-h-[calc(100vh-60px)]">
+        <div className="p-4 sm:p-6 min-h-[calc(100vh-60px)]">
           <Outlet />
         </div>
       </main>
