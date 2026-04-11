@@ -12,9 +12,9 @@ import IndicatorDetailDrawer from "../logframe/IndicatorDetailDrawer";
 import IndicatorNotesDialog from "../logframe/IndicatorNotesDialog";
 import IndicatorReportDialog from "../logframe/IndicatorReportDialog";
 import { useAddIndicatorResult, useUpdateIndicatorResult } from "../../hooks/useIndicators";
+import DataEntryCell from "./DataEntryCell";
 import { useSystemLists } from "../../hooks/useSystemLists";
 import { cn } from "../../lib/utils";
-import { Input } from "../../components/ui/input";
 import { Badge } from "../../components/ui/badge";
 import { 
   Tooltip, 
@@ -39,6 +39,9 @@ interface DataEntryMatrixProps {
     showNotes: boolean;
     showFinalTarget: boolean;
   };
+  projectStart?: string;
+  projectEnd?: string;
+  currentPeriod: any;
 }
 
 export default function DataEntryMatrix({ 
@@ -46,10 +49,11 @@ export default function DataEntryMatrix({
   projectId, 
   frequency,
   isGroupByEnabled,
-  columnSettings
+  columnSettings,
+  projectStart,
+  projectEnd,
+  currentPeriod
 }: DataEntryMatrixProps) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState("");
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const addResultMutation = useAddIndicatorResult();
   const updateResultMutation = useUpdateIndicatorResult();
@@ -78,11 +82,60 @@ export default function DataEntryMatrix({
     }
   };
 
-  // Mock project dates for period generation
-  const projectStart = "2026-01-01";
-  const projectEnd = "2026-12-31";
-  const periods = generatePeriods(projectStart, projectEnd, frequency);
-  const currentPeriod = periods[1] || periods[0]; // Default to Q2 or first period
+  // Period label for UI
+  const periodLabel = currentPeriod?.label || "Current Period";
+
+  const handleSaveResult = async (indicatorId: string, value: string) => {
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) {
+      return;
+    }
+
+    const indicator = indicators.find(i => i.id === indicatorId);
+    if (!indicator) {
+      console.warn(`[handleSaveResult] Indicator ${indicatorId} not found.`);
+      return;
+    }
+
+    const currentPeriodISO = currentPeriod?.startDate.toISOString().split('T')[0];
+    const endPeriodISO = currentPeriod?.endDate.toISOString().split('T')[0];
+
+    // Find result for current period
+    const existingResult = currentPeriod ? indicator.results?.find(r => 
+      r.periodStartDate === currentPeriodISO &&
+      r.periodEndDate === endPeriodISO
+    ) : null;
+
+    console.log(`[handleSaveResult] Saving for indicator: ${indicator.name}`, {
+      val: numValue,
+      period: currentPeriod?.label,
+      existing: !!existingResult,
+      start: currentPeriodISO,
+      end: endPeriodISO
+    });
+
+    try {
+      if (existingResult) {
+        console.log(`[handleSaveResult] Triggering UPDATE mutation for result ${existingResult.id}`);
+        await updateResultMutation.mutateAsync({
+          id: existingResult.id,
+          actualValue: numValue,
+        });
+      } else if (currentPeriod) {
+        console.log(`[handleSaveResult] Triggering ADD mutation for indicator ${indicatorId}`);
+        await addResultMutation.mutateAsync({
+          indicatorId,
+          actualValue: numValue,
+          periodStartDate: currentPeriodISO!,
+          periodEndDate: endPeriodISO!,
+        });
+      } else {
+         console.warn("[handleSaveResult] No current period identified; cannot save.");
+      }
+    } catch (error) {
+      console.error("[handleSaveResult] Mutation failed:", error);
+    }
+  };
 
   if (indicators.length === 0) {
     return (
@@ -110,10 +163,10 @@ export default function DataEntryMatrix({
                   <span className="text-[11px] font-bold text-gray-400">Baseline</span>
                </th>
                <th colSpan={5} className="px-4 py-4 border-l border-gray-100 bg-[#48c1cf]/5">
-                  <div className="flex items-center justify-center gap-2">
-                     <span className="text-[11px] font-bold text-[#48c1cf]">Current</span>
-                     <span className="px-2 py-0.5 bg-[#48c1cf] text-white text-[10px] font-bold rounded">2026 Q2</span>
-                  </div>
+                     <div className="flex items-center justify-center gap-2">
+                        <span className="text-[11px] font-bold text-[#48c1cf]">Current</span>
+                        <span className="px-2 py-0.5 bg-[#48c1cf] text-white text-[10px] font-bold rounded">{periodLabel}</span>
+                     </div>
                </th>
                <th colSpan={2} className="px-4 py-4 border-l border-gray-100">
                   <span className="text-[11px] font-bold text-gray-400">Final target</span>
@@ -218,46 +271,29 @@ export default function DataEntryMatrix({
                         <td className="px-2 py-2 text-center border-l border-gray-100">
                            <span className="text-[10px] font-bold text-gray-400">{indicator.metadata?.baselineDate || "2026-01-01"}</span>
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-4 py-2 text-center min-w-[80px]">
                            <span className="text-[11px] font-black text-gray-700">{indicator.baselineValue || 0}</span>
                         </td>
                       </>
                     )}
 
-                    {/* Current Section (Interactive) */}
+                    {/* Current Section (Simplified) */}
                     {columnSettings.showProgress && (
-                      <td className="px-2 py-2 border-l border-[#48c1cf]/10 bg-[#48c1cf]/10 text-center">
+                      <td className="px-4 py-2 border-l border-[#48c1cf]/10 bg-[#48c1cf]/10 text-center min-w-[120px]">
                         <div className="flex items-center justify-center gap-1">
                           <span className="text-[#48c1cf] text-[10px] font-bold">↑</span>
-                          <button 
-                            onClick={() => { setEditingId(indicator.id); setEditValue(""); }}
-                            className="text-[11px] font-black text-gray-600 border-b border-dotted border-[#48c1cf] transition-colors py-1 hover:text-[#48c1cf]"
-                          >
-                            {editingId === indicator.id ? (
-                              <Input 
-                                autoFocus
-                                type="number"
-                                className="w-12 h-8 bg-white border-2 border-[#48c1cf] text-[#48c1cf] rounded-lg text-center p-0 outline-none shadow-sm"
-                                value={editValue}
-                                onChange={(e) => setEditValue(e.target.value)}
-                                onBlur={() => setEditingId(null)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    setEditingId(null);
-                                  }
-                                }}
-                              />
-                            ) : (
-                              indicator.results?.[0]?.actualValue || "—"
-                            )}
-                          </button>
+                          <DataEntryCell 
+                            indicator={indicator}
+                            currentPeriod={currentPeriod}
+                            onSave={handleSaveResult}
+                          />
                         </div>
                       </td>
                     )}
                     {columnSettings.showCumulative && (
-                      <td className="px-2 py-2 bg-[#48c1cf]/[0.02] text-center">
+                      <td className="px-4 py-2 bg-[#48c1cf]/[0.02] text-center min-w-[100px]">
                         <span className="text-[11px] font-black text-gray-700 border-b border-dotted border-gray-300">
-                          {calculateCumulative(indicator.results || [], currentPeriod.endDate, indicator) || "—"}
+                          {currentPeriod ? (calculateCumulative(indicator.results || [], currentPeriod.endDate, indicator) || "—") : "—"}
                         </span>
                       </td>
                     )}
@@ -333,12 +369,16 @@ export default function DataEntryMatrix({
                       return acc.flatMap(prefix => names.map(n => [...prefix, n]));
                     }, []) as string[][]);
 
-                    return combinations.map((combo, cIdx) => {
-                      const label = combo.join(" / ");
-                      const key = label;
-                      const disaggValue = (indicator.results?.[0] as any)?.disaggregatedValues?.[key] || 0;
+                      return combinations.map((combo, cIdx) => {
+                        const label = combo.join(" / ");
+                        const key = label;
+                        const periodResult = currentPeriod ? indicator.results?.find(r => 
+                          r.periodStartDate === currentPeriod.startDate.toISOString().split('T')[0] &&
+                          r.periodEndDate === currentPeriod.endDate.toISOString().split('T')[0]
+                        ) : null;
+                        const disaggValue = (periodResult as any)?.disaggregatedValues?.[key] || 0;
 
-                      return (
+                        return (
                         <tr key={cIdx} className="bg-gray-50/20 text-[11px] h-10 border-b border-gray-50">
                           <td className="px-6 py-1 pl-14 sticky left-0 z-10 bg-inherit border-r border-gray-100">
                             <span className="text-gray-500 font-medium italic">{label}</span>

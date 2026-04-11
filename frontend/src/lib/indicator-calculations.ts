@@ -97,11 +97,11 @@ export function calculateCumulative(
   if (relevantResults.length === 0) return 0;
 
   if (disaggCalcMethod === "Average") {
-    const sum = relevantResults.reduce((acc, r) => acc + (r.actualValue || 0), 0);
+    const sum = relevantResults.reduce((acc, r) => acc + Number(r.actualValue || 0), 0);
     return sum / relevantResults.length;
   }
 
-  return relevantResults.reduce((acc, r) => acc + (r.actualValue || 0), 0);
+  return relevantResults.reduce((acc, r) => acc + Number(r.actualValue || 0), 0);
 }
 
 /**

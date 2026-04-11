@@ -183,7 +183,11 @@ export class IndicatorController {
   async calculateProjectIndicators(req: Request, res: Response) {
     try {
       const { projectId } = req.params;
+      const { startDate, endDate } = req.query;
       
+      const calcStartDate = startDate ? new Date(startDate as string) : new Date();
+      const calcEndDate = endDate ? new Date(endDate as string) : new Date();
+
       const indicators = await this.indicatorRepository.createQueryBuilder("indicator")
         .innerJoin("indicator.node", "node")
         .where("node.projectId = :projectId", { projectId })
@@ -211,9 +215,17 @@ export class IndicatorController {
           where: { formId: selectedFormId, projectId: projectId as string }
         });
 
+        console.log(`[calculate] Found ${records.length} total records for form ${selectedFormId} and project ${projectId}`);
+
         // Helper to apply filters
-        const applyFilters = (recordList: FormRecord[], filters: any[]) => {
+        const applyFilters = (recordList: FormRecord[], filters: any[], periodStart?: Date, periodEnd?: Date) => {
           return recordList.filter(record => {
+             // Period check
+             if (periodStart && periodEnd) {
+               const recordDate = new Date(record.createdAt);
+               if (recordDate < periodStart || recordDate > periodEnd) return false;
+             }
+
              for (const filter of filters) {
                const val = record.data[filter.fieldId];
                // Simple implementation of operators
@@ -229,14 +241,14 @@ export class IndicatorController {
           });
         };
 
-        const filteredRecords = applyFilters(records, formFilters);
+        const filteredRecords = applyFilters(records, formFilters, calcStartDate, calcEndDate);
         let finalValue = 0;
 
         if (calculationMethod === "Percentage") {
           const numFilters = indicator.metadata.numeratorFilters || [];
           const denFilters = indicator.metadata.denominatorFilters || [];
-          const numRecords = applyFilters(records, numFilters);
-          const denRecords = applyFilters(records, denFilters);
+          const numRecords = applyFilters(records, numFilters, calcStartDate, calcEndDate);
+          const denRecords = applyFilters(records, denFilters, calcStartDate, calcEndDate);
           
           const getVal = (recList: FormRecord[], method: string, field: string) => {
              if (method === "Count") return recList.length;
@@ -279,13 +291,20 @@ export class IndicatorController {
            }
         }
 
-        // Update latest result or create new one
-        let resultEntity = indicator.results?.[0]; // Simplification: update first/latest
+        // Update result for specific period or create new one
+        const periodStartStr = calcStartDate.toISOString().split('T')[0];
+        const periodEndStr = calcEndDate.toISOString().split('T')[0];
+
+        let resultEntity = indicator.results?.find(r => 
+          new Date(r.periodStartDate).toISOString().split('T')[0] === periodStartStr &&
+          new Date(r.periodEndDate).toISOString().split('T')[0] === periodEndStr
+        );
+
         if (!resultEntity) {
           resultEntity = this.resultRepository.create({
             indicatorId: indicator.id,
-            periodStartDate: new Date(),
-            periodEndDate: new Date(),
+            periodStartDate: calcStartDate,
+            periodEndDate: calcEndDate,
             actualValue: finalValue,
             metadata: { disaggregatedResults }
           });
@@ -295,7 +314,21 @@ export class IndicatorController {
         }
         
         await this.resultRepository.save(resultEntity);
-        results.push({ indicatorId: indicator.id, value: finalValue });
+        results.push({ 
+          indicatorId: indicator.id, 
+          indicatorName: indicator.name,
+          value: finalValue,
+          details: {
+            recordCount: filteredRecords.length,
+            totalRecordsFound: records.length,
+            calculationMethod: calculationMethod,
+            calculationField: calculationField,
+            period: {
+              start: periodStartStr,
+              end: periodEndStr
+            }
+          }
+        });
       }
 
       return res.json({ message: "Calculation complete", results });

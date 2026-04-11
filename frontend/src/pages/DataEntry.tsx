@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { GitFork, Loader2, AlertCircle, ChevronDown, Plus } from "lucide-react";
+import { GitFork, Loader2, AlertCircle, AlertTriangle, ChevronDown, Plus } from "lucide-react";
 import DataEntryMatrix from "../components/data-entry/DataEntryMatrix";
 import { useProject } from "../hooks/useProjects";
 import { useIndicators, useCalculateIndicators } from "../hooks/useIndicators";
@@ -22,6 +22,7 @@ import { Checkbox } from "../components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "../components/ui/label";
 import { Calculator, Download, Settings2 } from "lucide-react";
+import { generatePeriods } from "../lib/indicator-calculations";
 
 export type PeriodFrequency = "Once" | "Monthly" | "Quarterly" | "Yearly";
 
@@ -81,6 +82,20 @@ export default function DataEntry() {
     );
   }
 
+  // Period identification logic - Moved after project null check
+  const periods = generatePeriods(
+    project.startDate || "2026-01-01",
+    project.endDate || "2026-12-31",
+    frequency || "Quarterly"
+  );
+  const today = new Date();
+  const foundPeriod = periods.find(p => today >= p.startDate && today <= p.endDate);
+  const currentPeriod = foundPeriod || periods[1] || periods[0];
+  const periodLabel = currentPeriod?.label || "Current Period";
+
+  const hasNoDates = !project.startDate || !project.endDate;
+  const isDateMismatch = !hasNoDates && (today < new Date(project.startDate!) || today > new Date(project.endDate!));
+
   return (
     <div className="space-y-6 animate-slide-up">
       {/* Top Navigation */}
@@ -113,12 +128,35 @@ export default function DataEntry() {
         </div>
       </div>
 
+      {/* Warnings Banner */}
+      {(hasNoDates || isDateMismatch) && (
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 animate-in fade-in slide-in-from-top-4 duration-500">
+          <div className="bg-amber-100 p-2 rounded-lg">
+            <AlertTriangle size={20} className="text-amber-600" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-bold">Reporting Environment Warning</p>
+            <p className="text-[12px] opacity-90">
+              {hasNoDates 
+                ? "Project dates are not fully defined in settings. Automated reporting periods may be inaccurate." 
+                : `Current date matches fallback period "${periodLabel}" because today is outside the project range (${project.startDate} to ${project.endDate}).`}
+            </p>
+          </div>
+          <Link 
+            to={`/projects/${project.id}/settings`}
+            className="text-[12px] font-bold underline underline-offset-4 hover:text-amber-900 transition-colors"
+          >
+            Adjust Dates
+          </Link>
+        </div>
+      )}
+
       {/* Toolbar Controls */}
       <div className="flex flex-col gap-4">
         {/* Top Action Row */}
         <div className="flex items-center justify-end gap-3">
           <DropdownMenu>
-            <DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-9 px-4 rounded-full border-none bg-[#48c1cf] text-white font-bold hover:bg-[#3fb0be] transition-all flex items-center gap-2">
                 <Download size={16} strokeWidth={3} />
                 IMPORT
@@ -139,11 +177,15 @@ export default function DataEntry() {
             variant="outline" 
             onClick={() => {
               if (id) {
-                calculateMutation.mutate(id, {
+                calculateMutation.mutate({ 
+                  projectId: id, 
+                  startDate: currentPeriod?.startDate.toISOString(),
+                  endDate: currentPeriod?.endDate.toISOString()
+                }, {
                   onSuccess: () => {
                     toast({
                       title: "Success",
-                      description: "Indicator values calculated successfully from form records.",
+                      description: `Indicator values calculated for ${periodLabel}.`,
                     });
                   },
                   onError: (err: any) => {
@@ -189,7 +231,7 @@ export default function DataEntry() {
         {/* Configuration Row */}
         <div className="flex items-center justify-end gap-6 text-[11px]">
           <Popover>
-            <PopoverTrigger>
+            <PopoverTrigger asChild>
               <Button variant="outline" className="h-9 px-4 rounded-xl border-none bg-[#48c1cf] text-white font-bold hover:bg-[#3fb0be] transition-all flex items-center gap-2 shadow-sm uppercase tracking-wide text-[11px]">
                 <Settings2 size={16} strokeWidth={2.5} />
                 Customize columns
@@ -280,6 +322,9 @@ export default function DataEntry() {
         frequency={frequency || "Quarterly"}
         isGroupByEnabled={isGroupByEnabled}
         columnSettings={columnSettings}
+        projectStart={project.startDate}
+        projectEnd={project.endDate}
+        currentPeriod={currentPeriod}
       />
     </div>
   );

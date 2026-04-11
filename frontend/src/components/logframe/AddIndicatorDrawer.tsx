@@ -87,7 +87,7 @@ export default function AddIndicatorDrawer({
   onSave
 }: AddIndicatorDrawerProps) {
   // Identity
-  const [name, setName] = useState("");
+  const [name, setName] = useState("Indicator");
   const [description, setDescription] = useState("");
   const [unit, setUnit] = useState("Number");
   
@@ -200,7 +200,7 @@ export default function AddIndicatorDrawer({
       setDisaggregationFieldMappings(meta.disaggregationFieldMappings || {});
       setCategoryMappings(meta.categoryMappings || {});
     } else {
-      setName("");
+      setName("Indicator");
       setDescription("");
       setDataType(IndicatorDataType.NUMBER);
       setFrequency("Once");

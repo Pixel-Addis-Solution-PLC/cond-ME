@@ -128,8 +128,12 @@ export function useUpdateIndicatorResult() {
 export function useCalculateIndicators() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (projectId: string) => {
-      const { data } = await api.post(`/indicators/project/${projectId}/calculate`);
+    mutationFn: async ({ projectId, startDate, endDate }: { projectId: string, startDate?: string, endDate?: string }) => {
+      const params = new URLSearchParams();
+      if (startDate) params.append("startDate", startDate);
+      if (endDate) params.append("endDate", endDate);
+      
+      const { data } = await api.post(`/indicators/project/${projectId}/calculate?${params.toString()}`);
       return data;
     },
     onSuccess: (_, projectId) => {
