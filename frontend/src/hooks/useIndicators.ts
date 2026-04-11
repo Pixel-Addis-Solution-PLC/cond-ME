@@ -136,8 +136,8 @@ export function useCalculateIndicators() {
       const { data } = await api.post(`/indicators/project/${projectId}/calculate?${params.toString()}`);
       return data;
     },
-    onSuccess: (_, projectId) => {
-      queryClient.invalidateQueries({ queryKey: ["indicators", projectId] });
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["indicators", variables.projectId] });
       queryClient.invalidateQueries({ queryKey: ["logframe"] });
     },
   });

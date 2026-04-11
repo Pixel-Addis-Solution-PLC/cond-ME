@@ -155,7 +155,7 @@ export default function DataEntry() {
       <div className="flex flex-col gap-4">
         {/* Top Action Row */}
         <div className="flex items-center justify-end gap-3">
-          <DropdownMenu>
+          {/* <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-9 px-4 rounded-full border-none bg-[#48c1cf] text-white font-bold hover:bg-[#3fb0be] transition-all flex items-center gap-2">
                 <Download size={16} strokeWidth={3} />
@@ -171,7 +171,7 @@ export default function DataEntry() {
                 Import Data Entry Template (BETA)
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu> */}
 
           <Button 
             variant="outline" 
@@ -179,8 +179,8 @@ export default function DataEntry() {
               if (id) {
                 calculateMutation.mutate({ 
                   projectId: id, 
-                  startDate: currentPeriod?.startDate.toISOString(),
-                  endDate: currentPeriod?.endDate.toISOString()
+                  startDate: currentPeriod?.startDate.toISOString().split('T')[0],
+                  endDate: currentPeriod?.endDate.toISOString().split('T')[0]
                 }, {
                   onSuccess: () => {
                     toast({

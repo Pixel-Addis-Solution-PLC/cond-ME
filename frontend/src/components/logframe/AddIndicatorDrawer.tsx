@@ -1039,7 +1039,7 @@ export default function AddIndicatorDrawer({
                                 <SelectValue placeholder="Select form..." />
                              </SelectTrigger>
                              <SelectContent>
-                                {forms?.map(form => (
+                                {forms?.filter(f => !f.projectId || f.projectId === projectId).map(form => (
                                    <SelectItem key={form.id} value={form.id}>{form.title}</SelectItem>
                                 ))}
                              </SelectContent>

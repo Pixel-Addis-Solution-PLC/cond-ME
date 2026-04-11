@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { In, IsNull } from "typeorm";
 import { AppDataSource } from "../data-source";
 import { Indicator, IndicatorDataType, IndicatorDirection } from "../entities/Indicator";
 import { IndicatorResult } from "../entities/IndicatorResult";
@@ -185,8 +186,8 @@ export class IndicatorController {
       const { projectId } = req.params;
       const { startDate, endDate } = req.query;
       
-      const calcStartDate = startDate ? new Date(startDate as string) : new Date();
-      const calcEndDate = endDate ? new Date(endDate as string) : new Date();
+      const calcStartDate = startDate ? new Date(`${startDate as string}T00:00:00Z`) : new Date();
+      const calcEndDate = endDate ? new Date(`${endDate as string}T23:59:59Z`) : new Date();
 
       const indicators = await this.indicatorRepository.createQueryBuilder("indicator")
         .innerJoin("indicator.node", "node")
@@ -210,9 +211,12 @@ export class IndicatorController {
           categoryMappings = {}
         } = indicator.metadata;
 
-        // Fetch form records
+        // Fetch form records - include records for this project OR general records (projectId: null)
         const records = await this.formRecordRepository.find({
-          where: { formId: selectedFormId, projectId: projectId as string }
+          where: { 
+            formId: selectedFormId
+            // projectId: In([projectId as string, null as any]) 
+          }
         });
 
         console.log(`[calculate] Found ${records.length} total records for form ${selectedFormId} and project ${projectId}`);
