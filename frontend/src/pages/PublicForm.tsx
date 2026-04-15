@@ -17,6 +17,7 @@ import {
   Link as LinkIcon
 } from "lucide-react";
 import { cn } from "../lib/utils";
+import api from "../lib/api";
 import type { FormDefinition, FormField } from "../types";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -34,12 +35,10 @@ export default function PublicForm() {
   useEffect(() => {
     const fetchForm = async () => {
       try {
-        const response = await fetch(`http://localhost:3000/api/forms/public/${slug}`);
-        if (!response.ok) throw new Error("Form not found or is no longer public");
-        const data = await response.json();
-        setForm(data);
+        const response = await api.get(`/forms/public/${slug}`);
+        setForm(response.data);
       } catch (err: any) {
-        setError(err.message);
+        setError(err.message || "Form not found or is no longer public");
       } finally {
         setLoading(false);
       }
@@ -55,15 +54,10 @@ export default function PublicForm() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const response = await fetch(`http://localhost:3000/api/forms/public/${slug}/submit`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: formData })
-      });
-      if (!response.ok) throw new Error("Failed to submit form");
+      await api.post(`/forms/public/${slug}/submit`, { data: formData });
       setSubmitted(true);
     } catch (err: any) {
-      alert(err.message);
+      alert(err.message || "Failed to submit form");
     } finally {
       setSubmitting(false);
     }

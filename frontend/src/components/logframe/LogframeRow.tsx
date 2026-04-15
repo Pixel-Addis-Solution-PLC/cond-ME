@@ -30,6 +30,7 @@ import LogframeCommentDrawer from "./LogframeCommentDrawer";
 import DuplicateActivityDialog from "./DuplicateActivityDialog";
 import DataVisualizationDialog from "./DataVisualizationDialog";
 import { useDeleteLogframeNode, useToggleActivityFavorite } from "../../hooks/useLogframe";
+import { useDeleteIndicator } from "../../hooks/useIndicators";
 
 // Shadcn UI
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
   const navigate = useNavigate();
 
   const deleteNode = useDeleteLogframeNode(projectId);
+  const deleteIndicator = useDeleteIndicator();
   const toggleFavorite = useToggleActivityFavorite();
 
   const {
@@ -87,7 +89,7 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
       {/* Node Row */}
       <div 
         className={cn(
-          "group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-10 items-center border-b border-gray-100 transition-colors bg-white relative",
+          "group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-[44px] items-start border-b border-gray-100 transition-colors bg-white relative",
           stripeClass,
           expanded && hasContent && "border-b-transparent"
         )}
@@ -106,33 +108,33 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
           {hasContent ? (
             <button 
               onClick={() => setExpanded(!expanded)}
-              className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors mr-1 z-10"
+              className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors mr-1 z-10 mt-3"
             >
               {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </button>
           ) : (
-            <div className="w-5 mr-1" />
+            <div className="w-5 mr-1 mt-3" />
           )}
 
           <div 
             {...attributes} 
             {...listeners}
-            className="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-gray-400 cursor-grab active:cursor-grabbing mr-1"
+            className="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-gray-400 cursor-grab active:cursor-grabbing mr-1 mt-1.5"
           >
             <GripVertical size={14} />
           </div>
 
-          <div className="flex items-center gap-2.5 min-w-0">
-             <LevelBadge level={levelKey} />
+          <div className="flex items-start gap-2.5 min-w-0 py-3.5">
+             <div className="mt-0.5"><LevelBadge level={levelKey} /></div>
              {element.type === LogframeNodeType.ACTIVITY ? (
                <button 
                  onClick={() => navigate(`/projects/${projectId}/activities/${element.id}`)}
-                 className="text-[11px] font-semibold text-gray-700 leading-tight py-2 hover:text-[#48c1cf] transition-colors text-left truncate"
+                 className="text-[11px] font-semibold text-gray-700 leading-tight hover:text-[#48c1cf] transition-colors text-left whitespace-normal break-words"
                >
                  {element.code ? `${element.code} — ` : ""}{element.title}
                </button>
              ) : (
-               <span className="text-[11px] font-semibold text-gray-700 leading-tight py-2 truncate">
+               <span className="text-[11px] font-semibold text-gray-700 leading-tight whitespace-normal break-words">
                  {element.code ? `${element.code} — ` : ""}{element.title}
                </span>
              )}
@@ -140,13 +142,13 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
         </div>
 
         {/* Column Fillers */}
-        <div className="border-l border-gray-100/50 h-full"></div>
-        <div className="border-l border-gray-100/50 h-full"></div>
-        <div className="border-l border-gray-100/50 h-full"></div>
-        <div className="border-l border-gray-100/50 h-full"></div>
+        <div className="border-l border-gray-100/50 h-full flex items-center px-4"></div>
+        <div className="border-l border-gray-100/50 h-full flex items-center px-4"></div>
+        <div className="border-l border-gray-100/50 h-full flex items-center px-4"></div>
+        <div className="border-l border-gray-100/50 h-full flex items-center px-4"></div>
 
         {/* Actions Cell */}
-        <div className="h-full border-l border-gray-100/50 flex items-center justify-end px-6 gap-2">
+        <div className="h-full border-l border-gray-100/50 flex items-start justify-end px-6 gap-2 pt-2.5">
            <DropdownMenu>
               <DropdownMenuTrigger asChild>
                  <Button variant="ghost" size="icon-sm" className="h-[28px] w-[28px] rounded-lg text-gray-400 hover:text-[#48c1cf] transition-all outline-none">
@@ -180,7 +182,16 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
              <Button variant="ghost" size="icon" onClick={() => { setDrawerMode("edit"); setNodeDrawerOpen(true); }} className="h-8 w-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
                 <Pencil size={14} />
              </Button>
-             <Button variant="ghost" size="icon" onClick={() => deleteNode.mutate(element.id)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all p-0">
+             <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => {
+                  if (confirm(`Are you sure you want to delete this ${element.type.toLowerCase()}? This will also delete all its children and indicators.`)) {
+                    deleteNode.mutate(element.id);
+                  }
+                }} 
+                className="h-8 w-8 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all p-0"
+              >
                 <Trash2 size={14} />
              </Button>
            </div>
@@ -196,7 +207,11 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
               indicator={indicator}
               depth={depth + 1}
               onEdit={(ind) => { setEditingIndicator(ind); setIndicatorDrawerOpen(true); }}
-              onDelete={(id) => { /* Add delete logic if needed */ }}
+              onDelete={(id) => { 
+                if (confirm("Are you sure you want to delete this indicator?")) {
+                  deleteIndicator.mutate(id);
+                }
+              }}
               onAnalyze={(ind) => { setVizDialogOpen(true); }}
               onComment={(ind) => { setCommentDrawerOpen(true); }}
               projectId={projectId}
@@ -271,57 +286,59 @@ function IndicatorRow({
   const navigate = useNavigate();
 
   return (
-    <div className="group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-10 items-center border-b border-gray-50 transition-colors hover:bg-gray-50/30 bg-white relative node-stripe-indicator">
+    <div className="group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-[44px] items-start border-b border-gray-50 transition-colors hover:bg-gray-50/30 bg-white relative node-stripe-indicator">
       <div 
         className="flex items-center h-full relative"
         style={{ paddingLeft: `${depth * 32 + 16}px` }}
       >
-        <div className="tree-node-vertical-line" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
-        <div className="tree-node-horizontal-line" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px' }} />
-        <div className="flex items-center gap-3 min-w-0">
-           <LevelBadge 
-              level="Indicator" 
-              className="scale-90" 
-              customLabel={indicator.name?.toUpperCase() || "INDICATOR"} 
-           />
+        <div className="tree-node-vertical-line mt-3" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
+        <div className="tree-node-horizontal-line mt-5" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px' }} />
+        <div className="flex items-start gap-3 min-w-0 py-3.5">
+           <div className="mt-0.5">
+             <LevelBadge 
+                level="Indicator" 
+                className="scale-90" 
+                customLabel={indicator.name?.toUpperCase() || "INDICATOR"} 
+             />
+           </div>
            <button 
               onClick={() => navigate(`/projects/${projectId}/indicators/${indicator.id}`)}
-              className="text-[11.5px] font-bold text-gray-600 leading-tight py-2 hover:text-[#48c1cf] transition-colors text-left"
+              className="text-[11.5px] font-bold text-gray-600 leading-tight hover:text-[#48c1cf] transition-colors text-left whitespace-normal break-words"
            >
              {parentCode ? `${parentCode} — ` : ""}{indicator.description || indicator.name}
            </button>
         </div>
       </div>
 
-      <div className="px-4 text-[10.5px] h-full border-l border-gray-100/30 flex flex-col justify-center">
+      <div className="px-4 text-[10.5px] h-full border-l border-gray-100/30 flex flex-col justify-start pt-4">
          <span className="font-bold text-gray-800 leading-none">{indicator.baselineValue ?? 0}</span>
           {indicator.metadata?.baselineDate && (
             <span className="text-[9.5px] text-gray-400 font-bold mt-0.5">{indicator.metadata.baselineDate}</span>
           )}
       </div>
 
-      <div className="px-4 text-[10.5px] h-full border-l border-gray-100/30 flex flex-col justify-center">
+      <div className="px-4 text-[10.5px] h-full border-l border-gray-100/30 flex flex-col justify-start pt-4">
          <span className="font-bold text-gray-800 leading-none">{indicator.targetValue ?? 0}</span>
       </div>
 
-      <div className="px-4 h-full border-l border-gray-100/30 flex items-center">
+      <div className="px-4 h-full border-l border-gray-100/30 flex items-start pt-3.5">
           <span className="text-[10px] font-bold text-gray-500 bg-gray-50 border border-gray-100 px-2 py-0.5 rounded leading-none">
             {indicator.frequency || "Annually"}
           </span>
       </div>
 
-      <div className="px-4 h-full border-l border-gray-100/30 flex flex-col justify-center">
+      <div className="px-4 h-full border-l border-gray-100/30 flex flex-col justify-start pt-4">
           <span className="text-[10px] font-bold text-[#f5a623] leading-none capitalize">
             {indicator.dataType?.toLowerCase()}
           </span>
          {indicator.metadata?.progressCumulativeRelation && (
-           <span className="text-[9.5px] text-gray-400 font-bold mt-0.5">
+           <span className="text-[9.5px] text-gray-400 font-bold mt-0.5 whitespace-normal">
              {indicator.metadata.progressCumulativeRelation}
            </span>
          )}
       </div>
 
-      <div className="h-full border-l border-gray-100/30 flex items-center justify-end px-6 gap-1 transition-opacity">
+      <div className="h-full border-l border-gray-100/30 flex items-start justify-end px-6 gap-1 pt-2.5">
          <Button variant="ghost" size="icon" onClick={() => onComment(indicator)} className="h-8 w-8 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
             <MessageSquare size={13} />
          </Button>
