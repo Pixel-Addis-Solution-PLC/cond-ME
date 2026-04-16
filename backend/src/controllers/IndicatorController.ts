@@ -245,14 +245,14 @@ export class IndicatorController {
           });
         };
 
-        const filteredRecords = applyFilters(records, formFilters, calcStartDate, calcEndDate);
+        const filteredRecords = applyFilters(records, formFilters);
         let finalValue = 0;
 
         if (calculationMethod === "Percentage") {
           const numFilters = indicator.metadata.numeratorFilters || [];
           const denFilters = indicator.metadata.denominatorFilters || [];
-          const numRecords = applyFilters(records, numFilters, calcStartDate, calcEndDate);
-          const denRecords = applyFilters(records, denFilters, calcStartDate, calcEndDate);
+          const numRecords = applyFilters(records, numFilters);
+          const denRecords = applyFilters(records, denFilters);
           
           const getVal = (recList: FormRecord[], method: string, field: string) => {
              if (method === "Count") return recList.length;
