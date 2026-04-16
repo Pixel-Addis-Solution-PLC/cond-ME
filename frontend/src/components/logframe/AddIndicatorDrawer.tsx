@@ -264,8 +264,8 @@ export default function AddIndicatorDrawer({
       dataType,
       frequency,
       direction,
-      baselineValue: baselineValue ? parseFloat(baselineValue) : null,
-      targetValue: targets.length > 0 && targets[targets.length - 1].value ? parseFloat(targets[targets.length - 1].value) : null,
+      baselineValue: baselineValue ? parseFloat(baselineValue) : undefined,
+      targetValue: targets.length > 0 && targets[targets.length - 1].value ? parseFloat(targets[targets.length - 1].value) : undefined,
       unit,
       metadata: {
         baselineDate,
