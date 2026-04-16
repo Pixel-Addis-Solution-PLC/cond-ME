@@ -495,13 +495,13 @@ export default function AddIndicatorDrawer({
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="p-0 sm:max-w-[750px] border-l border-gray-100 flex flex-col h-full bg-white shadow-2xl">
-        <SheetHeader className="h-20 px-10 border-b border-gray-100 flex-row items-center gap-4 space-y-0 sticky top-0 bg-white z-10 shrink-0">
+        {/* <SheetHeader className="h-20 px-10 border-b border-gray-100 flex-row items-center gap-4 space-y-0 sticky top-0 bg-white z-10 shrink-0">
           <div className="flex flex-col text-left">
             <SheetTitle className="text-2xl font-normal text-[#48c1cf] leading-none">
               {isEdit ? `Edit ${elementTitle}` : `Add to ${elementTitle}`}
             </SheetTitle>
           </div>
-        </SheetHeader>
+        </SheetHeader> */}
 
         {/* Content - Full Width Stacked View */}
         <div className="flex-1 overflow-y-auto px-10 py-6 scrollbar-thin">
