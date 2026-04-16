@@ -15,7 +15,8 @@ import {
   Truck,
   Eye,
   Trash2,
-  Layout
+  Layout,
+  Pencil
 } from "lucide-react";
 import { formatCurrency, formatDate } from "../lib/utils";
 import { useProjects, useDeleteProject } from "../hooks/useProjects";
@@ -58,6 +59,7 @@ export default function Projects() {
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string | "All">("All");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [projectToEdit, setProjectToEdit] = useState<any>(null);
 
   const { data: projects, isLoading, isError, error } = useProjects();
   const deleteProject = useDeleteProject();
@@ -103,7 +105,7 @@ export default function Projects() {
           <p className="text-sm text-gray-500 mt-0.5">{projects?.length || 0} projects in your workspace</p>
         </div>
         <Button 
-          onClick={() => setIsDrawerOpen(true)}
+          onClick={() => { setProjectToEdit(null); setIsDrawerOpen(true); }}
           className="flex items-center gap-2 h-10 px-5 rounded-xl shadow-md transition-all font-semibold text-sm"
         >
           <Plus size={16} />
@@ -205,6 +207,19 @@ export default function Projects() {
                         size="icon"
                         onClick={(e) => {
                           e.stopPropagation();
+                          setProjectToEdit(p);
+                          setIsDrawerOpen(true);
+                        }}
+                        className="h-9 w-9 rounded-lg text-gray-400 hover:text-primary hover:bg-white transition-all shadow-sm p-0"
+                        title="Edit Project"
+                      >
+                        <Pencil size={16} />
+                      </Button>
+                      <Button 
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
                           if (confirm(`Are you sure you want to delete "${p.title}"?`)) {
                              deleteProject.mutate(p.id);
                           }
@@ -232,7 +247,8 @@ export default function Projects() {
 
       <AddProjectDrawer 
         isOpen={isDrawerOpen} 
-        onClose={() => setIsDrawerOpen(false)} 
+        onClose={() => { setIsDrawerOpen(false); setProjectToEdit(null); }} 
+        project={projectToEdit}
       />
     </div>
   );

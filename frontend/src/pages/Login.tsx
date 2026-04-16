@@ -49,7 +49,7 @@ export default function Login() {
             <path d="M18 4L32 28H4L18 4Z" fill="white" opacity="0.9" />
             <path d="M10 20L18 8L26 20" fill="white" />
           </svg>
-          <span className="text-white text-2xl md:text-3xl font-light tracking-wide">condalto</span>
+          <span className="text-white text-2xl md:text-3xl font-light tracking-wide">Cond</span>
         </div>
 
         {/* Form */}

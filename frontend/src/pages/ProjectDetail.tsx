@@ -1,4 +1,5 @@
 import { useParams, Link, useLocation } from "react-router-dom";
+import { useState } from "react";
 import {
   Star,
   Pencil,
@@ -21,6 +22,7 @@ import { formatDate, formatCurrency } from "../lib/utils";
 import { cn } from "../lib/utils";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
+import AddProjectDrawer from "../components/projects/AddProjectDrawer";
 
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
@@ -29,6 +31,7 @@ export default function ProjectDetail() {
   const { data: nodes } = useLogframeTree(id);
   const toggleFavorite = useToggleProjectFavorite();
   const toggleActivityFavorite = useToggleActivityFavorite();
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Extract all activities and filter favorites
   const favoriteActivities = nodes?.flatMap(n => {
@@ -90,6 +93,13 @@ export default function ProjectDetail() {
             )}
           >
              <Star size={20} fill={project?.metadata?.isFavorite ? "currentColor" : "none"} strokeWidth={project?.metadata?.isFavorite ? 2 : 1.5} />
+          </button>
+          <button 
+            onClick={() => setIsDrawerOpen(true)}
+            className="text-gray-300 hover:text-primary transition-all duration-200 hover:scale-110 active:scale-95"
+            title="Edit Project"
+          >
+             <Pencil size={18} strokeWidth={2} />
           </button>
           <div className="flex items-center gap-2.5">
              <span className="text-[10px] font-bold text-gray-500 bg-gray-50 px-2 py-0.5 rounded-sm border border-gray-200">
@@ -243,6 +253,12 @@ export default function ProjectDetail() {
     
         </main>
       </div>
+
+      <AddProjectDrawer 
+        isOpen={isDrawerOpen} 
+        onClose={() => setIsDrawerOpen(false)} 
+        project={project}
+      />
     </div>
   );
 }

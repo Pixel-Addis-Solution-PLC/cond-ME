@@ -129,11 +129,8 @@ export function useCalculateIndicators() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ projectId, startDate, endDate }: { projectId: string, startDate?: string, endDate?: string }) => {
-      const params = new URLSearchParams();
-      if (startDate) params.append("startDate", startDate);
-      if (endDate) params.append("endDate", endDate);
-      
-      const { data } = await api.post(`/indicators/project/${projectId}/calculate?${params.toString()}`);
+      // Intentionally omitting startDate and endDate per user request
+      const { data } = await api.post(`/indicators/project/${projectId}/calculate`);
       return data;
     },
     onSuccess: (_, variables) => {

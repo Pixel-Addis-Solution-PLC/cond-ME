@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Save, Loader2, AlertCircle, Folder, FolderKanban } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { useCreateProject } from "../../hooks/useProjects";
+import { useCreateProject, useUpdateProject } from "../../hooks/useProjects";
 
 // Shadcn UI Imports
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -26,16 +26,17 @@ interface AddProjectDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  project?: any;
 }
 
-export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProjectDrawerProps) {
+export default function AddProjectDrawer({ isOpen, onClose, onSuccess, project }: AddProjectDrawerProps) {
   const [formData, setFormData] = useState({
     code: "",
     title: "",
     description: "",
     startDate: "",
     endDate: "",
-    status: "In design",
+    status: "In Design",
     budget: "",
     mainContact: "",
     latitude: "",
@@ -43,6 +44,39 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (isOpen) {
+      if (project) {
+        setFormData({
+          code: project.code || "",
+          title: project.title || "",
+          description: project.description || "",
+          startDate: project.startDate ? new Date(project.startDate).toISOString().split('T')[0] : "",
+          endDate: project.endDate ? new Date(project.endDate).toISOString().split('T')[0] : "",
+          status: project.status || "In Design",
+          budget: project.budget !== undefined && project.budget !== null ? project.budget.toString() : "",
+          mainContact: project.mainContact || "",
+          latitude: project.latitude !== undefined && project.latitude !== null ? project.latitude.toString() : "",
+          longitude: project.longitude !== undefined && project.longitude !== null  ? project.longitude.toString() : "",
+        });
+      } else {
+        setFormData({
+          code: "",
+          title: "",
+          description: "",
+          startDate: "",
+          endDate: "",
+          status: "In Design",
+          budget: "",
+          mainContact: "",
+          latitude: "",
+          longitude: "",
+        });
+      }
+      setErrors({});
+    }
+  }, [isOpen, project]);
 
   const handleSubmit = async () => {
     // Validation
@@ -57,23 +91,39 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
       return;
     }
 
-    createMutation.mutate({
+    const payload = {
       ...formData,
       budget: formData.budget ? parseFloat(formData.budget) : undefined,
       latitude: formData.latitude ? parseFloat(formData.latitude) : undefined,
       longitude: formData.longitude ? parseFloat(formData.longitude) : undefined,
-    }, {
-      onSuccess: () => {
-        onSuccess?.();
-        onClose();
-      },
-      onError: (err: any) => {
-        setErrors({ submit: err.response?.data?.message || "Failed to create project" });
-      }
-    });
+    };
+
+    if (project) {
+      updateMutation.mutate({ id: project.id, ...payload }, {
+        onSuccess: () => {
+          onSuccess?.();
+          onClose();
+        },
+        onError: (err: any) => {
+          setErrors({ submit: err.response?.data?.message || "Failed to update project" });
+        }
+      });
+    } else {
+      createMutation.mutate(payload, {
+        onSuccess: () => {
+          onSuccess?.();
+          onClose();
+        },
+        onError: (err: any) => {
+          setErrors({ submit: err.response?.data?.message || "Failed to create project" });
+        }
+      });
+    }
   };
 
   const createMutation = useCreateProject();
+  const updateMutation = useUpdateProject();
+  const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -84,7 +134,7 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
           </div>
           <div className="flex-1">
             <SheetTitle className="text-[10px] text-gray-400 font-bold mt-1">Workspace project details</SheetTitle>
-            <h2 className="text-xl font-bold text-primary tracking-tight">Create new project</h2>
+            <h2 className="text-xl font-bold text-primary tracking-tight">{project ? "Edit project" : "Create new project"}</h2>
           </div>
         </SheetHeader>
 
@@ -197,15 +247,15 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess }: AddProj
             variant="brand"
             size="lg"
             onClick={handleSubmit}
-            disabled={createMutation.isPending}
+            disabled={isPending}
             className="w-full h-11 rounded-xl shadow-md font-bold transition-all"
           >
-            {createMutation.isPending ? (
+            {isPending ? (
               <Loader2 className="animate-spin" size={18} />
             ) : (
               <Save size={18} />
             )}
-            <span>{createMutation.isPending ? "Creating project..." : "Create project"}</span>
+            <span>{isPending ? (project ? "Saving..." : "Creating project...") : (project ? "Save changes" : "Create project")}</span>
           </Button>
         </div>
       </SheetContent>

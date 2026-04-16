@@ -45,7 +45,7 @@ export default function Sidebar() {
         setIsOpen(false);
       }
     };
-    
+
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
@@ -87,12 +87,12 @@ export default function Sidebar() {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10">
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-              <path d="M3 15L9 3L15 15" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M5.5 10.5H12.5" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+              <path d="M3 15L9 3L15 15" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M5.5 10.5H12.5" stroke="white" strokeWidth="2" strokeLinecap="round" />
             </svg>
           </div>
           <div>
-            <div className="text-white font-semibold text-sm tracking-wide">CondAlto</div>
+            <div className="text-white font-semibold text-sm tracking-wide">Cond</div>
             <div className="text-white/50 text-[11px] font-medium">M&E Platform</div>
           </div>
         </div>
@@ -146,9 +146,9 @@ export default function Sidebar() {
               <div className="text-white text-xs font-semibold truncate">{CURRENT_USER.name}</div>
               <div className="text-white/40 text-[10px] truncate">{CURRENT_USER.role}</div>
             </div>
-            <Button 
-              variant="ghost" 
-              size="icon" 
+            <Button
+              variant="ghost"
+              size="icon"
               className="h-8 w-8 text-white/30 hover:text-white/70 hover:bg-white/10 transition-colors p-0"
             >
               <LogOut size={14} />
