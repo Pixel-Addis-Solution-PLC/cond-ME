@@ -89,7 +89,7 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
       {/* Node Row */}
       <div 
         className={cn(
-          "group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-[44px] items-start border-b border-gray-100 transition-colors bg-white relative",
+          "group grid grid-cols-[1fr_70px_90px_100px_110px_160px] gap-0 min-h-[44px] items-start border-b border-gray-100 transition-colors bg-white relative",
           stripeClass,
           expanded && hasContent && "border-b-transparent"
         )}
@@ -286,7 +286,7 @@ function IndicatorRow({
   const navigate = useNavigate();
 
   return (
-    <div className="group grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 min-h-[44px] items-start border-b border-gray-50 transition-colors hover:bg-gray-50/30 bg-white relative node-stripe-indicator">
+    <div className="group grid grid-cols-[1fr_70px_90px_100px_110px_160px] gap-0 min-h-[44px] items-start border-b border-gray-50 transition-colors hover:bg-gray-50/30 bg-white relative node-stripe-indicator">
       <div 
         className="flex items-center h-full relative"
         style={{ paddingLeft: `${depth * 32 + 16}px` }}
