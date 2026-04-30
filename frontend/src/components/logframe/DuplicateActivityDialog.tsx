@@ -92,7 +92,7 @@ export default function DuplicateActivityDialog({
       <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden border-none shadow-2xl rounded-[32px] bg-white">
         <DialogHeader className="px-10 pt-10 pb-6 bg-white shrink-0">
           <div className="flex items-center gap-4 mb-2">
-            <div className="w-12 h-12 rounded-2xl bg-[#48c1cf]/10 text-[#48c1cf] flex items-center justify-center shadow-inner">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-inner">
                <Copy size={24} strokeWidth={2.5} />
             </div>
             <div className="flex flex-col text-left">
@@ -118,7 +118,7 @@ export default function DuplicateActivityDialog({
                      <Input 
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
-                        className="h-12 border-2 border-white bg-white rounded-xl text-sm font-bold text-gray-700 shadow-sm focus:border-[#48c1cf]/30 transition-all"
+                        className="h-12 border-2 border-white bg-white rounded-xl text-sm font-bold text-gray-700 shadow-sm focus:border-primary/30 transition-all"
                         placeholder="e.g. ACT-101"
                      />
                   </div>
@@ -129,7 +129,7 @@ export default function DuplicateActivityDialog({
                      <Input 
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        className="h-12 border-2 border-white bg-white rounded-xl text-sm font-bold text-gray-700 shadow-sm focus:border-[#48c1cf]/30 transition-all"
+                        className="h-12 border-2 border-white bg-white rounded-xl text-sm font-bold text-gray-700 shadow-sm focus:border-primary/30 transition-all"
                         placeholder="Enter new title..."
                      />
                   </div>
@@ -140,7 +140,7 @@ export default function DuplicateActivityDialog({
                   <Textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="min-h-[100px] border-2 border-white bg-white rounded-2xl text-sm font-medium text-gray-600 focus:border-[#48c1cf]/30 transition-all resize-none shadow-sm"
+                    className="min-h-[100px] border-2 border-white bg-white rounded-2xl text-sm font-medium text-gray-600 focus:border-primary/30 transition-all resize-none shadow-sm"
                     placeholder="Enter description..."
                   />
                </div>
@@ -161,7 +161,7 @@ export default function DuplicateActivityDialog({
                       <Checkbox 
                         id={item} 
                         checked={includeItems.includes(item)}
-                        className="border-2 border-gray-200 data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf] w-5 h-5 rounded-lg transition-all"
+                        className="border-2 border-gray-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary w-5 h-5 rounded-lg transition-all"
                       />
                       <label
                         htmlFor={item}
@@ -189,7 +189,7 @@ export default function DuplicateActivityDialog({
             <Button
               onClick={handleDuplicate}
               disabled={!code || !title || duplicateNode.isPending}
-              className="w-full max-w-[300px] h-14 bg-[#48c1cf] text-white text-[12px] font-bold rounded-2xl shadow-xl shadow-[#48c1cf]/20 hover:bg-[#3db0be] hover:shadow-2xl transition-all disabled:opacity-50 active:scale-[0.98] flex items-center gap-3 overflow-hidden group"
+              className="w-full max-w-[300px] h-14 bg-primary text-white text-[12px] font-bold rounded-2xl shadow-xl shadow-primary/20 hover:bg-primary/90 hover:shadow-2xl transition-all disabled:opacity-50 active:scale-[0.98] flex items-center gap-3 overflow-hidden group"
             >
               {duplicateNode.isPending ? (
                 <Loader2 size={20} className="animate-spin" />

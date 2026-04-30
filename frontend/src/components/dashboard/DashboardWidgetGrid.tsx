@@ -53,15 +53,25 @@ function DashboardWidget({ id, report, onRemove, isOverlay }: WidgetProps) {
           <GripHorizontal size={14} className="text-gray-300 group-hover:text-gray-500" />
           <h3 className="text-[12px] font-bold text-gray-700 truncate">{report.title}</h3>
         </div>
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+        <div className="flex items-center gap-1"
              onPointerDown={(e) => e.stopPropagation()} // Prevent drag when clicking buttons
         >
-          <button onClick={() => setIsFullscreen(true)} className="p-1 text-gray-400 hover:text-[#00acc1] rounded">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => setIsFullscreen(true)} 
+            className="h-7 w-7 text-gray-400 hover:text-primary hover:bg-primary/5 rounded-lg p-0"
+          >
             <Maximize2 size={12} />
-          </button>
-          <button onClick={() => onRemove(id)} className="p-1 text-gray-400 hover:text-red-500 rounded">
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => onRemove(id)} 
+            className="h-7 w-7 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg p-0"
+          >
             <X size={14} />
-          </button>
+          </Button>
         </div>
       </div>
       

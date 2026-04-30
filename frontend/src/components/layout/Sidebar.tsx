@@ -11,29 +11,33 @@ import {
   Files,
   ChevronRight,
   LogOut,
+  ChevronLeft,
   Menu,
   X,
+  ClipboardList,
 } from "lucide-react";
 import { cn, getInitials } from "../../lib/utils";
 import { Button } from "../../components/ui/button";
 
+import { useAuth } from "../../hooks/useAuth";
+
 const NAV_ITEMS = [
-  { icon: LayoutDashboard, label: "Dashboard", to: "/" },
-  { icon: FolderKanban, label: "Projects", to: "/projects" },
-  { icon: GitFork, label: "Logframes", to: "/projects/logframe" },
-  // { icon: Database, label: "Data Entry", to: "/projects/proj-001/data-entry" },
-  { icon: FileText, label: "Forms", to: "/forms" },
-  { icon: BarChart3, label: "Analytics", to: "/analytics" },
-  { icon: Files, label: "Files", to: "/files" },
+  { icon: LayoutDashboard, label: "Dashboard", to: "/", permission: "dashboard.view" },
+  { icon: FolderKanban, label: "Projects", to: "/projects", permission: "projects.view" },
+  { icon: GitFork, label: "Logframes", to: "/projects/logframe", permission: "logframe.view" },
+  { icon: FileText, label: "Forms", to: "/forms", permission: "forms.view" },
+  { icon: BarChart3, label: "Analytics", to: "/analytics", permission: "analytics.view" },
+  { icon: Files, label: "Files", to: "/files", permission: "files.view" },
+  { icon: ClipboardList, label: "Attendance", to: "/attendance", permission: "attendance.view" },
 ];
 
-const CURRENT_USER = {
-  name: "Wondwosen Gizachew",
-  role: "Project Manager",
-  org: "DevAssist Ethiopia",
-};
+interface SidebarProps {
+  isCollapsed?: boolean;
+  toggleCollapse?: () => void;
+}
 
-export default function Sidebar() {
+export default function Sidebar({ isCollapsed = false, toggleCollapse }: SidebarProps) {
+  const { user, hasPermission } = useAuth();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -79,28 +83,36 @@ export default function Sidebar() {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed left-0 top-0 h-full w-[240px] flex flex-col bg-sidebar z-40 transition-transform duration-300 ease-in-out select-none shadow-xl lg:shadow-none",
+          "fixed left-0 top-0 h-full flex flex-col bg-sidebar z-40 transition-all duration-300 ease-in-out select-none shadow-xl lg:shadow-none",
+          isCollapsed ? "w-[80px]" : "w-[240px]",
           isMobile && !isOpen && "-translate-x-full"
         )}
       >
+        {/* Desktop Collapse Toggle */}
+        {!isMobile && toggleCollapse && (
+          <button
+            onClick={toggleCollapse}
+            className="absolute -right-3 top-6 z-50 flex h-6 w-6 items-center justify-center rounded-full bg-sidebar border border-white/10 text-white/70 hover:text-white hover:bg-sidebar-hover transition-colors shadow-md"
+          >
+            {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          </button>
+        )}
+
         {/* Logo */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-              <path d="M3 15L9 3L15 15" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M5.5 10.5H12.5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </div>
-          <div>
-            <div className="text-white font-semibold text-sm tracking-wide">Cond</div>
-            <div className="text-white/50 text-[11px] font-medium">M&E Platform</div>
-          </div>
+        <div className={cn("flex items-center gap-3 px-5 py-4 border-b border-white/10", isCollapsed && "justify-center px-0")}>
+          <img src="/cond-logo.png" alt="COND" className="h-8 w-auto object-contain shrink-0" />
+          {!isCollapsed && (
+            <div className="min-w-0">
+              <div className="text-white font-semibold text-sm tracking-wide truncate">Cond</div>
+              <div className="text-white/50 text-[11px] font-medium truncate">M&E Platform</div>
+            </div>
+          )}
         </div>
 
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-          <div className="text-white/40 text-[11px] font-semibold px-3 pb-2 uppercase tracking-tight">Navigation</div>
-          {NAV_ITEMS.map(({ icon: Icon, label, to }) => {
+          {!isCollapsed && <div className="text-white/40 text-[11px] font-semibold px-3 pb-2 uppercase tracking-tight truncate">Navigation</div>}
+          {NAV_ITEMS.filter(item => hasPermission(item.permission)).map(({ icon: Icon, label, to }) => {
             const isActive =
               to === "/"
                 ? location.pathname === "/"
@@ -117,39 +129,45 @@ export default function Sidebar() {
                     : "text-white/60 hover:text-white hover:bg-sidebar-hover border-l-2 border-transparent pl-[10px]"
                 )}
               >
-                <Icon size={16} className={cn("shrink-0", isActive ? "text-primary" : "text-white/50 group-hover:text-white/80")} />
-                <span>{label}</span>
-                {isActive && <ChevronRight size={14} className="ml-auto text-primary/60" />}
+                <Icon size={16} className={cn("shrink-0", isActive ? "text-primary" : "text-white/50 group-hover:text-white/80", isCollapsed && "mx-auto")} />
+                {!isCollapsed && <span>{label}</span>}
+                {isActive && !isCollapsed && <ChevronRight size={14} className="ml-auto text-primary/60 shrink-0" />}
               </NavLink>
             );
           })}
         </nav>
 
         {/* Divider + Settings */}
-        <div className="px-3 pb-2 border-t border-white/10 pt-2">
-          <NavLink
-            to="/settings"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-white/60 hover:text-white hover:bg-sidebar-hover transition-all duration-150"
-          >
-            <Settings size={16} className="shrink-0 text-white/50" />
-            <span>Settings</span>
-          </NavLink>
-        </div>
+        {hasPermission("settings.view") && (
+          <div className="px-3 pb-2 border-t border-white/10 pt-2">
+            <NavLink
+              to="/settings"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-white/60 hover:text-white hover:bg-sidebar-hover transition-all duration-150"
+            >
+              <Settings size={16} className={cn("shrink-0 text-white/50", isCollapsed && "mx-auto")} />
+              {!isCollapsed && <span>Settings</span>}
+            </NavLink>
+          </div>
+        )}
 
         {/* User */}
         <div className="px-3 pb-4">
-          <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-sidebar-hover border border-white/10">
+          <div className={cn("flex items-center gap-3 rounded-lg bg-sidebar-hover border border-white/10", isCollapsed ? "p-2 justify-center flex-col" : "px-3 py-3")}>
             <div className="w-8 h-8 rounded-full bg-primary/30 flex items-center justify-center text-primary text-xs font-semibold shrink-0">
-              {getInitials(CURRENT_USER.name)}
+              {getInitials(user?.name || "User")}
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-white text-xs font-semibold truncate">{CURRENT_USER.name}</div>
-              <div className="text-white/40 text-[10px] truncate">{CURRENT_USER.role}</div>
-            </div>
+            {!isCollapsed && (
+              <div className="flex-1 min-w-0">
+                <div className="text-white text-xs font-semibold truncate">{user?.name}</div>
+                <div className="text-white/40 text-[10px] truncate">{user?.role?.name}</div>
+              </div>
+            )}
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-white/30 hover:text-white/70 hover:bg-white/10 transition-colors p-0"
+              onClick={() => { localStorage.removeItem("user"); window.location.href = "/login"; }}
+              className="h-8 w-8 text-white/30 hover:text-white/70 hover:bg-white/10 transition-colors p-0 shrink-0"
+              title="Logout"
             >
               <LogOut size={14} />
             </Button>

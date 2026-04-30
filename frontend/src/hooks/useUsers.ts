@@ -49,3 +49,23 @@ export function useDeleteUser() {
     },
   });
 }
+
+export function useResetUserPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, password }: { id: string; password: string }) => {
+      const { data } = await api.post(`/users/${id}/reset-password`, { password });
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["users"] }),
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: async ({ id, currentPassword, newPassword }: { id: string; currentPassword: string; newPassword: string }) => {
+      const { data } = await api.post(`/users/${id}/change-password`, { currentPassword, newPassword });
+      return data;
+    },
+  });
+}

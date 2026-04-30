@@ -1,14 +1,25 @@
 import { useState, useRef } from "react";
 import {
   Search, LayoutGrid, List, Link2, FileImage, File,
-  ChevronDown, Plus, Trash2, Loader2, ExternalLink, Upload, X
+  ChevronDown, Plus, Trash2, Loader2, ExternalLink, Upload, X,
+  Download, Eye
 } from "lucide-react";
 import { cn, formatDate } from "../lib/utils";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Badge } from "../components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/table";
 import { useAttachments, useUploadFile, useCreateLink, useDeleteAttachment } from "../hooks/useAttachments";
 import { useProjects } from "../hooks/useProjects";
+import { getAttachmentUrl } from "../lib/api";
 import type { Attachment } from "../types";
 
 type ViewMode = "grid" | "list";
@@ -30,11 +41,10 @@ function timeAgo(date: string) {
 }
 
 function FileThumb({ attachment }: { attachment: Attachment }) {
-  const baseUrl = import.meta.env.VITE_API_URL?.replace("/api", "") || "http://localhost:3000";
   if (attachment.type === "IMAGE") {
     return (
       <img
-        src={`${baseUrl}${attachment.url}`}
+        src={getAttachmentUrl(attachment.id)}
         alt={attachment.name}
         className="w-full h-full object-cover"
       />
@@ -204,12 +214,23 @@ export default function FilesPage() {
               <div key={a.id} className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-all group">
                 <div className="h-[120px] bg-primary flex items-center justify-center relative overflow-hidden">
                   <FileThumb attachment={a} />
-                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                    {a.type === "LINK" && (
+                  <div className="absolute top-2 right-2 flex gap-1">
+                    {a.type === "LINK" ? (
                       <a href={a.url} target="_blank" rel="noreferrer"
                         className="w-6 h-6 bg-white/20 hover:bg-white/40 rounded flex items-center justify-center">
                         <ExternalLink size={12} className="text-white" />
                       </a>
+                    ) : (
+                      <>
+                        <a href={getAttachmentUrl(a.id)} target="_blank" rel="noreferrer"
+                          className="w-6 h-6 bg-white/20 hover:bg-white/40 rounded flex items-center justify-center">
+                          <Eye size={12} className="text-white" />
+                        </a>
+                        <a href={getAttachmentUrl(a.id, true)} download={a.name}
+                          className="w-6 h-6 bg-white/20 hover:bg-white/40 rounded flex items-center justify-center">
+                          <Download size={12} className="text-white" />
+                        </a>
+                      </>
                     )}
                     <button
                       onClick={() => { if (confirm(`Delete "${a.name}"?`)) deleteAttachment.mutate(a.id); }}
@@ -231,61 +252,93 @@ export default function FilesPage() {
             ))}
           </div>
         ) : (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-100">
-                  <th className="text-left text-[11px] font-semibold text-gray-500 px-4 py-3 w-8"></th>
-                  <th className="text-left text-[11px] font-semibold text-gray-500 px-4 py-3">Name</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-500 px-4 py-3 w-28">Size</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-500 px-4 py-3 w-28">Tags</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-500 px-4 py-3 w-44">Uploaded in</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-500 px-4 py-3 w-40">Uploaded by</th>
-                  <th className="text-left text-[11px] font-semibold text-gray-500 px-4 py-3 w-32">Uploaded on</th>
-                  <th className="w-8"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((a, i) => (
-                  <tr key={a.id} className={cn("group hover:bg-gray-50 transition-colors", i % 2 === 1 && "bg-gray-50/60")}>
-                    <td className="px-4 py-3 text-gray-400">
-                      {a.type === "LINK" ? <Link2 size={15} className="text-gray-400" /> : a.type === "IMAGE" ? <FileImage size={15} className="text-gray-400" /> : <File size={15} className="text-gray-400" />}
-                    </td>
-                    <td className="px-4 py-3">
-                      {a.type === "LINK" ? (
-                        <a href={a.url} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline font-medium">{a.name}</a>
-                      ) : (
-                        <span className="text-sm text-gray-700 font-medium">{a.name}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-500">{a.size ? formatSize(a.size) : "0 bytes"}</td>
-                    <td className="px-4 py-3 text-sm text-gray-400">—</td>
-                    <td className="px-4 py-3 text-sm">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <Table className="border-collapse">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent bg-gray-50/50">
+                  <TableHead className="w-12 px-4 py-4"></TableHead>
+                  <TableHead className="px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Name</TableHead>
+                  <TableHead className="w-28 px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Size</TableHead>
+                  <TableHead className="w-28 px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Type</TableHead>
+                  <TableHead className="px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Project / Activity</TableHead>
+                  <TableHead className="w-40 px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Uploaded by</TableHead>
+                  <TableHead className="w-32 px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Date</TableHead>
+                  <TableHead className="w-24 px-4 py-4 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((a) => (
+                  <TableRow key={a.id} className="group hover:bg-gray-50/50 transition-colors border-b border-gray-100">
+                    <TableCell className="px-4 py-4 text-gray-400 text-center">
+                      {a.type === "LINK" ? <Link2 size={15} className="text-primary/60 inline" /> : a.type === "IMAGE" ? <FileImage size={15} className="text-primary/60 inline" /> : <File size={15} className="text-primary/60 inline" />}
+                    </TableCell>
+                    <TableCell className="px-4 py-4">
+                      <div className="flex flex-col">
+                        {a.type === "LINK" ? (
+                          <a href={a.url} target="_blank" rel="noreferrer" className="text-[13px] text-primary hover:underline font-bold transition-all">{a.name}</a>
+                        ) : (
+                          <a href={getAttachmentUrl(a.id)} target="_blank" rel="noreferrer" className="text-[13px] text-gray-900 hover:text-primary hover:underline font-bold transition-all">{a.name}</a>
+                        )}
+                        {a.mimeType && <span className="text-[10px] text-gray-400 uppercase font-medium">{a.mimeType.split("/")[1]}</span>}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-xs font-bold text-gray-600">{a.size ? formatSize(a.size) : "—"}</TableCell>
+                    <TableCell className="px-4 py-4 text-center">
+                      <Badge variant="secondary" className="text-[10px] font-bold uppercase py-0 px-2 rounded-sm bg-gray-100 text-gray-500 border-none">
+                        {a.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-xs">
                       {a.node ? (
-                        <span className="text-gray-600">
-                          <span className="text-primary font-medium">{a.project?.title?.split(" ")[0] || ""}</span>
-                          {" "}
-                          <span className="text-primary font-medium underline">{a.node.title}</span>
-                        </span>
+                        <div className="flex flex-col">
+                          <span className="text-gray-400 text-[10px] font-bold uppercase">{a.project?.title || ""}</span>
+                          <span className="text-primary font-bold hover:underline cursor-pointer">{a.node.title}</span>
+                        </div>
                       ) : a.project ? (
-                        <span className="text-primary font-medium">{a.project.title}</span>
-                      ) : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      {a.uploadedBy ? `${a.uploadedBy.name.split(" ").slice(0, 2).join(" ")}...` : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-500">{timeAgo(a.createdAt)}</td>
-                    <td className="px-4 py-3">
-                      <Button variant="ghost" size="icon"
-                        onClick={() => { if (confirm(`Delete "${a.name}"?`)) deleteAttachment.mutate(a.id); }}
-                        className="h-7 w-7 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 transition-all">
-                        <Trash2 size={13} />
-                      </Button>
-                    </td>
-                  </tr>
+                        <span className="text-primary font-bold hover:underline cursor-pointer">{a.project.title}</span>
+                      ) : <span className="text-gray-300">—</span>}
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-xs text-gray-600 font-bold">
+                      {a.uploadedBy ? (
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary uppercase">
+                            {a.uploadedBy.name.substring(0, 1)}
+                          </div>
+                          <span className="truncate">{a.uploadedBy.name}</span>
+                        </div>
+                      ) : <span className="text-gray-300">—</span>}
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-xs text-gray-400 font-bold">{timeAgo(a.createdAt)}</TableCell>
+                    <TableCell className="px-4 py-4">
+                      <div className="flex items-center justify-end gap-1 transition-all">
+                        {a.type !== "LINK" ? (
+                          <>
+                            <a href={getAttachmentUrl(a.id)} target="_blank" rel="noreferrer"
+                              className="h-7 w-7 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                              <Eye size={14} />
+                            </a>
+                            <a href={getAttachmentUrl(a.id, true)} download={a.name}
+                              className="h-7 w-7 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                              <Download size={14} />
+                            </a>
+                          </>
+                        ) : (
+                          <a href={a.url} target="_blank" rel="noreferrer"
+                            className="h-7 w-7 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                            <ExternalLink size={14} />
+                          </a>
+                        )}
+                        <Button variant="ghost" size="icon"
+                          onClick={() => { if (confirm(`Delete "${a.name}"?`)) deleteAttachment.mutate(a.id); }}
+                          className="h-7 w-7 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md">
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 

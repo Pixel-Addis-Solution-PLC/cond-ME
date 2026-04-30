@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
-import { X, Check, Loader2, Plus, Trash2, GitFork, AlertCircle } from "lucide-react";
+import { X, Check, Loader2, Plus, Trash2, GitFork, AlertCircle, Eye, Download } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useCreateLogframeNode, useUpdateLogframeNode } from "../../hooks/useLogframe";
 import { useProject } from "../../hooks/useProjects";
 import { useUsers } from "../../hooks/useUsers";
 import { useSystemLists } from "../../hooks/useSystemLists";
+import { useAttachments, useUploadFile, useDeleteAttachment } from "../../hooks/useAttachments";
+import { getAttachmentUrl } from "../../lib/api";
 import { LogframeNodeType } from "../../types";
 import { cn, formatDate } from "../../lib/utils";
 
@@ -60,15 +62,26 @@ export default function AddNodeDrawer({
   const [longitude, setLongitude] = useState("");
   const [selectedActivityTypes, setSelectedActivityTypes] = useState<string>("");
   const [selectedCrossCutting, setSelectedCrossCutting] = useState<string>("");
+  const [selectedAgeGroup, setSelectedAgeGroup] = useState<string>("");
+  const [selectedDisability, setSelectedDisability] = useState<string>("");
   const [selectedResponsibles, setSelectedResponsibles] = useState<string>("");
   
+  // Activity specific fields
+  const [unitOfMeasurement, setUnitOfMeasurement] = useState("");
+  const [targetValue, setTargetValue] = useState("");
+  const [actualPerformance, setActualPerformance] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
   const createNode = useCreateLogframeNode();
   const updateNode = useUpdateLogframeNode();
+  const uploadFile = useUploadFile();
   const { data: project } = useProject(projectId);
   const { data: users } = useUsers();
   const { data: systemLists } = useSystemLists();
+  const { data: attachments } = useAttachments(node?.id ? { nodeId: node.id } : undefined);
+  const deleteAttachment = useDeleteAttachment();
 
   const isEdit = !!node;
   const effectiveType = node?.type || type || LogframeNodeType.GOAL;
@@ -89,8 +102,15 @@ export default function AddNodeDrawer({
       setLatitude(meta.latitude || "");
       setLongitude(meta.longitude || "");
       setSelectedActivityTypes(meta.activityTypes?.[0] || "");
-      setSelectedCrossCutting(meta.crossCutting?.[0] || "");
+      setSelectedCrossCutting(meta.crossCuttingIssues?.[0] || "");
+      setSelectedAgeGroup(meta.ageGroup || "");
+      setSelectedDisability(meta.disabilityStatus || "");
       setSelectedResponsibles(meta.responsibles?.[0] || "");
+      
+      setUnitOfMeasurement(meta.unitOfMeasurement || "");
+      setTargetValue(meta.targetValue || "");
+      setActualPerformance(meta.actualPerformance || "");
+      setSelectedFiles([]);
     } else {
       setParentId(parent?.id || "");
       setCode("");
@@ -105,12 +125,31 @@ export default function AddNodeDrawer({
       setLongitude("");
       setSelectedActivityTypes("");
       setSelectedCrossCutting("");
+      setSelectedAgeGroup("");
+      setSelectedDisability("");
       setSelectedResponsibles("");
+      
+      setUnitOfMeasurement("");
+      setTargetValue("");
+      setActualPerformance("");
+      setSelectedFiles([]);
     }
   }, [node, parent, isOpen]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!title) return;
+    
+    // Validation for Activity
+    if (effectiveType === LogframeNodeType.ACTIVITY) {
+      if (!code || !title || !unitOfMeasurement || !targetValue) {
+        alert("Activity code, Title, Unit of measurement, and Target are mandatory.");
+        return;
+      }
+      if (!isEdit && selectedFiles.length === 0) {
+        alert("At least one file (Event report, attendance, etc.) is mandatory.");
+        return;
+      }
+    }
 
     const metadata = {
       description,
@@ -122,8 +161,13 @@ export default function AddNodeDrawer({
       latitude,
       longitude,
       activityTypes: selectedActivityTypes ? [selectedActivityTypes] : [],
-      crossCutting: selectedCrossCutting ? [selectedCrossCutting] : [],
+      crossCuttingIssues: selectedCrossCutting ? [selectedCrossCutting] : [],
+      ageGroup: selectedAgeGroup,
+      disabilityStatus: selectedDisability,
       responsibles: selectedResponsibles ? [selectedResponsibles] : [],
+      unitOfMeasurement,
+      targetValue,
+      actualPerformance,
     };
 
     if (isEdit) {
@@ -138,7 +182,13 @@ export default function AddNodeDrawer({
           ...metadata
         }
       }, {
-        onSuccess: onClose
+        onSuccess: async () => {
+          // Upload files if any
+          for (const file of selectedFiles) {
+            await uploadFile.mutateAsync({ file, projectId, nodeId: node.id });
+          }
+          onClose();
+        }
       });
     } else {
       createNode.mutate({
@@ -149,8 +199,20 @@ export default function AddNodeDrawer({
         title,
         metadata
       }, {
-        onSuccess: onClose
+        onSuccess: async (newNode) => {
+          // Upload files if any
+          for (const file of selectedFiles) {
+            await uploadFile.mutateAsync({ file, projectId, nodeId: newNode.id });
+          }
+          onClose();
+        }
       });
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      setSelectedFiles(Array.from(e.target.files));
     }
   };
 
@@ -169,343 +231,239 @@ export default function AddNodeDrawer({
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="p-0 sm:max-w-[650px] border-l border-gray-200 flex flex-col h-full bg-white">
-        <SheetHeader className="h-16 px-8 border-b border-gray-200 flex-row items-center gap-4 space-y-0 sticky top-0 bg-white z-10 shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-[#48c1cf]/10 text-[#48c1cf] flex items-center justify-center shrink-0">
-             <GitFork size={20} strokeWidth={2.5} />
-          </div>
-          <div className="flex flex-col text-left">
-            <SheetTitle className="text-xl font-bold text-gray-900 leading-none">
-              {isEdit ? "Update" : "Add"} {effectiveType.toLowerCase()}
+        <SheetHeader className="flex-row items-stretch border-b border-gray-100 space-y-0 shrink-0 p-0">
+          <button
+            onClick={onClose}
+            className="w-14 bg-primary flex items-center justify-center text-white hover:bg-primary/90 transition-colors shrink-0"
+          >
+            <X size={18} strokeWidth={2.5} />
+          </button>
+          <div className="flex flex-col justify-center px-6 py-4">
+            <SheetTitle className="text-lg font-bold text-primary tracking-tight">
+              {isEdit ? "Edit" : "Add"} {effectiveType.charAt(0) + effectiveType.slice(1).toLowerCase()}
             </SheetTitle>
-            {parent && (
-               <SheetTitle className="text-[10px] text-gray-400 font-bold tracking-tight mt-1">
-                  Under: <span className="text-gray-600 font-bold">{parent.title}</span>
-               </SheetTitle>
-            )}
           </div>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-10 py-8 space-y-8 scrollbar-thin">
-          <section className="space-y-3">
-            <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Goal / Outcome / Output</Label>
-            <Select value={parentId || "none"} onValueChange={(val) => setParentId(val === "none" ? "" : val)}>
-              <SelectTrigger className="h-10 border border-cyan-400/30 ring-inset focus:ring-2 focus:ring-cyan-400/20 rounded-sm text-[13px] font-medium text-gray-700 bg-white shadow-none transition-all">
-                <SelectValue placeholder="Select parent...">
-                   {allNodes.find(n => n.id === parentId)?.code && `${allNodes.find(n => n.id === parentId)?.code} - `}
-                   {allNodes.find(n => n.id === parentId)?.title || "-- Default --"}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent className="rounded-sm border-gray-200 shadow-2xl p-0">
-                <SelectItem value="none" className="py-2.5 px-3 rounded-none font-medium text-gray-500 italic border-b border-gray-50">-- Default --</SelectItem>
-                {allNodes
-                  .filter(n => n.id !== node?.id && [LogframeNodeType.GOAL, LogframeNodeType.OUTCOME, LogframeNodeType.OUTPUT].includes(n.type))
-                  .map(n => (
-                  <SelectItem key={n.id} value={n.id} className="py-2.5 px-3 rounded-none font-medium text-gray-600 focus:bg-gray-100 border-b border-gray-50 last:border-0 transition-colors cursor-pointer">
-                    {n.code ? `${n.code} - ` : ""}{n.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </section>
+        <div className="flex-1 overflow-y-auto px-8 py-8 space-y-6 scrollbar-thin">
 
-          <section className="space-y-3">
-            <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold flex items-center justify-between">
-               Title <span className="text-red-400 text-sm">*</span>
-            </Label>
-            <Textarea 
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="min-h-[64px] border border-gray-200 rounded-xl text-[13px] font-medium text-gray-800 focus:border-cyan-400/50 focus:ring-4 focus:ring-cyan-400/5 transition-all resize-none shadow-none bg-white"
-              placeholder={`Enter ${effectiveType.toLowerCase()} title...`}
-              autoFocus
-            />
-          </section>
+          {/* Parent context (for non-Goal types) */}
+          {parent && (
+            <div className="space-y-1">
+              <span className="text-sm font-bold text-gray-800">
+                {parent.type.charAt(0) + parent.type.slice(1).toLowerCase()}
+              </span>
+              <p className="text-sm text-gray-600">
+                {parent.code ? `${parent.code} - ` : ""}{parent.title}
+              </p>
+            </div>
+          )}
+
+          {/* For Goal / Outcome / Output: only Description */}
+          {(effectiveType === LogframeNodeType.GOAL ||
+            effectiveType === LogframeNodeType.OUTCOME ||
+            effectiveType === LogframeNodeType.OUTPUT) && (
+            <section className="space-y-2">
+              <Label className="text-sm font-bold text-gray-800">
+                Description <span className="text-red-500">*</span>
+              </Label>
+              <div className="relative">
+                <Textarea
+                  placeholder=""
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  maxLength={10000}
+                  className="min-h-[120px] border border-primary/40 focus:border-primary rounded-sm text-sm text-gray-800 bg-white resize-none focus-visible:ring-0"
+                />
+                <span className="absolute bottom-2 right-3 text-[11px] text-gray-400">
+                  {title.length} / 10000 characters
+                </span>
+              </div>
+            </section>
+          )}
 
           {effectiveType === LogframeNodeType.ACTIVITY && (
             <>
-              <section className="space-y-3">
-                 <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Assignee</Label>
-                 <Select value={assignee} onValueChange={(val) => setAssignee(val || "")}>
-                  <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
-                    <SelectValue placeholder="Select user...">
-                       {users?.find(u => u.id === assignee)?.name}
-                    </SelectValue>
+              {/* 1. Code */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Code <span className="text-red-500">*</span></Label>
+                <Input value={code} onChange={e => setCode(e.target.value)}
+                  placeholder="e.g. 1.1.1"
+                  className="h-10 border border-gray-300 rounded text-sm text-gray-800 focus:border-primary focus-visible:ring-0" />
+              </section>
+
+              {/* 2. Description */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Description <span className="text-red-500">*</span></Label>
+                <div className="relative">
+                  <Textarea value={title} onChange={e => setTitle(e.target.value)}
+                    maxLength={1000}
+                    className="min-h-[80px] border border-gray-300 rounded text-sm text-gray-800 resize-none focus:border-primary focus-visible:ring-0" />
+                  <span className="absolute bottom-2 right-3 text-[11px] text-gray-400">{title.length} / 1000 characters</span>
+                </div>
+              </section>
+
+              {/* 3. Assignee */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Assignee</Label>
+                <Select value={assignee} onValueChange={v => setAssignee(v || "")}>
+                  <SelectTrigger className="h-10 border border-gray-300 rounded text-sm text-gray-700 bg-white focus:border-primary focus-visible:ring-0">
+                    <SelectValue placeholder="Make a selection" />
                   </SelectTrigger>
-                   <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
-                     {users?.map(u => (
-                        <SelectItem key={u.id} value={u.id} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer">
-                           {u.name}
-                        </SelectItem>
-                     ))}
-                   </SelectContent>
-                 </Select>
+                  <SelectContent>
+                    {users?.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </section>
 
-              <section className="space-y-5">
-                <div className="space-y-2">
-                   <Label className="text-[11px] font-bold text-gray-700">Planned timeline</Label>
-                   {project && plannedTimeline.length > 0 && (
-                      (new Date(plannedTimeline[0].startDate) < new Date(project.startDate) || 
-                       new Date(plannedTimeline[0].endDate) > new Date(project.endDate)) && (
-                        <div className="flex items-start gap-2 bg-white text-gray-600 text-[12px] font-medium animate-in fade-in slide-in-from-left-2 transition-all">
-                           <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={16} />
-                           <p>Warning: this activity is outside the project date range (from <span className="font-bold">{project.startDate}</span> to <span className="font-bold">{project.endDate}</span>).</p>
-                        </div>
-                      )
-                   )}
-                </div>
-
-                <div className="space-y-4">
-                   <div className="grid grid-cols-[1fr_1fr_40px] gap-6 px-4">
-                      <Label className="text-[11px] font-bold text-gray-900 flex gap-1 items-center">Start date <span className="text-red-500">*</span></Label>
-                      <Label className="text-[11px] font-bold text-gray-900 flex gap-1 items-center">End date <span className="text-red-500">*</span></Label>
-                      <div />
-                   </div>
-
-                   <div className="space-y-1">
-                      {plannedTimeline.map((item, idx) => {
-                         const isMaster = idx === 0;
-                         const isOutsideMaster = !isMaster && plannedTimeline[0].startDate && plannedTimeline[0].endDate && (
-                            new Date(item.startDate) < new Date(plannedTimeline[0].startDate) || 
-                            new Date(item.endDate) > new Date(plannedTimeline[0].endDate)
-                         );
-
-                         return (
-                            <div key={item.id} className="flex items-center gap-6 px-4 py-1.5 border-b border-gray-50 group hover:bg-gray-50/50 transition-colors">
-                               <div className="flex-1">
-                                  <Input 
-                                    type="date" 
-                                    value={item.startDate}
-                                    onChange={(e) => updateTimelineEntry(item.id, "startDate", e.target.value)}
-                                    className={cn(
-                                       "h-10 text-[13px] font-medium text-cyan-500 bg-white border-0 border-b border-dashed border-gray-300 rounded-none focus:ring-0 focus:border-cyan-500 shadow-none px-0",
-                                       isOutsideMaster && "bg-yellow-100/50"
-                                    )}
-                                  />
-                               </div>
-                               <div className="flex-1">
-                                  <Input 
-                                    type="date" 
-                                    value={item.endDate}
-                                    onChange={(e) => updateTimelineEntry(item.id, "endDate", e.target.value)}
-                                    className={cn(
-                                       "h-10 text-[13px] font-medium text-cyan-500 bg-white border-0 border-b border-dashed border-gray-300 rounded-none focus:ring-0 focus:border-cyan-500 shadow-none px-0",
-                                       isOutsideMaster && "bg-yellow-100/50"
-                                    )}
-                                  />
-                               </div>
-                               <Button 
-                                 variant="ghost"
-                                 size="icon"
-                                 onClick={() => removeTimelineEntry(item.id)}
-                                 className="text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg shrink-0"
-                               >
-                                  <Trash2 size={16} />
-                               </Button>
-                            </div>
-                         );
-                      })}
-                   </div>
-
-                   <Button 
-                    variant="outline"
-                    onClick={addTimelineEntry}
-                    className="h-10 rounded-full border-cyan-400 text-cyan-500 font-bold text-[11px] uppercase tracking-wider px-6 flex items-center gap-2 hover:bg-cyan-50 transition-all shadow-sm"
-                   >
-                     Add dates <div className="w-5 h-5 bg-cyan-400 text-white rounded-full flex items-center justify-center"><Plus size={12} strokeWidth={3} /></div>
-                   </Button>
-                </div>
-              </section>
-
+              {/* 4. Planned timeline */}
               <section className="space-y-3">
-                 <Label className="text-[11px] font-bold text-gray-400">Implementation tracking</Label>
-                 <Select value={tracking} onValueChange={(val) => setTracking(val || "")}>
-                   <SelectTrigger className="h-12 border-2 border-gray-200 rounded-xl text-sm font-bold text-gray-700 bg-white shadow-sm focus:border-[#48c1cf]/30 transition-all">
-                     <SelectValue placeholder="Select tracking mode..." />
-                   </SelectTrigger>
-                   <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
-                     {["Not applicable", "Indicators", "Milestones", "Sub-activities"].map(opt => (
-                        <SelectItem key={opt} value={opt} className="py-3 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer">
-                           {opt}
-                        </SelectItem>
-                     ))}
-                   </SelectContent>
-                 </Select>
+                <Label className="text-sm font-medium text-gray-700">Planned timeline</Label>
+                {project && plannedTimeline.length > 0 &&
+                  (new Date(plannedTimeline[0].startDate) < new Date(project.startDate) ||
+                   new Date(plannedTimeline[0].endDate) > new Date(project.endDate)) && (
+                  <div className="flex items-start gap-2 text-xs text-red-500">
+                    <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                    <span>Warning: outside project date range ({project.startDate} – {project.endDate})</span>
+                  </div>
+                )}
+                <div className="space-y-0">
+                  <div className="grid grid-cols-[1fr_1fr_36px] gap-4 mb-1">
+                    <span className="text-xs font-medium text-gray-600">Start date <span className="text-red-500">*</span></span>
+                    <span className="text-xs font-medium text-gray-600">End date <span className="text-red-500">*</span></span>
+                    <div />
+                  </div>
+                  {plannedTimeline.map((item) => (
+                    <div key={item.id} className="grid grid-cols-[1fr_1fr_36px] gap-4 py-1.5 border-b border-gray-100">
+                      <Input type="date" value={item.startDate}
+                        onChange={e => updateTimelineEntry(item.id, "startDate", e.target.value)}
+                        className="h-9 border-0 border-b border-dashed border-primary/40 rounded-none text-sm text-primary focus-visible:ring-0 px-0 shadow-none" />
+                      <Input type="date" value={item.endDate}
+                        onChange={e => updateTimelineEntry(item.id, "endDate", e.target.value)}
+                        className="h-9 border-0 border-b border-dashed border-primary/40 rounded-none text-sm text-primary focus-visible:ring-0 px-0 shadow-none" />
+                      <button onClick={() => removeTimelineEntry(item.id)} className="text-gray-400 hover:text-red-500 transition-colors">
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button onClick={addTimelineEntry}
+                  className="flex items-center gap-1.5 text-xs font-bold text-primary border border-primary rounded-full px-4 py-1.5 hover:bg-primary/5 transition-colors mt-1">
+                  ADD DATES <div className="w-4 h-4 bg-primary text-white rounded-full flex items-center justify-center"><Plus size={10} strokeWidth={3} /></div>
+                </button>
               </section>
 
-              <section className="space-y-4">
-                 <div className="flex items-center justify-between border-b-2 border-gray-50 pb-2">
-                    <Label className="text-[11px] font-bold text-gray-400">Locations</Label>
-                    <Button 
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setIsLocationModalOpen(true)}
-                      className="w-8 h-8 rounded-lg hover:bg-gray-100"
-                    >
-                       <Plus size={16} className="text-gray-900" />
-                    </Button>
-                 </div>
-                 {locations.length === 0 ? (
-                    <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-2xl">
-                       <span className="text-xs font-bold text-gray-300 italic">No location selected yet</span>
-                    </div>
-                 ) : (
-                    <div className="flex flex-wrap gap-2">
-                        {locations.map((loc, i) => (
-                          <div key={i} className="flex items-center gap-2 px-3 py-1.5 bg-[#48c1cf]/5 text-[#48c1cf] rounded-full text-[11px] font-bold border border-[#48c1cf]/10 group animate-in zoom-in-95">
-                             {loc}
-                             <Button 
-                               variant="ghost" 
-                               size="icon" 
-                               onClick={() => setLocations(locations.filter((_, idx) => idx !== i))} 
-                               className="h-4 w-4 hover:bg-transparent hover:text-red-500 transition-colors p-0"
-                             >
-                               <X size={12} strokeWidth={3} />
-                             </Button>
-                          </div>
-                        ))}
-                    </div>
-                 )}
+              {/* 5. Implementation tracking */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Implementation tracking <span className="text-red-500">*</span></Label>
+                <Select value={tracking} onValueChange={v => setTracking(v || "")}>
+                  <SelectTrigger className="h-10 border border-gray-300 rounded text-sm text-gray-700 bg-white focus:border-primary focus-visible:ring-0">
+                    <SelectValue placeholder="Select tracking mode..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["Not applicable", "Indicators", "Milestones", "Sub-activities"].map(opt => (
+                      <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </section>
 
-              <section className="space-y-4">
-                 <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Coordinates</Label>
-                 <div className="grid grid-cols-2 gap-8 p-6 bg-gray-50/30 rounded-2xl border border-gray-200/50">
-                    <div className="space-y-2">
-                       <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Latitude</Label>
-                       <Input 
-                         type="number" 
-                         value={latitude}
-                         onChange={(e) => setLatitude(e.target.value)}
-                         className="h-10 text-[13px] font-medium text-primary bg-white border border-gray-200 rounded-xl focus:border-cyan-400/50 shadow-none"
-                         placeholder="0.0000"
-                       />
-                    </div>
-                    <div className="space-y-2">
-                       <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Longitude</Label>
-                       <Input 
-                         type="number" 
-                         value={longitude}
-                         onChange={(e) => setLongitude(e.target.value)}
-                         className="h-10 text-[13px] font-medium text-primary bg-white border border-gray-200 rounded-xl focus:border-cyan-400/50 shadow-none"
-                         placeholder="0.0000"
-                       />
-                    </div>
-                 </div>
+              {/* 6. Locations */}
+              <section className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium text-gray-700">Locations</Label>
+                  <button onClick={() => setIsLocationModalOpen(true)} className="text-gray-500 hover:text-primary transition-colors">
+                    <Plus size={16} />
+                  </button>
+                </div>
+                {locations.length === 0 ? (
+                  <p className="text-sm text-gray-400 italic">No location selected</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {locations.map((loc, i) => (
+                      <span key={i} className="flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
+                        {loc}
+                        <button onClick={() => setLocations(locations.filter((_, idx) => idx !== i))}><X size={11} /></button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </section>
 
-              <section className="space-y-6 pt-4">
-                 <div className="space-y-3">
-                   <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Activity type</Label>
-                   <Select value={selectedActivityTypes} onValueChange={(val) => setSelectedActivityTypes(val || "")}>
-                     <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
-                       <SelectValue placeholder="Select type...">
-                          {systemLists?.find(l => l.name.toLowerCase().includes("activity type"))?.items?.find(it => it.id === selectedActivityTypes)?.name}
-                       </SelectValue>
-                     </SelectTrigger>
-                     <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
-                       {systemLists?.find(l => l.name.toLowerCase().includes("activity type"))?.items?.map(it => (
-                         <SelectItem key={it.id || it.name} value={it.id || it.name} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                           {it.name}
-                         </SelectItem>
-                       ))}
-                     </SelectContent>
-                   </Select>
-                 </div>
-                 
-                 <div className="space-y-3">
-                   <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Cross-cutting issue</Label>
-                   <Select value={selectedCrossCutting} onValueChange={(val) => setSelectedCrossCutting(val || "")}>
-                     <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
-                       <SelectValue placeholder="Select issue...">
-                          {systemLists?.find(l => l.name.toLowerCase().includes("cross-cutting"))?.items?.find(it => it.id === selectedCrossCutting)?.name}
-                       </SelectValue>
-                     </SelectTrigger>
-                     <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
-                       {systemLists?.find(l => l.name.toLowerCase().includes("cross-cutting"))?.items?.map(it => (
-                         <SelectItem key={it.id || it.name} value={it.id || it.name} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                           {it.name}
-                         </SelectItem>
-                       ))}
-                     </SelectContent>
-                   </Select>
-                 </div>
+              {/* 7. Coordinates */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Coordinates</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <Input type="number" value={latitude} onChange={e => setLatitude(e.target.value)}
+                    placeholder="Latitude"
+                    className="h-9 border-0 border-b border-dashed border-primary/40 rounded-none text-sm text-primary focus-visible:ring-0 px-0 shadow-none placeholder:text-right placeholder:text-gray-400" />
+                  <Input type="number" value={longitude} onChange={e => setLongitude(e.target.value)}
+                    placeholder="Longitude"
+                    className="h-9 border-0 border-b border-dashed border-primary/40 rounded-none text-sm text-primary focus-visible:ring-0 px-0 shadow-none placeholder:text-right placeholder:text-gray-400" />
+                </div>
+              </section>
 
-                 <div className="space-y-3">
-                   <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Responsible(s)</Label>
-                    <Select value={selectedResponsibles} onValueChange={(val) => setSelectedResponsibles(val || "")}>
-                      <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
-                        <SelectValue placeholder="Select responsible...">
-                           {users?.find(u => u.id === selectedResponsibles)?.name}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
-                         {users?.map(u => (
-                           <SelectItem key={u.id} value={u.id} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary cursor-pointer transition-colors">
-                             {u.name}
-                           </SelectItem>
-                         ))}
-                      </SelectContent>
-                    </Select>
-                 </div>
+              {/* 8. Activity Types */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Activity Types</Label>
+                <Select value={selectedActivityTypes} onValueChange={v => setSelectedActivityTypes(v || "")}>
+                  <SelectTrigger className="h-10 border border-gray-300 rounded text-sm text-gray-700 bg-white focus:border-primary focus-visible:ring-0">
+                    <SelectValue placeholder="Search..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {systemLists?.find(l => l.name.toLowerCase().includes("activity type"))?.items?.map(it => (
+                      <SelectItem key={it.id || it.name} value={it.id || it.name}>{it.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </section>
+
+              {/* 9. Cross-cutting Issues */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Cross-Cutting Issues</Label>
+                <Select value={selectedCrossCutting} onValueChange={setSelectedCrossCutting}>
+                  <SelectTrigger className="h-10 border border-gray-300 rounded text-sm text-gray-700 bg-white focus:border-primary focus-visible:ring-0">
+                    <SelectValue placeholder="Search..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {systemLists?.find(l => l.name === "Cross-cutting Issues")?.items.map(item => (
+                      <SelectItem key={item.id || item.name} value={item.name}>{item.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </section>
+
+              {/* 10. Responsible(s) */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Responsible(s)</Label>
+                <Select value={selectedResponsibles} onValueChange={v => setSelectedResponsibles(v || "")}>
+                  <SelectTrigger className="h-10 border border-gray-300 rounded text-sm text-gray-700 bg-white focus:border-primary focus-visible:ring-0">
+                    <SelectValue placeholder="Search..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(project?.metadata?.responsibles || []).length > 0
+                      ? (project!.metadata!.responsibles as string[]).map((r: string) => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))
+                      : users?.map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)
+                    }
+                  </SelectContent>
+                </Select>
               </section>
             </>
           )}
 
-          <div className="grid grid-cols-2 gap-8 pt-4 border-t-2 border-gray-50">
-            <section className="space-y-3">
-              <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Code</Label>
-              <Input 
-                type="text"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50"
-                placeholder="e.g. 1.1"
-              />
-            </section>
-            <section className="space-y-3">
-               <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Status</Label>
-               <Select value={status} onValueChange={(val) => setStatus(val || "")}>
-                 <SelectTrigger className="h-10 border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white shadow-none focus:border-cyan-400/50 transition-all">
-                   <SelectValue placeholder="Select status..." />
-                 </SelectTrigger>
-                 <SelectContent className="rounded-xl border-gray-200 shadow-2xl p-1">
-                   {["Not Started", "Active", "Completed", "Delayed"].map(opt => (
-                      <SelectItem key={opt} value={opt} className="py-2.5 px-3 rounded-lg font-medium text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer">
-                         {opt}
-                      </SelectItem>
-                   ))}
-                 </SelectContent>
-               </Select>
-            </section>
-          </div>
-
-          <section className="space-y-3">
-            <Label className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Description</Label>
-            <Textarea 
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="min-h-[80px] border border-gray-200 rounded-xl text-[13px] font-medium text-gray-700 bg-white focus:border-cyan-400/50 focus:ring-4 focus:ring-cyan-400/5 transition-all resize-none shadow-none p-4"
-              placeholder="Provide more context..."
-            />
-          </section>
         </div>
 
-        <div className="p-8 bg-white border-t border-gray-200 flex justify-center sticky bottom-0 z-10 shrink-0">
-          <Button 
-            variant="brand"
-            size="xl"
+        <div className="p-6 bg-white border-t border-gray-100 flex justify-center sticky bottom-0 z-10 shrink-0">
+          <button
             onClick={handleSave}
             disabled={createNode.isPending || updateNode.isPending || !title}
-            className="w-full font-bold"
+            className="px-12 py-2.5 rounded-full border-2 border-primary text-primary text-sm font-bold hover:bg-primary hover:text-white transition-all disabled:opacity-50 flex items-center gap-2"
           >
-            {(createNode.isPending || updateNode.isPending) ? (
-              <Loader2 className="animate-spin" /> 
-            ) : (
-              <Check strokeWidth={3} />
-            )}
-            <span>{isEdit ? "Update" : "Save"} {effectiveType.toLowerCase()} information</span>
-          </Button>
+            {(createNode.isPending || updateNode.isPending) && <Loader2 size={14} className="animate-spin" />}
+            SAVE
+          </button>
         </div>
       </SheetContent>
 
@@ -515,7 +473,7 @@ export default function AddNodeDrawer({
            <div className="relative w-[600px] h-[550px] bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in zoom-in duration-200">
               <div className="flex items-center justify-between px-8 py-6 border-b border-gray-100">
                  <h3 className="text-xl font-black text-gray-800 tracking-tight">Select Project Location</h3>
-                 <Button variant="ghost" size="icon" onClick={() => setIsLocationModalOpen(false)} className="w-10 h-10 bg-gray-100 text-gray-500 rounded-lg hover:bg-[#48c1cf] hover:text-white"><X size={20} /></Button>
+                 <Button variant="ghost" size="icon" onClick={() => setIsLocationModalOpen(false)} className="w-10 h-10 bg-gray-100 text-gray-500 rounded-lg hover:bg-primary hover:text-white"><X size={20} /></Button>
               </div>
               <div className="p-8 space-y-6 flex-1 overflow-y-auto scrollbar-thin">
                  <Input placeholder="Search locations..." className="h-12 pl-4 pr-4 py-3 border-2 border-gray-100 rounded-xl text-sm font-bold" />
@@ -527,10 +485,10 @@ export default function AddNodeDrawer({
                          onClick={() => {
                            if (!locations.includes(l)) setLocations([...locations, l]);
                          }}
-                         className="w-full h-14 justify-start px-4 text-sm font-bold text-gray-600 hover:bg-[#48c1cf]/5 hover:text-[#48c1cf] rounded-xl transition-all group"
+                         className="w-full h-14 justify-start px-4 text-sm font-bold text-gray-600 hover:bg-primary/5 hover:text-primary rounded-xl transition-all group"
                        >
                           {l}
-                          <span className="ml-auto text-[9px] bg-gray-900 text-white px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity tracking-widest font-bold">Select</span>
+                          <span className="ml-auto text-[9px] bg-gray-900 text-white px-2 py-1 rounded-md tracking-widest font-bold">Select</span>
                        </Button>
                     ))}
                  </div>

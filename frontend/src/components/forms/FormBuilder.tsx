@@ -140,12 +140,12 @@ function FormFieldRow({ field, sectionId, onRemove, onUpdate, onEdit }: FormFiel
         )}
       </div>
 
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-50 p-1 rounded-xl shadow-sm border border-gray-100">
+      <div className="flex items-center gap-1 bg-gray-50 p-1 rounded-xl shadow-sm border border-gray-100">
         <Button 
           variant="ghost"
           size="icon"
           onClick={onEdit}
-          className="h-8 w-8 hover:bg-white rounded-lg text-gray-400 hover:text-primary transition-all animate-in fade-in slide-in-from-right-2 duration-200"
+          className="h-8 w-8 hover:bg-white rounded-lg text-gray-400 hover:text-primary transition-all duration-200"
           title="Edit Properties"
         >
           <Edit2 size={15} />
@@ -155,7 +155,7 @@ function FormFieldRow({ field, sectionId, onRemove, onUpdate, onEdit }: FormFiel
           variant="ghost"
           size="icon"
           onClick={onRemove}
-          className="h-8 w-8 hover:bg-white rounded-lg text-gray-400 hover:text-red-500 transition-all animate-in fade-in slide-in-from-right-1 duration-300"
+          className="h-8 w-8 hover:bg-white rounded-lg text-gray-400 hover:text-red-500 transition-all duration-300"
           title="Remove Field"
         >
           <Trash2 size={15} />
@@ -267,12 +267,12 @@ function SectionRow({ section, onRemove, onUpdate, onEditField }: SectionRowProp
           )}
         </div>
 
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-50 p-1 rounded-xl shadow-sm border border-gray-100">
+        <div className="flex items-center gap-1 bg-gray-50 p-1 rounded-xl shadow-sm border border-gray-100">
           <Button 
             variant="ghost"
             size="sm"
             onClick={handleAddField}
-            className="flex items-center gap-1.5 h-8 px-3 py-1.5 text-[11px] font-semibold text-gray-500 hover:text-primary hover:bg-white rounded-lg transition-all animate-in fade-in slide-in-from-right-3 duration-200"
+            className="flex items-center gap-1.5 h-8 px-3 py-1.5 text-[11px] font-semibold text-gray-500 hover:text-primary hover:bg-white rounded-lg transition-all duration-200"
           >
             <Plus size={14} />
             Add field
@@ -282,7 +282,7 @@ function SectionRow({ section, onRemove, onUpdate, onEditField }: SectionRowProp
             variant="ghost"
             size="icon"
             onClick={() => setIsEditing(true)}
-            className="h-8 w-8 hover:bg-white rounded-lg text-gray-400 hover:text-primary transition-all animate-in fade-in slide-in-from-right-2 duration-300"
+            className="h-8 w-8 hover:bg-white rounded-lg text-gray-400 hover:text-primary transition-all duration-300"
             title="Edit Section"
           >
             <Edit2 size={15} />
@@ -291,7 +291,7 @@ function SectionRow({ section, onRemove, onUpdate, onEditField }: SectionRowProp
             variant="ghost"
             size="icon"
             onClick={onRemove}
-            className="h-8 w-8 hover:bg-white rounded-lg text-gray-400 hover:text-red-500 transition-all animate-in fade-in slide-in-from-right-1 duration-400"
+            className="h-8 w-8 hover:bg-white rounded-lg text-gray-400 hover:text-red-500 transition-all duration-400"
             title="Remove Section"
           >
             <Trash2 size={15} />

@@ -29,12 +29,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { 
+  Table, 
+  TableHeader, 
+  TableBody, 
+  TableHead, 
+  TableRow, 
+  TableCell 
+} from "@/components/ui/table";
+import { 
   Dialog, 
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
   DialogFooter 
 } from "@/components/ui/dialog";
+import PermissionGate from "../components/auth/PermissionGate";
 
 /**
  * InlineEdit Component
@@ -85,7 +94,7 @@ function InlineEdit({
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         className={cn(
-          "w-full bg-transparent border-none focus:ring-0 font-bold p-0 text-right outline-none text-cyan-500",
+          "w-full bg-transparent border-none focus:ring-0 font-bold p-0 text-right outline-none text-primary",
           className
         )}
       />
@@ -96,7 +105,7 @@ function InlineEdit({
     <div 
       onClick={() => setIsEditing(true)}
       className={cn(
-        "cursor-pointer border-b border-dashed border-cyan-300/50 hover:border-cyan-500 transition-all font-bold text-right py-0.5",
+        "cursor-pointer border-b border-dashed border-primary/30/50 hover:border-primary transition-all font-bold text-right py-0.5",
         className
       )}
     >
@@ -182,7 +191,7 @@ export default function IndicatorDetail() {
             <div className="flex items-center gap-3">
               <span className="text-gray-400 font-bold">1.1.1.1</span>
               <h1 className="text-xl font-bold text-gray-800 tracking-tight">{indicator.name}</h1>
-              <Button variant="ghost" size="icon-sm" className="h-7 w-7 text-cyan-500 bg-cyan-50 rounded-full hover:bg-cyan-100 p-0">
+              <Button variant="ghost" size="icon-sm" className="h-7 w-7 text-primary bg-primary/5 rounded-full hover:bg-primary/10 p-0">
                 <Pencil size={14} />
               </Button>
             </div>
@@ -193,16 +202,20 @@ export default function IndicatorDetail() {
           <div className="flex items-center bg-gray-100/50 rounded-lg p-1 mr-4">
              <Button variant="ghost" size="sm" className="h-8 text-[11px] font-bold text-gray-400 px-4">Logframe design</Button>
              <Button variant="ghost" size="sm" className="h-8 text-[11px] font-bold text-gray-400 px-4">Data entry</Button>
-             <Button variant="outline" size="sm" className="h-8 text-[11px] font-bold text-[#48c1cf] px-4 shadow-sm border border-gray-100 rounded-md bg-white">Indicator dashboard</Button>
+             <Button variant="outline" size="sm" className="h-8 text-[11px] font-bold text-primary px-4 shadow-sm border border-gray-100 rounded-md bg-white">Indicator dashboard</Button>
           </div>
           
-          <Button variant="outline" size="sm" className="h-9 rounded-lg border-gray-200 text-gray-400 font-bold text-xs px-5 hover:bg-white hover:text-gray-900 border-2">
-            VIEW CHANGE LOG
-          </Button>
+          <PermissionGate permission="indicators.view">
+            <Button variant="outline" size="sm" className="h-9 rounded-lg border-gray-200 text-gray-400 font-bold text-xs px-5 hover:bg-white hover:text-gray-900 border-2">
+              VIEW CHANGE LOG
+            </Button>
+          </PermissionGate>
           
-          <Button variant="ghost" size="icon" className="h-10 w-10 text-cyan-500 bg-cyan-50 rounded-lg shrink-0">
-            <MessageSquare size={18} />
-          </Button>
+          <PermissionGate permission="logframe.view">
+            <Button variant="ghost" size="icon" className="h-10 w-10 text-primary bg-primary/5 rounded-lg shrink-0">
+              <MessageSquare size={18} />
+            </Button>
+          </PermissionGate>
         </div>
       </header>
 
@@ -229,7 +242,7 @@ export default function IndicatorDetail() {
                       strokeDashoffset={414.7 - (parseFloat(getLatestRate()) || 0) / 100 * 414.7}
                       strokeLinecap="round"
                       fill="transparent"
-                      className="text-cyan-400 transition-all duration-1000 shadow-lg"
+                      className="text-primary transition-all duration-1000 shadow-lg"
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -250,7 +263,7 @@ export default function IndicatorDetail() {
                  { label: "Frequency", value: indicator.frequency || "Quarterly" },
                ].map((item, idx) => (
                  <div key={idx} className="flex flex-col gap-1.5 py-1 border-b border-gray-50 last:border-0 group cursor-default">
-                   <span className="text-[10px] font-bold text-gray-400 uppercase group-hover:text-cyan-500 transition-colors">{item.label}</span>
+                   <span className="text-[10px] font-bold text-gray-400 uppercase group-hover:text-primary transition-colors">{item.label}</span>
                    <span className="text-[13px] font-bold text-gray-700 leading-tight">{item.value}</span>
                  </div>
                ))}
@@ -264,18 +277,20 @@ export default function IndicatorDetail() {
               
               <div className="flex items-center justify-between">
                  <div className="flex flex-col">
-                    <h2 className="text-3xl font-light text-[#48c1cf] tracking-tight">History</h2>
+                    <h2 className="text-3xl font-light text-primary tracking-tight">History</h2>
                     <p className="text-xs font-bold text-gray-400 mt-1">Timeline of historical actual values and performance rates.</p>
                  </div>
                  <div className="flex items-center gap-3">
-                    <Button 
-                      variant="outline" 
-                      onClick={() => setIsAddResultOpen(true)}
-                      className="h-10 rounded-full bg-white border-gray-200 text-[#48c1cf] font-bold text-[11px] gap-2 px-6 uppercase shadow-sm border-2"
-                    >
-                      <Plus size={16} /> Add Actual Value
-                      <ChevronDown size={14} />
-                    </Button>
+                    <PermissionGate permission="indicators.edit">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => setIsAddResultOpen(true)}
+                        className="h-10 rounded-full bg-white border-gray-200 text-primary font-bold text-[11px] gap-2 px-6 uppercase shadow-sm border-2"
+                      >
+                        <Plus size={16} /> Add Actual Value
+                        <ChevronDown size={14} />
+                      </Button>
+                    </PermissionGate>
                  </div>
               </div>
 
@@ -285,96 +300,98 @@ export default function IndicatorDetail() {
               </div>
 
               {/* TABLE */}
-              <div className="bg-white rounded-[32px] border border-gray-100 shadow-sm overflow-hidden border-2">
-                 <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-gray-50/80 border-b border-gray-100">
-                        <th className="py-4 px-10 text-[11px] font-bold text-gray-400 uppercase tracking-widest">Date</th>
-                        <th className="py-4 px-6 text-[11px] font-bold text-gray-400 uppercase tracking-widest text-right">Progress</th>
-                        <th className="py-4 px-6 text-[11px] font-bold text-gray-400 uppercase tracking-widest text-right">Cumulative</th>
-                        <th className="py-4 px-6 text-[11px] font-bold text-gray-400 uppercase text-center tracking-widest">Rate</th>
-                        <th className="py-4 px-10 text-[11px] font-bold text-gray-400 uppercase tracking-widest">Notes</th>
-                        <th className="py-4 px-10 w-20"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
+              <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                 <Table className="w-full text-left border-collapse">
+                    <TableHeader>
+                      <TableRow className="bg-gray-50/50 border-b border-gray-100 hover:bg-transparent">
+                        <TableHead className="py-3 px-8 text-[10px] font-bold text-gray-400 uppercase">Date</TableHead>
+                        <TableHead className="py-3 px-6 text-[10px] font-bold text-gray-400 uppercase text-right">Progress</TableHead>
+                        <TableHead className="py-3 px-6 text-[10px] font-bold text-gray-400 uppercase text-right">Cumulative</TableHead>
+                        <TableHead className="py-3 px-6 text-[10px] font-bold text-gray-400 uppercase text-center">Rate</TableHead>
+                        <TableHead className="py-3 px-8 text-[10px] font-bold text-gray-400 uppercase">Notes</TableHead>
+                        <TableHead className="py-3 px-8 w-20 text-[10px] font-bold text-gray-400 uppercase text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-gray-50">
                       {results.map((res, i) => {
                         const rate = calculateRate(res.actualValue, indicator.targetValue || 0);
 
                         return (
-                          <tr key={res.id} className={cn(
-                            "group border-b border-gray-50 transition-colors hover:bg-slate-50/50",
-                            i === 0 && "bg-cyan-50/5"
+                          <TableRow key={res.id} className={cn(
+                            "group transition-colors hover:bg-gray-50/30",
+                            i === 0 && "bg-primary/5"
                           )}>
-                            <td className="py-6 px-10">
+                            <TableCell className="py-4 px-8">
                                <div className="flex flex-col">
-                                  <span className="text-[15px] font-bold text-gray-800">
+                                  <span className="text-[13px] font-bold text-gray-700">
                                     {format(new Date(res.periodStartDate), "yyyy 'Q'q")}
                                   </span>
                                   <span className="text-[10px] text-gray-400 font-bold uppercase">{format(new Date(res.periodStartDate), "MMM d, yyyy")}</span>
                                </div>
-                            </td>
-                            <td className="py-6 px-6">
+                            </TableCell>
+                            <TableCell className="py-4 px-6">
                                <div className="w-full flex flex-col items-end">
                                   <InlineEdit 
                                     value={res.actualValue} 
-                                    className="text-cyan-500 text-[15px] min-w-[60px]"
+                                    className="text-primary text-[13px] min-w-[60px]"
                                     onSave={(val) => updateResult.mutate({ id: res.id, actualValue: parseFloat(val) })}
                                   />
                                   <div className="flex items-center gap-1 text-[9px] font-bold text-gray-300 mt-1 uppercase">
                                      <ArrowUpRight size={10} /> Trend
                                   </div>
                                </div>
-                            </td>
-                            <td className="py-6 px-6 text-right">
-                               <span className="text-[15px] font-bold text-gray-500 group-hover:text-gray-900 transition-colors">
+                            </TableCell>
+                            <TableCell className="py-4 px-6 text-right">
+                               <span className="text-[13px] font-bold text-gray-600">
                                  {res.actualValue}
                                </span>
-                            </td>
-                            <td className="py-6 px-6 text-center">
+                            </TableCell>
+                            <TableCell className="py-4 px-6 text-center">
                                <span className={cn(
-                                 "inline-flex items-center justify-center min-w-[50px] px-2 py-1.5 rounded-md text-[11px] font-black tracking-tight",
-                                 rate === "N/A" ? "bg-gray-100 text-gray-400" : "bg-gray-200 text-gray-600"
+                                 "inline-flex items-center justify-center min-w-[50px] px-2 py-1 rounded-md text-[10px] font-bold",
+                                 rate === "N/A" ? "bg-gray-100 text-gray-400" : "bg-primary/10 text-primary"
                                )}>
                                  {rate}
                                </span>
-                            </td>
-                            <td className="py-6 px-10">
+                            </TableCell>
+                            <TableCell className="py-4 px-8">
                                <InlineEdit 
                                  value={res.comment || "Click to add note"} 
-                                 className="text-xs text-gray-500 italic font-medium min-w-[150px] border-cyan-100"
+                                 className="text-xs text-gray-500 italic font-medium min-w-[150px]"
                                  onSave={(val) => updateResult.mutate({ id: res.id, comment: val })}
                                />
-                            </td>
-                            <td className="py-6 px-10">
-                               <div className="flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            </TableCell>
+                            <TableCell className="py-4 px-8">
+                              <PermissionGate permission="indicators.delete">
+                               <div className="flex items-center justify-end">
                                   <Button 
                                     variant="ghost" 
-                                    size="icon-sm" 
+                                    size="icon" 
                                     onClick={() => deleteResult.mutate(res.id)}
-                                    className="h-8 w-8 text-gray-300 hover:text-red-500 hover:bg-red-50"
+                                    className="h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                   >
-                                    <Trash2 size={16} />
+                                    <Trash2 size={14} />
                                   </Button>
                                </div>
-                            </td>
-                          </tr>
+                              </PermissionGate>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
                       
-                      {/* FIXED ROW: Baseline (Matches UI) */}
-                      <tr className="bg-gray-50/30">
-                        <td className="py-6 px-10 text-[15px] font-bold text-gray-500">Baseline</td>
-                        <td className="py-6 px-6 text-right font-bold text-gray-400">-</td>
-                        <td className="py-6 px-6 text-right font-bold text-cyan-500">
-                           <span className="border-b border-dashed border-cyan-300/50">{indicator.baselineValue ?? 0}</span>
-                        </td>
-                        <td className="py-6 px-6 text-center font-black text-[11px] text-gray-300">N/A</td>
-                        <td className="py-6 px-10 text-xs text-gray-400 italic font-medium">Initial state</td>
-                        <td className="py-6 px-10"></td>
-                      </tr>
-                    </tbody>
-                 </table>
+                      {/* FIXED ROW: Baseline */}
+                      <TableRow className="bg-gray-50/30 hover:bg-gray-50/30">
+                        <TableCell className="py-4 px-8 text-[13px] font-bold text-gray-500">Baseline</TableCell>
+                        <TableCell className="py-4 px-6 text-right font-bold text-gray-400">-</TableCell>
+                        <TableCell className="py-4 px-6 text-right font-bold text-primary">
+                           <span className="border-b border-dashed border-primary/30">{indicator.baselineValue ?? 0}</span>
+                        </TableCell>
+                        <TableCell className="py-4 px-6 text-center font-bold text-[10px] text-gray-300">N/A</TableCell>
+                        <TableCell className="py-4 px-8 text-xs text-gray-400 italic font-medium">Initial state</TableCell>
+                        <TableCell className="py-4 px-8"></TableCell>
+                      </TableRow>
+                    </TableBody>
+                 </Table>
               </div>
            </div>
         </main>
@@ -383,7 +400,7 @@ export default function IndicatorDetail() {
       {/* Add Result Dialog */}
       <Dialog open={isAddResultOpen} onOpenChange={setIsAddResultOpen}>
         <DialogContent className="sm:max-w-[450px] rounded-[24px] border-none shadow-2xl p-0 overflow-hidden">
-          <div className="bg-[#48c1cf] p-6 text-white">
+          <div className="bg-primary p-6 text-white">
              <DialogTitle className="text-xl font-bold flex items-center gap-2">
                 <Plus size={20} strokeWidth={3} /> Add Actual Value
              </DialogTitle>
@@ -396,7 +413,7 @@ export default function IndicatorDetail() {
                 type="number"
                 value={newResult.actualValue}
                 onChange={(e) => setNewResult({...newResult, actualValue: e.target.value})}
-                className="h-11 border-gray-100 rounded-xl focus:ring-[#48c1cf] transition-all bg-slate-50 border-2"
+                className="h-11 border-gray-100 rounded-xl focus:ring-primary transition-all bg-slate-50 border-2"
                 placeholder="0.00"
               />
             </div>
@@ -432,7 +449,7 @@ export default function IndicatorDetail() {
           </div>
           <div className="p-6 bg-slate-50 border-t border-gray-100 flex justify-end gap-3">
             <Button variant="ghost" onClick={() => setIsAddResultOpen(false)} className="font-bold text-gray-500 px-6 uppercase text-[10px]">Cancel</Button>
-            <Button onClick={handleAddResult} className="bg-[#48c1cf] hover:bg-[#3db0be] rounded-xl px-8 font-bold uppercase text-[10px] h-10 shadow-lg shadow-[#48c1cf]/20">Save Data Entry</Button>
+            <Button onClick={handleAddResult} className="bg-primary hover:bg-primary/90 rounded-xl px-8 font-bold uppercase text-[10px] h-10 shadow-lg shadow-primary/20">Save Data Entry</Button>
           </div>
         </DialogContent>
       </Dialog>

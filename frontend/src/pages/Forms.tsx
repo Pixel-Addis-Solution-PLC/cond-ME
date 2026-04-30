@@ -22,6 +22,14 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Label } from "../components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/table";
 
 export default function Forms() {
   const navigate = useNavigate();
@@ -64,58 +72,60 @@ export default function Forms() {
 
   return (
     <div className="space-y-6 animate-slide-up pb-10">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">My Forms</h1>
           <p className="text-sm text-gray-500 mt-1">Design and manage custom data collection forms.</p>
         </div>
-        <Button 
-          onClick={() => setIsDrawerOpen(true)}
-          variant="brand"
-          className="flex items-center gap-2 h-11 px-6 rounded-xl shadow-md transition-all font-bold"
-        >
-          <Plus size={18} />
-          Create Form
-        </Button>
-      </div>
-
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-gray-50 flex items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-md group">
+        <div className="flex items-center gap-3 flex-1 justify-end">
+          <div className="relative max-w-sm w-full group">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors z-10" />
             <Input 
               type="text" 
-              placeholder="Search forms by title or description..." 
+              placeholder="Search forms..." 
               className="w-full pl-10 h-11 border-2 border-gray-100 rounded-xl focus:border-primary/30 transition-all"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+          <Button 
+            onClick={() => setIsDrawerOpen(true)}
+            variant="brand"
+            className="flex items-center gap-2 h-11 px-6 rounded-xl shadow-md transition-all font-bold shrink-0"
+          >
+            <Plus size={18} />
+            Create Form
+          </Button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="px-6 py-3 border-b border-gray-50 flex items-center justify-end">
           <div className="flex items-center gap-2 text-[11px] font-bold text-gray-400">
             <FileText size={14} />
             {forms?.length || 0} Total Forms
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50/50">
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400">Form name</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400">Status</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400 text-center">Records</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-gray-400">Last modified</th>
-                <th className="px-6 py-4 text-right"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
+        <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-gray-50/50 hover:bg-transparent border-b border-gray-100">
+                <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400">Form name</TableHead>
+                <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400">Status</TableHead>
+                <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400 text-center">Records</TableHead>
+                <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400">Last modified</TableHead>
+                <TableHead className="px-6 py-4 text-right"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-gray-50">
               {filteredForms?.map(form => (
-                <tr 
+                <TableRow 
                   key={form.id} 
                   className="hover:bg-gray-50/80 transition-all group cursor-pointer"
                   onClick={() => navigate(`/forms/${form.id}/records`)}
                 >
-                  <td className="px-6 py-5">
+                  <TableCell className="px-6 py-5">
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         "w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm",
@@ -138,26 +148,26 @@ export default function Forms() {
                         </div>
                       </div>
                     </div>
-                  </td>
-                  <td className="px-6 py-5">
+                  </TableCell>
+                  <TableCell className="px-6 py-5">
                     <StatusBadge status={form.status} />
-                  </td>
-                  <td className="px-6 py-5 text-center">
+                  </TableCell>
+                  <TableCell className="px-6 py-5 text-center">
                     <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 text-[11px] font-bold text-gray-600 border border-gray-200">
                       {form.recordCount || 0}
                     </div>
-                  </td>
-                  <td className="px-6 py-5">
+                  </TableCell>
+                  <TableCell className="px-6 py-5">
                     <div className="text-[11px] text-gray-400 font-bold flex items-center gap-1.5">
                       <Clock size={12} />
                       {new Date(form.updatedAt).toLocaleDateString()}
                     </div>
-                  </td>
-                   <td className="px-6 py-5 text-right">
-                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  </TableCell>
+                   <TableCell className="px-6 py-5 text-right">
+                    <div className="flex items-center justify-end gap-1">
                       <Link 
                         to={`/forms/${form.id}/records`}
-                        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "h-9 w-9 rounded-lg text-gray-400 hover:text-primary hover:bg-white transition-all shadow-sm p-0")}
+                        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "h-9 w-9 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all p-0")}
                         title="View Records"
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -165,7 +175,7 @@ export default function Forms() {
                       </Link>
                       <Link 
                         to={`/forms/${form.id}/design`}
-                        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "h-9 w-9 rounded-lg text-gray-400 hover:text-primary hover:bg-white transition-all shadow-sm p-0")}
+                        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "h-9 w-9 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all p-0")}
                         title="Design Form"
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -180,17 +190,17 @@ export default function Forms() {
                             deleteForm.mutate(form.id);
                           }
                         }}
-                        className="h-9 w-9 rounded-lg text-gray-400 hover:text-red-500 hover:bg-white transition-all shadow-sm p-0"
+                        className="h-9 w-9 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all p-0"
                         title="Delete Form"
                       >
                         <Trash2 size={16} />
                       </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {filteredForms?.length === 0 && (
             <div className="p-32 text-center">
               <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-gray-100">

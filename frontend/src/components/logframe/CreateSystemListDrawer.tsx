@@ -93,14 +93,14 @@ export default function CreateSystemListDrawer({
         <div className="absolute left-[-50px] top-6 z-50">
            <Button 
             onClick={onClose}
-            className="w-[50px] h-[50px] bg-[#48c1cf] hover:bg-[#3db0bd] rounded-none flex items-center justify-center p-0 shadow-lg"
+            className="w-[50px] h-[50px] bg-primary hover:bg-[#3db0bd] rounded-none flex items-center justify-center p-0 shadow-lg"
            >
              <X size={24} className="text-white" />
            </Button>
         </div>
 
         <SheetHeader className="px-10 pt-10 pb-6 shrink-0">
-          <SheetTitle className="text-[28px] font-normal text-[#48c1cf]">
+          <SheetTitle className="text-[28px] font-normal text-primary">
             Create a list
           </SheetTitle>
         </SheetHeader>
@@ -144,13 +144,13 @@ export default function CreateSystemListDrawer({
                   id="diag" 
                   checked={isDisaggregation} 
                   onCheckedChange={(val) => setIsDisaggregation(!!val)}
-                  className="w-5 h-5 border-[#48c1cf] data-[state=checked]:bg-[#48c1cf]"
+                  className="w-5 h-5 border-primary data-[state=checked]:bg-primary"
                 />
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Label htmlFor="diag" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">
-                        Usable as a disaggregation in indicators <HelpCircle size={14} className="text-[#48c1cf]" />
+                        Usable as a disaggregation in indicators <HelpCircle size={14} className="text-primary" />
                       </Label>
                     </TooltipTrigger>
                     <TooltipContent className="bg-slate-800 text-white border-none text-[11px] max-w-[250px] p-3 shadow-xl">
@@ -167,40 +167,40 @@ export default function CreateSystemListDrawer({
               <div className="grid grid-cols-1 gap-3">
                 <TooltipProvider>
                   <div className="flex items-center gap-3">
-                    <Checkbox id="hasIcon" checked={hasIcon} onCheckedChange={(val) => setHasIcon(!!val)} className="w-5 h-5 border-[#48c1cf] data-[state=checked]:bg-[#48c1cf]" />
+                    <Checkbox id="hasIcon" checked={hasIcon} onCheckedChange={(val) => setHasIcon(!!val)} className="w-5 h-5 border-primary data-[state=checked]:bg-primary" />
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Label htmlFor="hasIcon" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">Assign an icon <HelpCircle size={14} className="text-[#48c1cf]" /></Label>
+                        <Label htmlFor="hasIcon" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">Assign an icon <HelpCircle size={14} className="text-primary" /></Label>
                       </TooltipTrigger>
                       <TooltipContent className="bg-slate-800 text-white border-none text-[11px] p-2"><p>Allow each item to have a visual icon representative of its content.</p></TooltipContent>
                     </Tooltip>
                   </div>
                   
                   <div className="flex items-center gap-3">
-                    <Checkbox id="hasColor" checked={hasColor} onCheckedChange={(val) => setHasColor(!!val)} className="w-5 h-5 border-[#48c1cf] data-[state=checked]:bg-[#48c1cf]" />
+                    <Checkbox id="hasColor" checked={hasColor} onCheckedChange={(val) => setHasColor(!!val)} className="w-5 h-5 border-primary data-[state=checked]:bg-primary" />
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Label htmlFor="hasColor" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">Assign a color <HelpCircle size={14} className="text-[#48c1cf]" /></Label>
+                        <Label htmlFor="hasColor" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">Assign a color <HelpCircle size={14} className="text-primary" /></Label>
                       </TooltipTrigger>
                       <TooltipContent className="bg-slate-800 text-white border-none text-[11px] p-2"><p>Enable color categorization for each list item.</p></TooltipContent>
                     </Tooltip>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <Checkbox id="hasNum" checked={hasNumericValue} onCheckedChange={(val) => setHasNumericValue(!!val)} className="w-5 h-5 border-[#48c1cf] data-[state=checked]:bg-[#48c1cf]" />
+                    <Checkbox id="hasNum" checked={hasNumericValue} onCheckedChange={(val) => setHasNumericValue(!!val)} className="w-5 h-5 border-primary data-[state=checked]:bg-primary" />
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Label htmlFor="hasNum" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">Assign a numeric value <HelpCircle size={14} className="text-[#48c1cf]" /></Label>
+                        <Label htmlFor="hasNum" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">Assign a numeric value <HelpCircle size={14} className="text-primary" /></Label>
                       </TooltipTrigger>
                       <TooltipContent className="bg-slate-800 text-white border-none text-[11px] p-2"><p>Useful for weighted calculations or scores (e.g. Yes = 1, No = 0).</p></TooltipContent>
                     </Tooltip>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <Checkbox id="hasAbbr" checked={hasAbbreviation} onCheckedChange={(val) => setHasAbbreviation(!!val)} className="w-5 h-5 border-[#48c1cf] data-[state=checked]:bg-[#48c1cf]" />
+                    <Checkbox id="hasAbbr" checked={hasAbbreviation} onCheckedChange={(val) => setHasAbbreviation(!!val)} className="w-5 h-5 border-primary data-[state=checked]:bg-primary" />
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Label htmlFor="hasAbbr" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">Assign an abbreviation <HelpCircle size={14} className="text-[#48c1cf]" /></Label>
+                        <Label htmlFor="hasAbbr" className="text-[14px] font-medium text-gray-600 flex items-center gap-1.5 cursor-help">Assign an abbreviation <HelpCircle size={14} className="text-primary" /></Label>
                       </TooltipTrigger>
                       <TooltipContent className="bg-slate-800 text-white border-none text-[11px] p-2"><p>A shorthand name for display in condensed views or exports.</p></TooltipContent>
                     </Tooltip>
@@ -267,7 +267,7 @@ export default function CreateSystemListDrawer({
                           type="number"
                           value={item.numericValue || ""}
                           onChange={(e) => updateItem(idx, "numericValue", parseFloat(e.target.value) || null)}
-                          className="h-8 border-[#48c1cf] rounded-none focus:ring-0 focus:border-[#48c1cf]"
+                          className="h-8 border-primary rounded-none focus:ring-0 focus:border-primary"
                         />
                       </div>
                     )}
@@ -307,7 +307,7 @@ export default function CreateSystemListDrawer({
                   <Button 
                     variant="outline" 
                     onClick={handleAddItem}
-                    className="h-8 rounded-full border-[#48c1cf] text-[#48c1cf] font-bold text-[10px] gap-2 px-5 hover:bg-cyan-50"
+                    className="h-8 rounded-full border-primary text-primary font-bold text-[10px] gap-2 px-5 hover:bg-primary/5"
                   >
                     ADD ITEM <Plus size={14} />
                   </Button>
@@ -319,7 +319,7 @@ export default function CreateSystemListDrawer({
                <Button 
                 onClick={handleSave}
                 disabled={createList.isPending || !name.trim()}
-                className="h-10 bg-white border-2 border-[#48c1cf] text-[#48c1cf] font-bold rounded-full px-16 hover:bg-cyan-50 transition-all uppercase tracking-wide"
+                className="h-10 bg-white border-2 border-primary text-primary font-bold rounded-full px-16 hover:bg-primary/5 transition-all uppercase tracking-wide"
                >
                  {createList.isPending ? <Loader2 size={16} className="animate-spin" /> : "Save"}
                </Button>

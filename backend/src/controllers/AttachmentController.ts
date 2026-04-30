@@ -106,4 +106,33 @@ export class AttachmentController {
       return res.status(500).json({ message: "Internal server error" });
     }
   }
+
+  async download(req: Request, res: Response) {
+    try {
+      const id = req.params.id;
+      const attachment = await this.repo.findOneBy({ id });
+      if (!attachment) return res.status(404).json({ message: "Attachment not found" });
+
+      if (attachment.type === AttachmentType.LINK) {
+        return res.redirect(attachment.url);
+      }
+
+      const filePath = path.join(__dirname, "../../", attachment.url);
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: "Physical file not found" });
+      }
+
+      const isDownload = req.query.download === "true";
+      
+      if (isDownload) {
+        return res.download(filePath, attachment.name);
+      } else {
+        // For viewing, we let the browser handle it if it can
+        return res.sendFile(filePath);
+      }
+    } catch (e) {
+      console.error(e);
+      return res.status(500).json({ message: "Internal server error" });
+    }
+  }
 }

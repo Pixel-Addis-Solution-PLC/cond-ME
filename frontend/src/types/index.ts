@@ -31,15 +31,21 @@ export interface Project {
   endDate: string;
   status: string;
   budget?: number;
-  division?: string;
+  divisions?: string[];
   mainContact?: string;
   latitude?: number;
   longitude?: number;
-  locations?: string[];
+  locations?: Array<{
+    region: string;
+    city?: string;
+    woreda?: string;
+    kebele?: string;
+  }>;
   donors?: string[];
   sectors?: string[];
   implementingPartners?: string[];
   indicatorCount?: number;
+  progress?: number;
   metadata?: Record<string, any>;
   createdAt: string;
 }
@@ -253,4 +259,29 @@ export interface Attachment {
   uploadedById?: string;
   uploadedBy?: User;
   createdAt: string;
+}
+
+export interface AttendanceRecord {
+  id?: string;
+  sessionId?: string;
+  no: number;
+  name: string;
+  pen: boolean;
+  noteBook: boolean;
+  consentAccept: boolean;
+  consentNotWilling: boolean;
+  signature?: string;
+  remark?: string;
+}
+
+export interface AttendanceSession {
+  id: string;
+  title: string;
+  organization?: string;
+  projectTitle?: string;
+  location?: string;
+  date: string;
+  records: AttendanceRecord[];
+  createdAt: string;
+  updatedAt: string;
 }

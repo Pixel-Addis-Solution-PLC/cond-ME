@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSortable } from "@dnd-kit/sortable";
+import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { 
   PlusCircle, 
@@ -18,7 +18,8 @@ import {
   Target,
   Pencil,
   Star,
-  ArrowUpRight
+  ArrowUpRight,
+  ChevronRight as ChevronRightIcon
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { LogframeNode, Indicator } from "../../types";
@@ -41,6 +42,12 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import {
+  TableRow,
+  TableCell,
+} from "@/components/ui/table";
+import PermissionGate from "../auth/PermissionGate";
 
 interface LogframeRowProps {
   element: LogframeNode;
@@ -87,116 +94,130 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
   return (
     <div className="flex flex-col w-full relative" ref={setNodeRef} style={style}>
       {/* Node Row */}
-      <div 
+      <TableRow 
         className={cn(
-          "group grid grid-cols-[1fr_70px_90px_100px_110px_160px] gap-0 min-h-[44px] items-start border-b border-gray-100 transition-colors bg-white relative",
+          "group min-h-[44px] items-center border-b border-gray-100 transition-colors bg-white relative hover:bg-gray-50/50",
           stripeClass,
           expanded && hasContent && "border-b-transparent"
         )}
       >
-        <div 
-          className="flex items-center min-w-0 h-full relative"
-          style={{ paddingLeft: `${depth * 32 + 16}px` }}
+        <TableCell 
+          className="w-full p-0 relative"
         >
-          {depth > 0 && (
-            <div className="tree-node-vertical-line" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
-          )}
-          {depth > 0 && (
-            <div className="tree-node-horizontal-line" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px' }} />
-          )}
-          
-          {hasContent ? (
-            <button 
-              onClick={() => setExpanded(!expanded)}
-              className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors mr-1 z-10 mt-3"
-            >
-              {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            </button>
-          ) : (
-            <div className="w-5 mr-1 mt-3" />
-          )}
-
           <div 
-            {...attributes} 
-            {...listeners}
-            className="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-gray-400 cursor-grab active:cursor-grabbing mr-1 mt-1.5"
+            className="flex items-center min-w-0 py-3"
+            style={{ paddingLeft: `${depth * 32 + 16}px` }}
           >
-            <GripVertical size={14} />
-          </div>
+            {depth > 0 && (
+              <div className="tree-node-vertical-line h-full top-0" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
+            )}
+            {depth > 0 && (
+              <div className="tree-node-horizontal-line" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px', top: '50%' }} />
+            )}
+            
+            {hasContent ? (
+              <button 
+                onClick={() => setExpanded(!expanded)}
+                className="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors mr-1 z-10"
+              >
+                {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              </button>
+            ) : (
+              <div className="w-5 mr-1" />
+            )}
 
-          <div className="flex items-start gap-2.5 min-w-0 py-3.5">
-             <div className="mt-0.5"><LevelBadge level={levelKey} /></div>
-             {element.type === LogframeNodeType.ACTIVITY ? (
-               <button 
-                 onClick={() => navigate(`/projects/${projectId}/activities/${element.id}`)}
-                 className="text-[11px] font-semibold text-gray-700 leading-tight hover:text-[#48c1cf] transition-colors text-left whitespace-normal break-words"
-               >
-                 {element.code ? `${element.code} — ` : ""}{element.title}
-               </button>
-             ) : (
-               <span className="text-[11px] font-semibold text-gray-700 leading-tight whitespace-normal break-words">
-                 {element.code ? `${element.code} — ` : ""}{element.title}
-               </span>
-             )}
+            <div 
+              {...attributes} 
+              {...listeners}
+              className="w-8 h-8 flex items-center justify-center text-gray-300 hover:text-gray-400 cursor-grab active:cursor-grabbing mr-1"
+            >
+              <GripVertical size={14} />
+            </div>
+
+            <div className="flex items-center gap-2.5 min-w-0">
+               <div className="shrink-0"><LevelBadge level={levelKey} /></div>
+               {element.type === LogframeNodeType.ACTIVITY ? (
+                 <button 
+                   onClick={() => navigate(`/projects/${projectId}/activities/${element.id}`)}
+                   className="text-[11px] font-bold text-gray-700 leading-tight hover:text-primary transition-colors text-left whitespace-normal break-words line-clamp-2"
+                 >
+                   {element.code ? `${element.code} — ` : ""}{element.title}
+                 </button>
+               ) : (
+                 <span className="text-[11px] font-bold text-gray-700 leading-tight whitespace-normal break-words line-clamp-2">
+                   {element.code ? `${element.code} — ` : ""}{element.title}
+                 </span>
+               )}
+            </div>
           </div>
-        </div>
+        </TableCell>
 
         {/* Column Fillers */}
-        <div className="border-l border-gray-100/50 h-full flex items-center px-4"></div>
-        <div className="border-l border-gray-100/50 h-full flex items-center px-4"></div>
-        <div className="border-l border-gray-100/50 h-full flex items-center px-4"></div>
-        <div className="border-l border-gray-100/50 h-full flex items-center px-4"></div>
+        <TableCell className="w-[80px] border-none"></TableCell>
+        <TableCell className="w-[100px] border-none"></TableCell>
+        <TableCell className="w-[110px] border-none"></TableCell>
+        <TableCell className="w-[120px] border-none"></TableCell>
 
         {/* Actions Cell */}
-        <div className="h-full border-l border-gray-100/50 flex items-start justify-end px-6 gap-2 pt-2.5">
-           <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                 <Button variant="ghost" size="icon-sm" className="h-[28px] w-[28px] rounded-lg text-gray-400 hover:text-[#48c1cf] transition-all outline-none">
-                    <Plus size={14} />
-                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl border-gray-100 shadow-2xl p-1 bg-white">
-                {element.type === LogframeNodeType.GOAL && (
-                  <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.OUTCOME); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
-                      <GitFork size={14} className="opacity-40" /> Add outcome
-                  </DropdownMenuItem>
-                )}
-                {element.type === LogframeNodeType.OUTCOME && (
-                  <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.OUTPUT); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
-                      <PlusCircle size={14} className="opacity-40" /> Add output
-                  </DropdownMenuItem>
-                )}
-                {element.type === LogframeNodeType.OUTPUT && (
-                   <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.ACTIVITY); setNodeDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
-                      <Pencil size={14} className="opacity-40" /> Add activity
-                   </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator className="bg-gray-50" />
-                <DropdownMenuItem onClick={() => { setEditingIndicator(null); setIndicatorDrawerOpen(true); }} className="gap-2 py-2 rounded-lg cursor-pointer font-medium text-[#48c1cf] focus:bg-[#48c1cf]/5 focus:text-[#48c1cf]">
-                   <Target size={14} /> Add indicator
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-           </DropdownMenu>
+        <TableCell className="w-[160px] px-6 border-none">
+          <div className="flex items-center justify-end gap-2">
+           <PermissionGate anyPermission={["logframe.create", "indicators.create"]}>
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                   <Button variant="ghost" size="icon-sm" className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all outline-none">
+                      <Plus size={14} />
+                   </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-xl border-gray-100 shadow-2xl p-1 bg-white">
+                  <PermissionGate permission="logframe.create">
+                    {element.type === LogframeNodeType.GOAL && (
+                      <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.OUTCOME); setNodeDrawerOpen(true); }} className="gap-2 py-2.5 px-3 rounded-lg cursor-pointer font-bold text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors text-xs">
+                          <GitFork size={14} className="opacity-40" /> Add outcome
+                      </DropdownMenuItem>
+                    )}
+                    {element.type === LogframeNodeType.OUTCOME && (
+                      <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.OUTPUT); setNodeDrawerOpen(true); }} className="gap-2 py-2.5 px-3 rounded-lg cursor-pointer font-bold text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors text-xs">
+                          <PlusCircle size={14} className="opacity-40" /> Add output
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => { setTargetType(LogframeNodeType.ACTIVITY); setNodeDrawerOpen(true); }} className="gap-2 py-2.5 px-3 rounded-lg cursor-pointer font-bold text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors text-xs">
+                       <Pencil size={14} className="opacity-40" /> Add activity
+                    </DropdownMenuItem>
+                  </PermissionGate>
+                  <DropdownMenuSeparator className="bg-gray-50 my-1" />
+                  <PermissionGate permission="indicators.create">
+                    <DropdownMenuItem onClick={() => { setEditingIndicator(null); setIndicatorDrawerOpen(true); }} className="gap-2 py-2.5 px-3 rounded-lg cursor-pointer font-bold text-primary focus:bg-primary/5 focus:text-primary transition-colors text-xs">
+                       <Target size={14} /> Add indicator
+                    </DropdownMenuItem>
+                  </PermissionGate>
+                </DropdownMenuContent>
+             </DropdownMenu>
+           </PermissionGate>
 
-           <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-             <Button variant="ghost" size="icon" onClick={() => { setDrawerMode("edit"); setNodeDrawerOpen(true); }} className="h-8 w-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
-                <Pencil size={14} />
-             </Button>
-             <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => {
-                  if (confirm(`Are you sure you want to delete this ${element.type.toLowerCase()}? This will also delete all its children and indicators.`)) {
-                    deleteNode.mutate(element.id);
-                  }
-                }} 
-                className="h-8 w-8 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all p-0"
-              >
-                <Trash2 size={14} />
-             </Button>
+           <div className="flex items-center gap-1">
+             <PermissionGate permission="logframe.edit">
+               <Button variant="ghost" size="icon-sm" onClick={() => { setDrawerMode("edit"); setNodeDrawerOpen(true); }} className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all">
+                  <Pencil size={14} />
+               </Button>
+             </PermissionGate>
+             <PermissionGate permission="logframe.delete">
+               <Button 
+                  variant="ghost" 
+                  size="icon-sm" 
+                  onClick={() => {
+                    if (confirm(`Are you sure you want to delete this ${element.type.toLowerCase()}? This will also delete all its children and indicators.`)) {
+                      deleteNode.mutate(element.id);
+                    }
+                  }} 
+                  className="h-8 w-8 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                >
+                  <Trash2 size={14} />
+               </Button>
+             </PermissionGate>
            </div>
-        </div>
-      </div>
+          </div>
+        </TableCell>
+      </TableRow>
 
       {expanded && (
         <div className="flex flex-col w-full relative">
@@ -220,15 +241,19 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
           ))}
 
           {/* Children nodes */}
-          {element.children?.map((child) => (
-            <LogframeRow
-              key={child.id}
-              element={child}
-              depth={depth + 1}
-              projectId={projectId}
-              allNodes={allNodes}
-            />
-          ))}
+          {element.children?.length > 0 && (
+            <SortableContext items={element.children.map(c => c.id)} strategy={verticalListSortingStrategy}>
+              {element.children.map((child) => (
+                <LogframeRow
+                  key={child.id}
+                  element={child}
+                  depth={depth + 1}
+                  projectId={projectId}
+                  allNodes={allNodes}
+                />
+              ))}
+            </SortableContext>
+          )}
         </div>
       )}
 
@@ -286,72 +311,92 @@ function IndicatorRow({
   const navigate = useNavigate();
 
   return (
-    <div className="group grid grid-cols-[1fr_70px_90px_100px_110px_160px] gap-0 min-h-[44px] items-start border-b border-gray-50 transition-colors hover:bg-gray-50/30 bg-white relative node-stripe-indicator">
-      <div 
-        className="flex items-center h-full relative"
-        style={{ paddingLeft: `${depth * 32 + 16}px` }}
+    <TableRow className="group min-h-[44px] items-center border-b border-gray-100 transition-colors hover:bg-gray-50/50 bg-white relative node-stripe-indicator">
+      <TableCell 
+        className="w-full p-0 relative"
       >
-        <div className="tree-node-vertical-line mt-3" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
-        <div className="tree-node-horizontal-line mt-5" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px' }} />
-        <div className="flex items-start gap-3 min-w-0 py-3.5">
-           <div className="mt-0.5">
-             <LevelBadge 
-                level="Indicator" 
-                className="scale-90" 
-                customLabel={indicator.name?.toUpperCase() || "INDICATOR"} 
-             />
-           </div>
-           <button 
-              onClick={() => navigate(`/projects/${projectId}/indicators/${indicator.id}`)}
-              className="text-[11.5px] font-bold text-gray-600 leading-tight hover:text-[#48c1cf] transition-colors text-left whitespace-normal break-words"
-           >
-             {parentCode ? `${parentCode} — ` : ""}{indicator.description || indicator.name}
-           </button>
+        <div 
+          className="flex items-center h-full relative py-3"
+          style={{ paddingLeft: `${depth * 32 + 16}px` }}
+        >
+          <div className="tree-node-vertical-line h-full top-0" style={{ left: `${(depth - 1) * 32 + 25}px` }} />
+          <div className="tree-node-horizontal-line" style={{ left: `${(depth - 1) * 32 + 25}px`, width: '12px', top: '50%' }} />
+          <div className="flex items-center gap-3 min-w-0">
+             <div className="shrink-0">
+               <LevelBadge 
+                  level="Indicator" 
+                  className="scale-90" 
+                  customLabel={indicator.name?.toUpperCase() || "INDICATOR"} 
+               />
+             </div>
+             <button 
+                onClick={() => navigate(`/projects/${projectId}/indicators/${indicator.id}`)}
+                className="text-[11.5px] font-bold text-gray-600 leading-tight hover:text-primary transition-colors text-left whitespace-normal break-words line-clamp-2"
+             >
+               {parentCode ? `${parentCode} — ` : ""}{indicator.description || indicator.name}
+             </button>
+          </div>
         </div>
-      </div>
+      </TableCell>
 
-      <div className="px-4 text-[10.5px] h-full border-l border-gray-100/30 flex flex-col justify-start pt-4">
-         <span className="font-bold text-gray-800 leading-none">{indicator.baselineValue ?? 0}</span>
+      <TableCell className="w-[80px] px-4 border-none">
+        <div className="flex flex-col justify-center text-[10.5px]">
+          <span className="font-bold text-gray-800 leading-none">{indicator.baselineValue ?? 0}</span>
           {indicator.metadata?.baselineDate && (
-            <span className="text-[9.5px] text-gray-400 font-bold mt-0.5">{indicator.metadata.baselineDate}</span>
+            <span className="text-[9px] text-gray-400 font-bold mt-1 uppercase tracking-tight">{indicator.metadata.baselineDate}</span>
           )}
-      </div>
+        </div>
+      </TableCell>
 
-      <div className="px-4 text-[10.5px] h-full border-l border-gray-100/30 flex flex-col justify-start pt-4">
-         <span className="font-bold text-gray-800 leading-none">{indicator.targetValue ?? 0}</span>
-      </div>
+      <TableCell className="w-[100px] px-4 border-none">
+        <div className="flex flex-col justify-center text-[10.5px]">
+          <span className="font-bold text-gray-800 leading-none">{indicator.targetValue ?? 0}</span>
+        </div>
+      </TableCell>
 
-      <div className="px-4 h-full border-l border-gray-100/30 flex items-start pt-3.5">
-          <span className="text-[10px] font-bold text-gray-500 bg-gray-50 border border-gray-100 px-2 py-0.5 rounded leading-none">
+      <TableCell className="w-[110px] px-4 border-none">
+          <Badge variant="outline" className="bg-gray-50/50 border-gray-100 text-[9px] font-bold text-gray-500 uppercase tracking-wider px-2 py-0.5 rounded">
             {indicator.frequency || "Annually"}
-          </span>
-      </div>
+          </Badge>
+      </TableCell>
 
-      <div className="px-4 h-full border-l border-gray-100/30 flex flex-col justify-start pt-4">
-          <span className="text-[10px] font-bold text-[#f5a623] leading-none capitalize">
+      <TableCell className="w-[120px] px-4 border-none">
+        <div className="flex flex-col justify-center">
+          <Badge variant="outline" className="bg-orange-50/50 border-orange-100 text-[9px] font-bold text-[#f5a623] uppercase tracking-wider px-2 py-0.5 rounded w-fit">
             {indicator.dataType?.toLowerCase()}
-          </span>
+          </Badge>
          {indicator.metadata?.progressCumulativeRelation && (
-           <span className="text-[9.5px] text-gray-400 font-bold mt-0.5 whitespace-normal">
+           <span className="text-[9px] text-gray-400 font-bold mt-1 whitespace-normal uppercase tracking-tight">
              {indicator.metadata.progressCumulativeRelation}
            </span>
          )}
-      </div>
+        </div>
+      </TableCell>
 
-      <div className="h-full border-l border-gray-100/30 flex items-start justify-end px-6 gap-1 pt-2.5">
-         <Button variant="ghost" size="icon" onClick={() => onComment(indicator)} className="h-8 w-8 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
-            <MessageSquare size={13} />
-         </Button>
-         <Button variant="ghost" size="icon" onClick={() => onAnalyze(indicator)} className="h-8 w-8 rounded-md text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-all p-0">
-            <BarChart3 size={13} />
-         </Button>
-         <Button variant="ghost" size="icon" onClick={() => onEdit(indicator)} className="h-8 w-8 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all p-0">
-            <Pencil size={13} />
-         </Button>
-         <Button variant="ghost" size="icon" onClick={() => onDelete(indicator.id)} className="h-8 w-8 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all p-0">
-            <Trash2 size={13} />
-         </Button>
-      </div>
-    </div>
+      <TableCell className="w-[160px] px-6 border-none">
+        <div className="flex items-center justify-end gap-1 transition-all">
+         <PermissionGate permission="logframe.view">
+           <Button variant="ghost" size="icon-sm" onClick={() => onComment(indicator)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all">
+              <MessageSquare size={13} />
+           </Button>
+         </PermissionGate>
+         <PermissionGate permission="indicators.view">
+           <Button variant="ghost" size="icon-sm" onClick={() => onAnalyze(indicator)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-all">
+              <BarChart3 size={13} />
+           </Button>
+         </PermissionGate>
+         <PermissionGate permission="indicators.edit">
+           <Button variant="ghost" size="icon-sm" onClick={() => onEdit(indicator)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all">
+              <Pencil size={13} />
+           </Button>
+         </PermissionGate>
+         <PermissionGate permission="indicators.delete">
+           <Button variant="ghost" size="icon-sm" onClick={() => onDelete(indicator.id)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all">
+              <Trash2 size={13} />
+           </Button>
+         </PermissionGate>
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }

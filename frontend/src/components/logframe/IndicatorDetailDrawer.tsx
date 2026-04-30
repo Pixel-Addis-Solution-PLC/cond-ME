@@ -38,6 +38,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
 interface IndicatorDetailDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -108,7 +117,7 @@ export default function IndicatorDetailDrawer({
                 <SheetTitle className="text-lg font-bold text-gray-800">
                   {indicator?.name}
                 </SheetTitle>
-                <Button variant="ghost" size="icon-sm" className="h-6 w-6 text-[#48c1cf] hover:bg-cyan-50 rounded-full">
+                <Button variant="ghost" size="icon-sm" className="h-6 w-6 text-primary hover:bg-primary/5 rounded-full">
                   <Pencil size={14} />
                 </Button>
               </div>
@@ -149,7 +158,7 @@ export default function IndicatorDetailDrawer({
                      strokeDashoffset={314.15 - (parseFloat(getLatestRate()) || 0) / 100 * 314.15}
                      strokeLinecap="round"
                      fill="transparent"
-                     className="text-[#48c1cf] transition-all duration-1000"
+                     className="text-primary transition-all duration-1000"
                    />
                  </svg>
                  <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -181,7 +190,7 @@ export default function IndicatorDetailDrawer({
 
                   <div className="flex flex-col gap-1">
                     <span className="text-[10px] font-bold text-gray-400 uppercase">TOTAL TARGET</span>
-                    <span className="text-[12px] font-bold text-[#48c1cf]">{indicator?.targetValue || "—"}</span>
+                    <span className="text-[12px] font-bold text-primary">{indicator?.targetValue || "—"}</span>
                   </div>
                   <div className="h-px bg-gray-50" />
 
@@ -198,81 +207,81 @@ export default function IndicatorDetailDrawer({
             <div className="space-y-6 animate-in fade-in duration-300">
               <div className="flex items-center justify-between">
                  <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                   <History size={20} className="text-[#48c1cf]" /> Values
+                   <History size={20} className="text-primary" /> Values
                  </h2>
                  <Button 
                   variant="outline" 
                   size="sm" 
                   onClick={() => setIsAddResultOpen(true)}
-                  className="h-8 rounded-full border-[#48c1cf] text-[#48c1cf] font-bold text-[10px] gap-2 px-4 uppercase shadow-sm hover:bg-cyan-50"
+                  className="h-8 rounded-full border-primary text-primary font-bold text-[10px] gap-2 px-4 uppercase shadow-sm hover:bg-primary/5"
                  >
                    <Plus size={14} /> Add Actual Value
                  </Button>
               </div>
 
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-gray-50/50 border-b border-gray-100">
-                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase">Date</th>
-                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-right">Progress</th>
-                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-right">Cumulative</th>
-                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-center">Rate</th>
-                      <th className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase">Notes</th>
-                      <th className="py-3 px-6 w-10"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-gray-50/50 border-b border-gray-100 hover:bg-transparent">
+                      <TableHead className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase">Date</TableHead>
+                      <TableHead className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-right">Progress</TableHead>
+                      <TableHead className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-right">Cumulative</TableHead>
+                      <TableHead className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase text-center">Rate</TableHead>
+                      <TableHead className="py-3 px-6 text-[11px] font-bold text-gray-400 uppercase">Notes</TableHead>
+                      <TableHead className="py-3 px-6 w-10"></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {results.map((res, i) => {
                       const rate = calculateRate(res.actualValue, indicator?.targetValue || 0);
                       return (
-                        <tr key={res.id} className={cn(
+                        <TableRow key={res.id} className={cn(
                           "group border-b border-gray-50 hover:bg-slate-50/50 transition-colors",
-                          i === 0 && "bg-cyan-50/10"
+                          i === 0 && "bg-primary/5/10"
                         )}>
-                          <td className="py-4 px-6 text-sm font-bold text-gray-700">
+                          <TableCell className="py-4 px-6 text-sm font-bold text-gray-700">
                             {format(new Date(res.periodStartDate), "yyyy 'Q'q")}
-                          </td>
-                          <td className="py-4 px-6 text-sm font-bold text-[#48c1cf] text-right">
+                          </TableCell>
+                          <TableCell className="py-4 px-6 text-sm font-bold text-primary text-right">
                             {res.actualValue}
-                          </td>
-                          <td className="py-4 px-6 text-sm font-bold text-gray-800 text-right">
+                          </TableCell>
+                          <TableCell className="py-4 px-6 text-sm font-bold text-gray-800 text-right">
                             {res.actualValue}
-                          </td>
-                          <td className="py-4 px-6 text-center">
+                          </TableCell>
+                          <TableCell className="py-4 px-6 text-center">
                             <span className={cn(
                               "px-2 py-1 rounded text-[10px] font-bold",
-                              rate === "N/A" ? "bg-gray-100 text-gray-400" : "bg-gray-100 text-[#48c1cf]"
+                              rate === "N/A" ? "bg-gray-100 text-gray-400" : "bg-gray-100 text-primary"
                             )}>
                               {rate}
                             </span>
-                          </td>
-                          <td className="py-4 px-6 text-xs text-gray-500 italic max-w-xs truncate">
+                          </TableCell>
+                          <TableCell className="py-4 px-6 text-xs text-gray-500 italic max-w-xs truncate">
                             {res.comment || "—"}
-                          </td>
-                          <td className="py-4 px-6">
+                          </TableCell>
+                          <TableCell className="py-4 px-6">
                              <Button 
                               variant="ghost" 
-                              size="icon-sm" 
+                              size="icon" 
                               onClick={() => deleteResult.mutate(res.id)}
-                              className="opacity-0 group-hover:opacity-100 transition-opacity hover:text-red-500"
+                              className="h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all p-0"
                              >
                                 <Trash2 size={14} />
                              </Button>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
                     {results.length === 0 && (
-                      <tr>
-                        <td colSpan={6} className="py-20 text-center">
+                      <TableRow>
+                        <TableCell colSpan={6} className="py-20 text-center">
                           <History size={40} className="mx-auto text-gray-200 mb-4" />
                           <p className="text-gray-400 font-bold text-sm">No historical data found</p>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     )}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </div>
           </div>
@@ -328,7 +337,7 @@ export default function IndicatorDetailDrawer({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAddResultOpen(false)}>Cancel</Button>
-            <Button onClick={handleAddResult} className="bg-cyan-500 hover:bg-cyan-600">Save Value</Button>
+            <Button onClick={handleAddResult} className="bg-primary/50 hover:bg-cyan-600">Save Value</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

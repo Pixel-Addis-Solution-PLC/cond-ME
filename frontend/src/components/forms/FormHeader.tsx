@@ -100,13 +100,13 @@ export default function FormHeader({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48 rounded-xl border border-gray-100 p-1.5 bg-white shadow-2xl">
-            <DropdownMenuItem className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
+            <DropdownMenuItem className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer gap-2.5 text-xs">
                <Bell size={16} className="text-gray-400" />
                Notifications
             </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={onClone}
-              className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs"
+              className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer gap-2.5 text-xs"
             >
                <Copy size={16} className="text-gray-400" />
                Clone

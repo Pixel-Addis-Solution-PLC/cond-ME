@@ -25,7 +25,7 @@ export default function IndicatorNotesDialog({
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MessageSquare size={20} className="text-[#48c1cf]" /> 
+            <MessageSquare size={20} className="text-primary" /> 
             Notes & Comments
           </DialogTitle>
           {indicator?.name && (
@@ -43,7 +43,7 @@ export default function IndicatorNotesDialog({
               {indicator?.results?.filter(r => r.comment).map((res) => (
                 <div key={res.id} className="p-4 bg-slate-50 rounded-lg border border-gray-100 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-[#48c1cf] uppercase">
+                    <span className="text-[10px] font-bold text-primary uppercase">
                       {format(new Date(res.periodStartDate), "MMMM yyyy")}
                     </span>
                     <span className="text-[10px] text-gray-400">

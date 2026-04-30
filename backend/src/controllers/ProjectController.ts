@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import { AppDataSource } from "../data-source";
 import { Project } from "../entities/Project";
+import { Indicator } from "../entities/Indicator";
+import { IndicatorResult } from "../entities/IndicatorResult";
 import { z } from "zod";
 
 const projectSchema = z.object({
@@ -10,9 +12,14 @@ const projectSchema = z.object({
   startDate: z.string().transform((val) => new Date(val)),
   endDate: z.string().transform((val) => new Date(val)),
   status: z.string().default("In Design"),
-  division: z.string().optional(),
+  divisions: z.array(z.string()).optional(),
   photo: z.string().optional(),
-  locations: z.array(z.string()).optional(),
+  locations: z.array(z.object({
+    region: z.string(),
+    city: z.string().optional(),
+    woreda: z.string().optional(),
+    kebele: z.string().optional(),
+  })).optional(),
   donors: z.array(z.string()).optional(),
   sectors: z.array(z.string()).optional(),
   latitude: z.number().optional(),
@@ -25,6 +32,38 @@ const projectSchema = z.object({
 
 export class ProjectController {
   private projectRepository = AppDataSource.getRepository(Project);
+  private indicatorRepository = AppDataSource.getRepository(Indicator);
+  private resultRepository = AppDataSource.getRepository(IndicatorResult);
+
+  // Calculate real progress: average of (latestActual / target) per indicator
+  private async calcProgress(projectId: string): Promise<number> {
+    const indicators = await this.indicatorRepository
+      .createQueryBuilder("ind")
+      .innerJoin("ind.node", "node")
+      .where("node.projectId = :projectId", { projectId })
+      .andWhere("ind.targetValue IS NOT NULL")
+      .andWhere("ind.targetValue > 0")
+      .select(["ind.id", "ind.targetValue"])
+      .getMany();
+
+    if (indicators.length === 0) return 0;
+
+    const ratios = await Promise.all(indicators.map(async (ind) => {
+      // Get the most recent actual value
+      const latest = await this.resultRepository
+        .createQueryBuilder("r")
+        .where("r.indicatorId = :id", { id: ind.id })
+        .orderBy("r.periodEndDate", "DESC")
+        .select("r.actualValue")
+        .getOne();
+
+      if (!latest) return 0;
+      return Math.min(1, Number(latest.actualValue) / Number(ind.targetValue));
+    }));
+
+    const avg = ratios.reduce((sum, r) => sum + r, 0) / ratios.length;
+    return Math.round(avg * 100);
+  }
 
   async getAll(req: Request, res: Response) {
     try {
@@ -38,10 +77,11 @@ export class ProjectController {
         .orderBy("project.createdAt", "DESC")
         .getRawAndEntities();
 
-      const result = projects.entities.map((project, index) => ({
+      const result = await Promise.all(projects.entities.map(async (project, index) => ({
         ...project,
         indicatorCount: parseInt(projects.raw[index].indicatorCount || "0", 10),
-      }));
+        progress: await this.calcProgress(project.id),
+      })));
 
       return res.json(result);
     } catch (error) {
@@ -70,6 +110,7 @@ export class ProjectController {
       const result = {
         ...project.entities[0],
         indicatorCount: parseInt(project.raw[0].indicatorCount || "0", 10),
+        progress: await this.calcProgress(project.entities[0].id),
       };
 
       return res.json(result);

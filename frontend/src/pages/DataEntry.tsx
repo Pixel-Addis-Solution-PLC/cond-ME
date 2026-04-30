@@ -157,7 +157,7 @@ export default function DataEntry() {
         <div className="flex items-center justify-end gap-3">
           {/* <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="h-9 px-4 rounded-full border-none bg-[#48c1cf] text-white font-bold hover:bg-[#3fb0be] transition-all flex items-center gap-2">
+              <Button variant="outline" className="h-9 px-4 rounded-full border-none bg-primary text-white font-bold hover:bg-primary/90 transition-all flex items-center gap-2">
                 <Download size={16} strokeWidth={3} />
                 IMPORT
                 <ChevronDown size={14} />
@@ -199,7 +199,7 @@ export default function DataEntry() {
               }
             }}
             disabled={calculateMutation.isPending}
-            className="h-9 px-4 rounded-full border-none bg-white text-[#48c1cf] border-[#48c1cf] border-2 font-bold hover:bg-cyan-50 transition-all flex items-center gap-2"
+            className="h-9 px-4 rounded-full border-none bg-white text-primary border-primary border-2 font-bold hover:bg-primary/5 transition-all flex items-center gap-2"
           >
             {calculateMutation.isPending ? (
               <Loader2 size={16} className="animate-spin" />
@@ -209,7 +209,7 @@ export default function DataEntry() {
             {calculateMutation.isPending ? "CALCULATING..." : "CALCULATE VALUES"}
           </Button>
 
-          <div className="flex bg-white border-2 border-[#48c1cf] rounded-full overflow-hidden p-0.5 ml-2">
+          <div className="flex bg-white border-2 border-primary rounded-full overflow-hidden p-0.5 ml-2">
             {availableFrequencies.map((f) => (
               <button
                 key={f}
@@ -218,8 +218,8 @@ export default function DataEntry() {
                 className={cn(
                   "px-6 py-1.5 text-[11px] font-black transition-all rounded-full uppercase tracking-widest",
                   frequency === f 
-                    ? "bg-[#48c1cf] text-white shadow-sm" 
-                    : "text-[#48c1cf] hover:bg-cyan-50"
+                    ? "bg-primary text-white shadow-sm" 
+                    : "text-primary hover:bg-primary/5"
                 )}
               >
                 {f}
@@ -232,7 +232,7 @@ export default function DataEntry() {
         <div className="flex items-center justify-end gap-6 text-[11px]">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-9 px-4 rounded-xl border-none bg-[#48c1cf] text-white font-bold hover:bg-[#3fb0be] transition-all flex items-center gap-2 shadow-sm uppercase tracking-wide text-[11px]">
+              <Button variant="outline" className="h-9 px-4 rounded-xl border-none bg-primary text-white font-bold hover:bg-primary/90 transition-all flex items-center gap-2 shadow-sm uppercase tracking-wide text-[11px]">
                 <Settings2 size={16} strokeWidth={2.5} />
                 Customize columns
                 <ChevronDown size={14} />
@@ -261,7 +261,7 @@ export default function DataEntry() {
                       id="baseline" 
                       checked={columnSettings.showBaseline} 
                       onCheckedChange={(val) => setColumnSettings(prev => ({ ...prev, showBaseline: !!val }))}
-                      className="border-white data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                      className="border-white data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                     />
                     <Label htmlFor="baseline" className="text-[12px] font-medium">Baseline</Label>
                   </div>
@@ -280,7 +280,7 @@ export default function DataEntry() {
                           id={col.id} 
                           checked={(columnSettings as any)[col.id]}
                           onCheckedChange={(val) => setColumnSettings(prev => ({ ...prev, [col.id]: !!val }))}
-                          className="border-white data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                          className="border-white data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                         />
                         <Label htmlFor={col.id} className="text-[12px] font-medium">{col.label}</Label>
                       </div>
@@ -292,7 +292,7 @@ export default function DataEntry() {
                       id="final" 
                       checked={columnSettings.showFinalTarget} 
                       onCheckedChange={(val) => setColumnSettings(prev => ({ ...prev, showFinalTarget: !!val }))}
-                      className="border-white data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                      className="border-white data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                     />
                     <Label htmlFor="final" className="text-[12px] font-medium">Final target</Label>
                   </div>
@@ -306,7 +306,7 @@ export default function DataEntry() {
                id="groupby" 
                checked={isGroupByEnabled} 
                onCheckedChange={(val) => setIsGroupByEnabled(!!val)}
-               className="w-5 h-5 border-gray-300 rounded text-[#48c1cf] focus:ring-[#48c1cf]"
+               className="w-5 h-5 border-gray-300 rounded text-primary focus:ring-primary"
              />
              <Label htmlFor="groupby" className="text-[11px] font-bold text-gray-600 block leading-tight cursor-pointer">
                Group by Goal, Outcome, Output, Activity

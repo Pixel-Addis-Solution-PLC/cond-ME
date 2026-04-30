@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import { useToast } from "../hooks/use-toast";
 import { 
   Plus, 
-  Search, 
+  Search,
+  X,
   Pencil, 
   Trash2, 
   Star, 
@@ -12,12 +14,13 @@ import {
   Share2,
   Download,
   Save,
-  Ruler,
+  SlidersHorizontal,
   Pin
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "../lib/utils";
 import { Button } from "../components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
 import AddReportDialog from "../components/analytics/AddReportDialog";
 import ReportViewer from "../components/analytics/ReportViewer";
 import ReportOptionsDrawer from "../components/analytics/ReportOptionsDrawer";
@@ -26,10 +29,13 @@ import { Skeleton } from "../components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 
 export default function Analytics() {
+  const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
-  const [currentOptions, setCurrentOptions] = useState<any>(null); // State for unsaved changes
+  const [currentOptions, setCurrentOptions] = useState<any>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
   
   const { data: reports, isLoading } = useReports();
   const { data: reportDetail, isLoading: isLoadingDetail, refetch } = useReportData(selectedReportId);
@@ -47,6 +53,30 @@ export default function Analytics() {
        });
     }
   }, [reportDetail?.report?.id]);
+
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [isCopied, setIsCopied] = useState(false);
+
+  const handleTitleEdit = () => {
+    setEditTitle(reportDetail?.report.title || "");
+    setIsEditingTitle(true);
+  };
+
+  const handleTitleSave = () => {
+    if (!selectedReportId || !editTitle.trim()) return;
+    updateReport.mutate({ id: selectedReportId, data: { title: editTitle } }, {
+      onSuccess: () => { setIsEditingTitle(false); toast({ title: "Title updated" }); },
+    });
+  };
+
+  const handleShare = () => {
+    const url = `${window.location.origin}/analytics?report=${selectedReportId}`;
+    navigator.clipboard.writeText(url);
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
+    toast({ title: "Report link copied to clipboard" });
+  };
 
   const handleBack = () => {
     setSelectedReportId(null);
@@ -120,10 +150,21 @@ export default function Analytics() {
                 <ChevronLeft size={24} className="text-gray-600" />
               </button>
               <div className="flex items-center gap-2">
-                 <h1 className="text-[20px] font-medium text-gray-700 truncate max-w-[300px]">
-                   {reportDetail?.report.title || "Loading..."}
-                 </h1>
-                 <button className="w-8 h-8 rounded-full bg-[#00bcd4] text-white flex items-center justify-center hover:bg-[#00acc1] transition-colors">
+                 {isEditingTitle ? (
+                   <input
+                     autoFocus
+                     value={editTitle}
+                     onChange={e => setEditTitle(e.target.value)}
+                     onBlur={handleTitleSave}
+                     onKeyDown={e => { if (e.key === "Enter") handleTitleSave(); if (e.key === "Escape") setIsEditingTitle(false); }}
+                     className="text-[20px] font-medium text-gray-700 bg-transparent border-b-2 border-primary outline-none max-w-[300px]"
+                   />
+                 ) : (
+                   <h1 className="text-[20px] font-medium text-gray-700 truncate max-w-[300px]">
+                     {reportDetail?.report.title || "Loading..."}
+                   </h1>
+                 )}
+                 <button onClick={handleTitleEdit} className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary/90 transition-colors">
                    <Pencil size={14} strokeWidth={3} />
                  </button>
               </div>
@@ -133,7 +174,7 @@ export default function Analytics() {
               <h1 className="text-[24px] font-normal text-gray-400">Analytics</h1>
               <button 
                 onClick={() => setIsAddOpen(true)}
-                className="w-8 h-8 rounded-full bg-[#00bcd4] text-white flex items-center justify-center hover:bg-[#00acc1] transition-colors shadow-sm"
+                className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary transition-colors shadow-sm"
               >
                 <Plus size={20} strokeWidth={3} />
               </button>
@@ -144,10 +185,10 @@ export default function Analytics() {
         <div className="flex items-center gap-0 h-full">
           {selectedReportId ? (
             <div className="flex items-center gap-3 pr-4 border-r border-gray-300 h-full">
-               <Button onClick={handleReload} variant="outline" className="h-[32px] rounded-full border-[#00bcd4] text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none">
+               <Button onClick={handleReload} variant="outline" className="h-[32px] rounded-full border-primary text-primary hover:bg-primary/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none">
                  <RotateCcw size={14} /> RELOAD
                </Button>
-               <Button onClick={handleExport} variant="outline" className="h-[32px] rounded-full border-[#00bcd4] text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none">
+               <Button onClick={handleExport} variant="outline" className="h-[32px] rounded-full border-primary text-primary hover:bg-primary/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none">
                  <Download size={14} /> EXPORT
                </Button>
                <Button 
@@ -158,24 +199,24 @@ export default function Analytics() {
                    if (!layout.includes(selectedReportId)) {
                       layout.push(selectedReportId);
                       localStorage.setItem('logalto_dashboard_layout', JSON.stringify(layout));
-                      alert("Report pinned to your Dashboard!");
+                      toast({ title: "Report pinned to Dashboard" });
                    } else {
-                      alert("Report is already on your dashboard.");
+                      toast({ title: "Already pinned to Dashboard" });
                    }
                 }}
                 variant="outline" 
-                className="h-[32px] rounded-full border-[#00bcd4] text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none"
+                className="h-[32px] rounded-full border-primary text-primary hover:bg-primary/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none"
                >
                  <Pin size={14} /> PIN
                </Button>
-               <Button variant="outline" className="h-[32px] rounded-full border-[#00bcd4] text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none">
-                 <Share2 size={14} /> SHARE
+               <Button onClick={handleShare} variant="outline" className="h-[32px] rounded-full border-primary text-primary hover:bg-primary/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none">
+                 <Share2 size={14} /> {isCopied ? "COPIED!" : "SHARE"}
                </Button>
                <Button 
                 onClick={handleSave} 
                 disabled={updateReport.isPending}
                 variant="outline" 
-                className="h-[32px] rounded-full border-[#00bcd4] text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none"
+                className="h-[32px] rounded-full border-primary text-primary hover:bg-primary/5 font-bold text-[10px] uppercase gap-1.5 px-4 shadow-none"
                >
                  <Save size={14} /> {updateReport.isPending ? "SAVING..." : "SAVE"}
                </Button>
@@ -206,8 +247,29 @@ export default function Analytics() {
                </div>
             </div>
           ) : (
-             <div className="w-10 h-[60px] bg-[#00acc1] flex items-center justify-center cursor-pointer hover:bg-[#0097a7] transition-colors">
-                <Search size={22} className="text-white" />
+             <div className="flex items-center gap-2 px-4">
+               {searchOpen ? (
+                 <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 h-8">
+                   <Search size={13} className="text-gray-400 shrink-0" />
+                   <input
+                     autoFocus
+                     value={search}
+                     onChange={e => setSearch(e.target.value)}
+                     placeholder="Search reports..."
+                     className="outline-none text-sm text-gray-700 w-48 placeholder:text-gray-400 bg-transparent"
+                   />
+                   <button onClick={() => { setSearch(""); setSearchOpen(false); }} className="text-gray-400 hover:text-gray-600">
+                     <X size={13} />
+                   </button>
+                 </div>
+               ) : (
+                 <button
+                   onClick={() => setSearchOpen(true)}
+                   className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-200 transition-colors"
+                 >
+                   <Search size={15} />
+                 </button>
+               )}
              </div>
           )}
           
@@ -216,10 +278,10 @@ export default function Analytics() {
               onClick={() => setIsOptionsOpen(!isOptionsOpen)}
               className={cn(
                 "w-[60px] h-[60px] flex items-center justify-center transition-colors",
-                isOptionsOpen ? "bg-white text-[#00acc1]" : "bg-[#00acc1] text-white hover:bg-[#0097a7]"
+                isOptionsOpen ? "bg-white text-primary" : "bg-primary text-white hover:bg-primary/90"
               )}
             >
-              <Ruler size={24} className="rotate-45" />
+              <SlidersHorizontal size={20} />
             </button>
           )}
         </div>
@@ -246,80 +308,106 @@ export default function Analytics() {
               <h2 className="text-[22px] font-normal text-gray-600 mb-8 mt-2">My reports</h2>
 
               {/* Reports Table */}
-              <div className="border border-gray-200 rounded-sm overflow-hidden">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-gray-200 bg-white">
-                      <th className="w-12 px-4 py-3"></th>
-                      <th className="px-4 py-3 text-[12px] font-bold text-black uppercase tracking-tight">Report title</th>
-                      <th className="px-4 py-3 text-[12px] font-bold text-black uppercase tracking-tight">Dataset</th>
-                      <th className="px-4 py-3 text-[12px] font-bold text-black uppercase tracking-tight">Created on</th>
-                      <th className="px-4 py-3 text-[12px] font-bold text-black uppercase tracking-tight">Created by</th>
-                      <th className="w-[120px] px-4 py-3"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-gray-50/50 hover:bg-transparent">
+                      <TableHead className="w-12 px-6 py-3 text-[10px] uppercase font-bold text-gray-400"></TableHead>
+                      <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Report title</TableHead>
+                      <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Dataset</TableHead>
+                      <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Created on</TableHead>
+                      <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Created by</TableHead>
+                      <TableHead className="w-32 px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {isLoading ? (
                       [1, 2, 3].map((i) => (
-                        <tr key={i} className="border-b border-gray-100 last:border-0 h-[52px]">
-                          <td colSpan={6} className="px-4"><Skeleton className="h-4 w-full" /></td>
-                        </tr>
+                        <TableRow key={i}>
+                          <TableCell colSpan={6} className="px-6 py-4"><Skeleton className="h-4 w-full" /></TableCell>
+                        </TableRow>
                       ))
                     ) : reports?.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="py-20 text-center text-gray-400 font-medium">No reports found. Click "+" to create one.</td>
-                      </tr>
+                      <TableRow>
+                        <TableCell colSpan={6} className="py-20 text-center text-gray-400 font-medium">No reports found. Click "+" to create one.</TableCell>
+                      </TableRow>
                     ) : (
-                      reports?.map((report) => (
-                        <tr 
+                      reports?.filter(r =>
+                        !search || r.title.toLowerCase().includes(search.toLowerCase()) || r.dataset.toLowerCase().includes(search.toLowerCase())
+                      ).map((report) => (
+                        <TableRow 
                           key={report.id} 
                           onClick={() => setSelectedReportId(report.id)}
-                          className="border-b border-gray-100 hover:bg-gray-50/50 transition-colors group cursor-pointer h-[52px]"
+                          className="group hover:bg-gray-50/30 transition-colors cursor-pointer"
                         >
-                          <td className="px-4 py-3 flex items-center justify-center">
-                            {report.outputType.toLowerCase().includes('table') ? (
-                               <TableIcon size={14} className="text-gray-400" />
-                            ) : (
-                               <BarChart3 size={14} className="text-gray-400" />
-                            )}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="text-[13px] font-medium text-gray-800 hover:text-[#00bcd4] hover:underline transition-colors line-clamp-1">
+                          <TableCell className="px-6 py-4">
+                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                              {report.outputType.toLowerCase().includes('table') ? (
+                                 <TableIcon size={14} />
+                              ) : (
+                                 <BarChart3 size={14} />
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-6 py-4">
+                            <span className="text-[13px] font-bold text-gray-700 hover:text-primary transition-colors line-clamp-1">
                               {report.title}
                             </span>
-                          </td>
-                          <td className="px-4 py-3">
+                          </TableCell>
+                          <TableCell className="px-6 py-4">
                             <span className="text-[13px] text-gray-600 font-medium">{report.dataset}</span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="text-[13px] text-gray-500 whitespace-nowrap">
+                          </TableCell>
+                          <TableCell className="px-6 py-4">
+                            <span className="text-[12px] text-gray-500 font-medium whitespace-nowrap">
                               {formatDistanceToNow(new Date(report.createdAt))} ago
                             </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="text-[13px] text-gray-800 font-medium">{report.createdBy?.name || "Unknown"}</span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-3 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                               <button className="text-gray-400 hover:text-gray-600 transition-colors">
-                                 <Pencil size={15} />
+                          </TableCell>
+                          <TableCell className="px-6 py-4">
+                            <span className="text-[13px] text-gray-700 font-bold">{report.createdBy?.name || "Unknown"}</span>
+                          </TableCell>
+                          <TableCell className="px-6 py-4">
+                            <div className="flex items-center gap-1 justify-end">
+                               <button
+                                 onClick={e => { e.stopPropagation(); setSelectedReportId(report.id); }}
+                                 className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all"
+                                 title="Open report"
+                               >
+                                 <Pencil size={14} />
                                </button>
                                <button 
                                  onClick={(e) => handleDelete(report.id, e)}
-                                 className="text-gray-400 hover:text-red-500 transition-colors"
+                                 className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
+                                 title="Delete"
                                >
-                                 <Trash2 size={15} />
+                                 <Trash2 size={14} />
                                </button>
-                               <button className="text-gray-400 hover:text-amber-400 transition-colors">
-                                 <Star size={15} />
+                               <button
+                                 onClick={e => {
+                                   e.stopPropagation();
+                                   const saved = localStorage.getItem('logalto_dashboard_layout');
+                                   let layout = saved ? JSON.parse(saved) : [];
+                                   const isPinned = layout.includes(report.id);
+                                   if (isPinned) {
+                                     layout = layout.filter((id: string) => id !== report.id);
+                                     toast({ title: "Unpinned from Dashboard" });
+                                   } else {
+                                     layout.push(report.id);
+                                     toast({ title: "Pinned to Dashboard" });
+                                   }
+                                   localStorage.setItem('logalto_dashboard_layout', JSON.stringify(layout));
+                                 }}
+                                 className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-amber-500 hover:bg-amber-50 rounded-md transition-all"
+                                 title="Pin to Dashboard"
+                               >
+                                 <Star size={14} />
                                </button>
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))
                     )}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </>
           )}
@@ -330,6 +418,7 @@ export default function Analytics() {
           <ReportOptionsDrawer 
             isOpen={isOptionsOpen} 
             onClose={() => setIsOptionsOpen(false)}
+            onGenerate={handleReload}
             report={reportDetail.report}
             formDefinition={reportDetail.formDefinition}
             options={currentOptions || reportDetail.report.metadata || {}}

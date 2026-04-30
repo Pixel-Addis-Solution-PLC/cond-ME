@@ -14,7 +14,7 @@
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 186 60% 55%;
+    --primary: 198 100% 20%;
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -26,7 +26,7 @@
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 186 60% 55%;
+    --ring: 198 100% 20%;
     --radius: 0.75rem;
   }
 
@@ -76,7 +76,7 @@
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
-    --primary: 186 60% 55%;
+    --primary: 198 100% 20%;
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
@@ -88,7 +88,7 @@
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 186 60% 55%;
+    --ring: 198 100% 20%;
   }
 }
 
@@ -128,30 +128,30 @@
   }
 
   /* Side markers instead of full BG colors */
-  .node-stripe-goal { border-left: 2.5px solid #2c5e7b; }
-  .node-stripe-outcome { border-left: 2.5px solid #48c1cf; }
-  .node-stripe-output { border-left: 2.5px solid #27b6c1; }
+  .node-stripe-goal { border-left: 2.5px solid hsl(var(--primary)); }
+  .node-stripe-outcome { border-left: 2.5px solid hsl(var(--primary) / 0.7); }
+  .node-stripe-output { border-left: 2.5px solid hsl(var(--primary) / 0.5); }
   .node-stripe-activity { border-left: 2.5px solid #9b8cb9; }
   .node-stripe-indicator { border-left: 2.5px solid #f5a623; }
 
   /* Level colors - High Fidelity Match */
   :root {
-    --color-goal: #2c5e7b;
-    --color-outcome: #48c1cf;
-    --color-output: #27b6c1;
+    --color-goal: hsl(var(--primary));
+    --color-outcome: hsl(var(--primary) / 0.75);
+    --color-output: hsl(var(--primary) / 0.5);
     --color-activity: #9b8cb9;
     --color-indicator: #f5a623;
   }
 
   /* Level badges - Solid Blocks */
   .badge-goal {
-    @apply inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm text-[8px] font-bold bg-[#2c5e7b] text-white min-w-[32px];
+    @apply inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm text-[8px] font-bold bg-primary text-white min-w-[32px];
   }
   .badge-outcome {
-    @apply inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm text-[8px] font-bold bg-[#48c1cf] text-white min-w-[48px];
+    @apply inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm text-[8px] font-bold bg-primary/75 text-white min-w-[48px];
   }
   .badge-output {
-    @apply inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm text-[8px] font-bold bg-[#27b6c1] text-white min-w-[42px];
+    @apply inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm text-[8px] font-bold bg-primary/50 text-white min-w-[42px];
   }
   .badge-activity {
     @apply inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm text-[8px] font-bold bg-[#9b8cb9] text-white min-w-[45px];
@@ -161,9 +161,9 @@
   }
 
   /* Row Highlights */
-  .row-highlight-goal { @apply border-l-4 border-[#2c5e7b]; }
-  .row-highlight-outcome { @apply border-l-4 border-[#48c1cf]; }
-  .row-highlight-output { @apply border-l-4 border-[#27b6c1]; }
+  .row-highlight-goal { @apply border-l-4 border-primary; }
+  .row-highlight-outcome { @apply border-l-4 border-primary/75; }
+  .row-highlight-output { @apply border-l-4 border-primary/50; }
   .row-highlight-activity { @apply border-l-4 border-[#9b8cb9]; }
   .row-highlight-indicator { @apply border-l-4 border-[#f5a623]; }
 

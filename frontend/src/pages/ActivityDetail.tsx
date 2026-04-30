@@ -13,15 +13,29 @@ import {
   MessageSquare,
   ArrowLeft,
   Trash2,
-  Globe
+  Globe,
+  Eye,
+  Download,
+  ExternalLink
 } from "lucide-react";
 import { useLogframeNode, useToggleActivityFavorite, useUpdateLogframeNode } from "../hooks/useLogframe";
 import LogframeCommentDrawer from "../components/logframe/LogframeCommentDrawer";
+import AddNodeDrawer from "../components/logframe/AddNodeDrawer";
 import { useState, useRef } from "react";
 import { formatDate, cn } from "../lib/utils";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
 import { Input } from "../components/ui/input";
+import { useAttachments, useUploadFile, useCreateLink, useDeleteAttachment } from "../hooks/useAttachments";
+import { getAttachmentUrl } from "../lib/api";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -47,7 +61,13 @@ export default function ActivityDetail() {
   const { data: activity, isLoading, isError } = useLogframeNode(activityId);
   const toggleFavorite = useToggleActivityFavorite();
   const updateNode = useUpdateLogframeNode();
+  const { data: attachments } = useAttachments(activityId ? { nodeId: activityId } : undefined);
+  const uploadFile = useUploadFile();
+  const createLink = useCreateLink();
+  const deleteAttachment = useDeleteAttachment();
+
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
 
   // Dialog & Drawer Visibility
   const [isLinkOpen, setIsLinkOpen] = useState(false);
@@ -93,29 +113,17 @@ export default function ActivityDetail() {
 
   const months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
-  const handleSaveResource = (type: "link" | "file", data: any) => {
-    const existingResources = activity.metadata?.files || [];
-    const newResource = {
-      ...data,
-      id: Math.random().toString(36).substring(2, 9),
-      type,
-      createdAt: new Date().toISOString(),
-      userName: "Wondwosen Gizachew", // This would normally come from an auth hook
-    };
-
-    updateNode.mutate({
-      id: activity.id,
-      metadata: {
-        ...activity.metadata,
-        files: [...existingResources, newResource]
-      }
+  const handleSaveLink = async () => {
+    if (!linkLabel || !linkUrl) return;
+    await createLink.mutateAsync({
+      name: linkLabel,
+      url: linkUrl,
+      nodeId: activityId,
+      projectId: id
     });
-
     setIsLinkOpen(false);
-    setIsUploadOpen(false);
     setLinkLabel("");
     setLinkUrl("");
-    setSelectedFile(null);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -125,25 +133,22 @@ export default function ActivityDetail() {
     }
   };
 
-  const onUploadClick = () => {
-    if (selectedFile) {
-        handleSaveResource("file", { 
-          name: selectedFile.name, 
-          size: `${(selectedFile.size / 1024 / 1024).toFixed(2)} MB`,
-          fileType: selectedFile.type 
-        });
+  const onUploadClick = async () => {
+    if (selectedFile && activityId) {
+      await uploadFile.mutateAsync({
+        file: selectedFile,
+        nodeId: activityId,
+        projectId: id
+      });
+      setIsUploadOpen(false);
+      setSelectedFile(null);
     }
   };
 
   const handleDeleteResource = (id: string) => {
-     const existingResources = activity.metadata?.files || [];
-     updateNode.mutate({
-       id: activity.id,
-       metadata: {
-         ...activity.metadata,
-         files: existingResources.filter((f: any) => f.id !== id)
-       }
-     });
+     if (confirm("Are you sure you want to delete this resource?")) {
+       deleteAttachment.mutate(id);
+     }
   };
 
   const handleOpenWorkPlan = (type: "planned" | "actual") => {
@@ -213,7 +218,10 @@ export default function ActivityDetail() {
               <h1 className="text-[20px] font-medium text-gray-700 tracking-tight">
                  {activity.title}
               </h1>
-              <button className="p-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all ml-2">
+              <button 
+                onClick={() => setIsEditDrawerOpen(true)}
+                className="p-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all ml-2"
+              >
                  <Pencil size={14} />
               </button>
            </div>
@@ -256,12 +264,14 @@ export default function ActivityDetail() {
             <div className="space-y-4">
                <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Status</Label>
                <div className="pt-1">
-                  <span className={cn(
+                  <span 
+                    onClick={() => setIsEditDrawerOpen(true)}
+                    className={cn(
                     "px-4 py-1.5 rounded-sm text-white text-[11px] font-black uppercase tracking-wider shadow-sm flex items-center justify-between group cursor-pointer",
                     status === "NOT STARTED" ? "bg-orange-400" : "bg-primary"
                   )}>
                     {status}
-                    <Pencil size={10} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <Pencil size={10} className="text-white/70 group-hover:text-white transition-colors" />
                   </span>
                </div>
             </div>
@@ -351,48 +361,72 @@ export default function ActivityDetail() {
                   </div>
                </div>
                
-               <div className="bg-white border border-gray-100 rounded-sm overflow-hidden">
-                  <div className="grid grid-cols-[1fr_200px_150px_150px_50px] bg-gray-50/50 border-b border-gray-100">
-                    <div className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Name</div>
-                    <div className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Tag</div>
-                    <div className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Date</div>
-                    <div className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">User</div>
-                    <div />
-                  </div>
-                  
-                  {!activity.metadata?.files || activity.metadata.files.length === 0 ? (
-                    <div className="p-12 text-center text-gray-300 italic text-[13px]">No resources yet</div>
-                  ) : (
-                    activity.metadata.files.map((file: any) => (
-                      <div key={file.id} className="grid grid-cols-[1fr_200px_150px_150px_50px] border-b border-gray-50 group hover:bg-gray-50 transition-colors items-center">
-                        <div className="px-6 py-4 flex items-center gap-3">
-                           <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                              {file.type === "link" ? <Globe size={14} /> : <Upload size={14} />}
-                           </div>
-                           <span className="text-[13px] font-bold text-gray-700">{file.name}</span>
-                        </div>
-                        <div className="px-6 py-4 flex">
-                           <span className="px-2 py-1 bg-gray-100 text-[10px] font-bold text-gray-500 rounded uppercase">
-                              {file.type}
-                           </span>
-                        </div>
-                        <div className="px-6 py-4 text-[12px] text-gray-500 font-medium">
-                           {formatDate(file.createdAt)}
-                        </div>
-                        <div className="px-6 py-4 text-[12px] text-gray-700 font-bold">
-                           {file.userName}
-                        </div>
-                        <div className="px-6 py-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                           <button 
-                             onClick={() => handleDeleteResource(file.id)}
-                             className="p-2 text-gray-400 hover:text-red-500 transition-colors"
-                           >
-                              <Trash2 size={16} />
-                           </button>
-                        </div>
-                      </div>
-                    ))
-                  )}
+               <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-gray-50/50 hover:bg-transparent">
+                        <TableHead className="w-12 px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Type</TableHead>
+                        <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Name</TableHead>
+                        <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Date</TableHead>
+                        <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">User</TableHead>
+                        <TableHead className="w-32 px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {!attachments || attachments.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="p-12 text-center text-gray-300 italic text-[13px]">No resources yet</TableCell>
+                        </TableRow>
+                      ) : (
+                        attachments.map((file) => (
+                          <TableRow key={file.id} className="group hover:bg-gray-50/30 transition-colors">
+                            <TableCell className="px-6 py-4">
+                               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                                  {file.type === "LINK" ? <Globe size={14} /> : <Upload size={14} />}
+                               </div>
+                            </TableCell>
+                            <TableCell className="px-6 py-4">
+                               <span className="text-[13px] font-bold text-gray-700 truncate block max-w-[300px]">{file.name}</span>
+                               <span className="text-[10px] text-gray-400 font-bold uppercase">{file.type}</span>
+                            </TableCell>
+                            <TableCell className="px-6 py-4 text-[12px] text-gray-500 font-medium whitespace-nowrap">
+                               {formatDate(file.createdAt)}
+                            </TableCell>
+                            <TableCell className="px-6 py-4 text-[12px] text-gray-700 font-bold truncate">
+                               {file.uploadedBy?.name || "System"}
+                            </TableCell>
+                            <TableCell className="px-6 py-4">
+                               <div className="flex items-center justify-end gap-1">
+                                  {file.type === "LINK" ? (
+                                    <a href={file.url} target="_blank" rel="noreferrer"
+                                      className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                                      <ExternalLink size={14} />
+                                    </a>
+                                  ) : (
+                                    <>
+                                      <a href={getAttachmentUrl(file.id)} target="_blank" rel="noreferrer"
+                                        className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                                        <Eye size={14} />
+                                      </a>
+                                      <a href={getAttachmentUrl(file.id, true)} download={file.name}
+                                        className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                                        <Download size={14} />
+                                      </a>
+                                    </>
+                                  )}
+                                  <button 
+                                    onClick={() => handleDeleteResource(file.id)}
+                                    className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
+                                  >
+                                     <Trash2 size={14} />
+                                  </button>
+                               </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
                </div>
             </section>
 
@@ -442,7 +476,7 @@ export default function ActivityDetail() {
                        {/* Actual timeline bars */}
                        {renderTimelineBar(activity.metadata?.actualTimeline || [], "bg-primary/20 stripe-bg border border-primary/10")}
                     </div>
-                    <div className="flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center justify-center transition-opacity">
                        <DropdownMenu>
                          <DropdownMenuTrigger asChild>
                            <button className="text-gray-400 hover:text-gray-700 p-2"><Pencil size={14} /></button>
@@ -469,79 +503,100 @@ export default function ActivityDetail() {
         </main>
       </div>
 
-      {/* Add Link Dialog */}
       <Dialog open={isLinkOpen} onOpenChange={setIsLinkOpen}>
-        <DialogContent className="sm:max-w-[425px] rounded-2xl p-0 overflow-hidden border-none shadow-2xl">
-          <DialogHeader className="p-8 bg-[#48c1cf] text-white space-y-1">
-            <DialogTitle className="text-2xl font-medium tracking-tight">Add a link</DialogTitle>
+        <DialogContent className="sm:max-w-md rounded-2xl p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className="px-8 py-6 bg-primary/5 border-b border-primary/10">
+            <DialogTitle className="text-[20px] font-light text-primary flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Globe size={20} />
+              </div>
+              Add external link
+            </DialogTitle>
           </DialogHeader>
           <div className="p-8 space-y-6">
-            <div className="space-y-4">
-              <Input 
-                placeholder="Label" 
-                value={linkLabel}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLinkLabel(e.target.value)}
-                className="h-11 border-2 border-gray-100 rounded-lg text-sm font-medium focus:border-primary/30"
-              />
-              <Input 
-                placeholder="http://example.com" 
-                value={linkUrl}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLinkUrl(e.target.value)}
-                className="h-11 border-2 border-gray-100 rounded-lg text-sm font-medium focus:border-primary/30"
-              />
-            </div>
-            <div className="flex justify-center">
-              <Button 
-                onClick={() => handleSaveResource("link", { name: linkLabel || linkUrl, url: linkUrl })}
-                disabled={!linkUrl}
-                className="h-10 px-8 rounded-full border-2 border-[#48c1cf]/20 text-[#48c1cf] bg-white hover:bg-[#48c1cf]/5 font-bold uppercase tracking-widest text-[10px]"
-              >
-                Add
-              </Button>
-            </div>
+             <div className="space-y-2">
+                <Label className="text-[10px] uppercase tracking-widest font-bold text-gray-400 ml-1">Label</Label>
+                <Input 
+                  value={linkLabel}
+                  onChange={(e) => setLinkLabel(e.target.value)}
+                  className="h-12 border-gray-100 bg-gray-50/50 rounded-xl focus:bg-white transition-all text-[14px]"
+                  placeholder="e.g. Project Website" 
+                />
+             </div>
+             <div className="space-y-2">
+                <Label className="text-[10px] uppercase tracking-widest font-bold text-gray-400 ml-1">URL</Label>
+                <Input 
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  className="h-12 border-gray-100 bg-gray-50/50 rounded-xl focus:bg-white transition-all text-[14px]"
+                  placeholder="https://..." 
+                />
+             </div>
+             <div className="flex justify-end gap-3 pt-4">
+                <Button variant="ghost" onClick={() => setIsLinkOpen(false)} className="rounded-xl px-6 h-11 text-gray-500 font-bold">Cancel</Button>
+                <Button 
+                  onClick={handleSaveLink} 
+                  disabled={createLink.isPending}
+                  className="rounded-xl px-8 h-11 bg-primary hover:bg-primary/90 text-white font-bold shadow-lg shadow-primary/20"
+                >
+                  {createLink.isPending ? <Loader2 className="animate-spin" size={18} /> : "Save Link"}
+                </Button>
+             </div>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Upload Dialog */}
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="sm:max-w-[425px] rounded-2xl p-0 overflow-hidden border-none shadow-2xl">
-          <DialogHeader className="p-8 bg-[#48c1cf] text-white space-y-1">
-            <DialogTitle className="text-2xl font-medium tracking-tight whitespace-nowrap">Upload files</DialogTitle>
+        <DialogContent className="sm:max-w-md rounded-2xl p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className="px-8 py-6 bg-primary/5 border-b border-primary/10">
+            <DialogTitle className="text-[20px] font-light text-primary flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Upload size={20} />
+              </div>
+              Upload resource
+            </DialogTitle>
           </DialogHeader>
           <div className="p-8 space-y-6">
              <div 
                onClick={() => fileInputRef.current?.click()}
                className={cn(
-                 "p-10 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-4 cursor-pointer transition-colors",
-                 selectedFile ? "border-green-400 bg-green-50" : "border-[#48c1cf]/40 bg-[#48c1cf]/5 hover:bg-[#48c1cf]/10"
+                 "border-2 border-dashed rounded-2xl p-12 text-center cursor-pointer transition-all",
+                 selectedFile ? "border-primary bg-primary/5" : "border-gray-100 hover:border-primary/40 hover:bg-gray-50"
                )}
              >
-                <div className={cn(
-                  "w-12 h-12 rounded-full flex items-center justify-center shadow-sm",
-                  selectedFile ? "bg-green-100 text-green-600" : "bg-white text-[#48c1cf]"
-                )}>
-                   <Upload size={24} />
-                </div>
-                <span className="text-sm font-medium text-gray-600 text-center">
-                   {selectedFile ? selectedFile.name : "Drop files or click here to upload"}
-                </span>
                 <input 
-                   type="file"
-                   ref={fileInputRef}
-                   onChange={handleFileChange}
-                   className="hidden"
+                  type="file" 
+                  ref={fileInputRef} 
+                  onChange={handleFileChange} 
+                  className="hidden" 
                 />
+                {selectedFile ? (
+                  <div className="space-y-2">
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary mx-auto">
+                       <Upload size={24} />
+                    </div>
+                    <p className="text-[14px] font-bold text-gray-700 truncate max-w-[200px] mx-auto">{selectedFile.name}</p>
+                    <p className="text-[11px] text-gray-400">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Upload className="mx-auto text-gray-300" size={32} />
+                    <p className="text-[14px] font-medium text-gray-500">Click to select a file</p>
+                    <p className="text-[11px] text-gray-400 uppercase tracking-widest font-bold">Max 30MB</p>
+                  </div>
+                )}
              </div>
-             <div className="flex justify-center">
-              <Button 
-                onClick={onUploadClick}
-                disabled={!selectedFile}
-                className="h-10 px-8 rounded-full border-2 border-[#48c1cf]/20 text-[#48c1cf] bg-white hover:bg-[#48c1cf]/5 font-bold uppercase tracking-widest text-[10px] disabled:opacity-50"
-              >
-                Upload
-              </Button>
-            </div>
+             <div className="flex justify-end gap-3 pt-4">
+                <Button variant="ghost" onClick={() => setIsUploadOpen(false)} className="rounded-xl px-6 h-11 text-gray-500 font-bold">Cancel</Button>
+                <Button 
+                  onClick={onUploadClick} 
+                  disabled={!selectedFile || uploadFile.isPending}
+                  className="rounded-xl px-8 h-11 bg-primary hover:bg-primary/90 text-white font-bold shadow-lg shadow-primary/20"
+                >
+                  {uploadFile.isPending ? <Loader2 className="animate-spin" size={18} /> : "Upload File"}
+                </Button>
+             </div>
           </div>
         </DialogContent>
       </Dialog>
@@ -549,7 +604,7 @@ export default function ActivityDetail() {
       {/* Edit Work Plan Drawer */}
       <Sheet open={isWorkPlanOpen} onOpenChange={setIsWorkPlanOpen}>
         <SheetContent className="sm:max-w-[500px] p-0 border-l-0 shadow-2xl flex flex-col h-full bg-white">
-          <SheetHeader className="p-8 bg-[#48c1cf] text-white flex-row items-center gap-4 space-y-0 text-left shrink-0">
+          <SheetHeader className="p-8 bg-primary text-white flex-row items-center gap-4 space-y-0 text-left shrink-0">
              <SheetTitle className="text-3xl font-medium tracking-tight text-white">Edit work plan</SheetTitle>
           </SheetHeader>
           
@@ -605,7 +660,7 @@ export default function ActivityDetail() {
                       <Button 
                         onClick={() => setDateRanges([...dateRanges, { startDate: "", endDate: "" }])}
                         variant="outline" 
-                        className="h-9 px-4 rounded-full border-2 border-cyan-400/30 text-cyan-500 font-black text-[10px] hover:bg-cyan-50 uppercase tracking-widest gap-2"
+                        className="h-9 px-4 rounded-full border-2 border-cyan-400/30 text-primary font-black text-[10px] hover:bg-primary/5 uppercase tracking-widest gap-2"
                       >
                          Add Dates <Plus size={14} strokeWidth={3} />
                       </Button>
@@ -617,7 +672,7 @@ export default function ActivityDetail() {
           <div className="p-8 border-t border-gray-100 flex justify-center sticky bottom-0 bg-white z-10 shrink-0">
              <Button 
                onClick={handleSaveTimeline}
-               className="h-10 px-12 rounded-full border-2 border-cyan-400/30 text-cyan-500 bg-white hover:bg-cyan-50 font-black uppercase tracking-widest text-[11px]"
+               className="h-10 px-12 rounded-full border-2 border-cyan-400/30 text-primary bg-white hover:bg-primary/5 font-black uppercase tracking-widest text-[11px]"
              >
                 Save
              </Button>
@@ -629,6 +684,12 @@ export default function ActivityDetail() {
         onClose={() => setIsChatOpen(false)}
         nodeId={activity.id}
         nodeTitle={activity.title}
+      />
+      <AddNodeDrawer
+        isOpen={isEditDrawerOpen}
+        onClose={() => setIsEditDrawerOpen(false)}
+        projectId={id!}
+        node={activity}
       />
     </div>
   );

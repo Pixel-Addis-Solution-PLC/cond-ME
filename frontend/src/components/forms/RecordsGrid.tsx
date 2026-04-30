@@ -17,6 +17,14 @@ import { formatDistanceToNow } from "date-fns";
 import { Input } from "../ui/input";
 import { Checkbox } from "../ui/checkbox";
 import { Button } from "../ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../ui/table";
 
 interface RecordsGridProps {
   fields: FormField[];
@@ -47,38 +55,38 @@ export default function RecordsGrid({ fields, records, onEdit, onDelete }: Recor
 
       {/* Grid */}
       <div className="flex-1 overflow-auto border-b border-gray-100 scrollbar-thin">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead className="sticky top-0 z-20">
-            <tr className="bg-gray-50/80 backdrop-blur-sm border-b border-gray-100 shadow-sm">
-              <th className="px-4 py-3 w-10">
+        <Table className="w-full border-collapse text-left text-xs">
+          <TableHeader className="sticky top-0 z-20">
+            <TableRow className="bg-gray-50/50 border-b border-gray-100 hover:bg-transparent">
+              <TableHead className="px-6 py-3 w-10">
                 <Checkbox className="h-4 w-4 rounded-md border-gray-300 data-[state=checked]:bg-primary" />
-              </th>
+              </TableHead>
               {fields.map((field) => (
-                <th key={field.id} className="px-4 py-3 font-semibold text-gray-500 border-r border-gray-100 last:border-0 hover:bg-gray-100/50 transition-colors cursor-pointer min-w-[150px] text-[11px]">
+                <TableHead key={field.id} className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-left">
                   {field.label}
-                </th>
+                </TableHead>
               ))}
-              <th className="px-4 py-3 font-semibold text-gray-500 border-r border-gray-100 min-w-[120px] text-[11px]">Created</th>
-              <th className="px-4 py-3 font-semibold text-gray-500 border-r border-gray-100 min-w-[120px] text-[11px]">Status</th>
-              <th className="px-4 py-3 font-semibold text-gray-500 border-r border-gray-100 min-w-[150px] text-[11px]">Submitted by</th>
-              <th className="px-4 py-3 font-semibold text-gray-400 text-center w-24 sticky right-0 bg-gray-50/80 text-[11px]">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50">
+              <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-left min-w-[120px]">Created</TableHead>
+              <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-left min-w-[120px]">Status</TableHead>
+              <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-left min-w-[150px]">Submitted by</TableHead>
+              <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-right w-32">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-gray-50">
             {records.map((record, idx) => (
-              <tr key={record.id} className={cn("group transition-colors", idx % 2 === 0 ? "bg-white" : "bg-gray-50/20")}>
-                <td className="px-4 py-3 text-center border-r border-transparent">
+              <TableRow key={record.id} className="group hover:bg-gray-50/30 transition-colors border-b border-gray-100">
+                <TableCell className="px-6 py-4 text-center">
                   <Checkbox className="h-4 w-4 rounded-md border-gray-300 data-[state=checked]:bg-primary" />
-                </td>
+                </TableCell>
                 {fields.map((field) => (
-                  <td key={field.id} className="px-4 py-3 text-gray-700 whitespace-nowrap border-r border-gray-50 last:border-0 font-medium">
+                  <TableCell key={field.id} className="px-6 py-4 text-[13px] text-gray-700 font-medium whitespace-nowrap">
                     {record.data[field.id] || "—"}
-                  </td>
+                  </TableCell>
                 ))}
-                 <td className="px-4 py-3 text-gray-400 border-r border-gray-50 font-medium">
+                 <TableCell className="px-6 py-4 text-[12px] text-gray-500 font-medium">
                   {formatDistanceToNow(new Date(record.createdAt), { addSuffix: true })}
-                </td>
-                <td className="px-4 py-3 border-r border-gray-50">
+                </TableCell>
+                <TableCell className="px-6 py-4">
                   <span className={cn(
                     "px-2 py-0.5 rounded text-[9px] font-bold border",
                     record.status === "APPROVED" ? "bg-success/10 text-success border-success/20" :
@@ -87,17 +95,17 @@ export default function RecordsGrid({ fields, records, onEdit, onDelete }: Recor
                   )}>
                     {record.status}
                   </span>
-                </td>
-                <td className="px-4 py-3 border-r border-gray-50">
+                </TableCell>
+                <TableCell className="px-6 py-4">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-semibold border border-primary/10">
                       {getInitials(record.submittedBy?.name || "User")}
                     </div>
-                    <span className="text-gray-600 font-medium truncate max-w-[120px]">{record.submittedBy?.name || "Anonymous"}</span>
+                    <span className="text-[13px] text-gray-700 font-bold truncate max-w-[120px]">{record.submittedBy?.name || "Anonymous"}</span>
                   </div>
-                </td>
-                 <td className="px-2 py-3 sticky right-0 bg-white group-hover:bg-gray-50 transition-colors border-l border-gray-50 shadow-[-4px_0_12_rgba(0,0,0,0.02)]">
-                  <div className="flex items-center justify-center gap-1">
+                </TableCell>
+                 <TableCell className="px-6 py-4">
+                  <div className="flex items-center justify-end gap-1">
                     <Button 
                       variant="ghost"
                       size="icon"
@@ -115,11 +123,11 @@ export default function RecordsGrid({ fields, records, onEdit, onDelete }: Recor
                       <Trash2 size={14} />
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         {records.length === 0 && (
           <div className="p-20 text-center">
              <Database className="mx-auto text-gray-100 mb-3" size={48} />

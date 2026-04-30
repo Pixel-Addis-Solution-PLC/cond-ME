@@ -80,7 +80,7 @@ export default function CreateFormDrawer({ isOpen, onClose }: CreateFormDrawerPr
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="p-0 sm:max-w-[700px] border-l border-gray-100 flex flex-col h-full bg-white">
         <SheetHeader className="h-16 px-8 border-b border-gray-100 flex-row items-center gap-4 space-y-0 sticky top-0 bg-white z-10 shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-[#48c1cf]/10 text-[#48c1cf] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
              <FilePlus2 size={20} strokeWidth={2.5} />
           </div>
           <div className="flex flex-col text-left">
@@ -104,7 +104,7 @@ export default function CreateFormDrawer({ isOpen, onClose }: CreateFormDrawerPr
                 setFormData({ ...formData, title: e.target.value });
                 if (e.target.value) setErrors({});
               }}
-              className={cn("h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:border-[#48c1cf]/30 transition-all", errors.title && "border-red-200 bg-red-50/10")}
+              className={cn("h-12 border-2 border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:border-primary/30 transition-all", errors.title && "border-red-200 bg-red-50/10")}
               placeholder="Enter form title..."
               autoFocus
             />
@@ -121,7 +121,7 @@ export default function CreateFormDrawer({ isOpen, onClose }: CreateFormDrawerPr
             <Textarea 
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="min-h-[100px] border-2 border-gray-100 rounded-2xl text-sm font-medium text-gray-600 bg-gray-50/30 focus:border-[#48c1cf]/30 transition-all resize-none shadow-inner"
+              className="min-h-[100px] border-2 border-gray-100 rounded-2xl text-sm font-medium text-gray-600 bg-gray-50/30 focus:border-primary/30 transition-all resize-none shadow-inner"
               placeholder="What is this form for?"
             />
           </section>

@@ -53,7 +53,7 @@ export default function LogframeCommentDrawer({
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="p-0 sm:max-w-[600px] border-l border-gray-100 flex flex-col h-full bg-white">
         <SheetHeader className="h-16 px-8 border-b border-gray-100 flex-row items-center gap-4 space-y-0 sticky top-0 bg-white z-10 shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-[#48c1cf]/10 text-[#48c1cf] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
              <MessageSquare size={20} strokeWidth={2.5} />
           </div>
           <div className="flex flex-col text-left">
@@ -93,7 +93,7 @@ export default function LogframeCommentDrawer({
               {comments.map((comment: LogframeComment) => (
                 <div key={comment.id} className="group flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 border border-gray-50 group-hover:bg-[#48c1cf]/10 group-hover:text-[#48c1cf] transition-colors">
+                    <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 border border-gray-50 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                       <User size={14} />
                     </div>
                     <div className="flex flex-col gap-0.5">
@@ -123,7 +123,7 @@ export default function LogframeCommentDrawer({
               placeholder="Write a comment..."
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
-              className="min-h-[80px] border-2 border-gray-100 rounded-xl text-sm font-medium text-gray-600 focus:border-[#48c1cf]/30 focus:ring-4 focus:ring-[#48c1cf]/5 transition-all resize-none bg-gray-50/30"
+              className="min-h-[80px] border-2 border-gray-100 rounded-xl text-sm font-medium text-gray-600 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 transition-all resize-none bg-gray-50/30"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();

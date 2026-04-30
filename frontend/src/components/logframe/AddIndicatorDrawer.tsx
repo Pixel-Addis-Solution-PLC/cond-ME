@@ -38,7 +38,7 @@ const PercentageHelpTooltip = () => (
   <TooltipProvider delayDuration={0}>
     <Tooltip>
       <TooltipTrigger asChild>
-        <HelpCircle size={15} className="cursor-help text-[#48c1cf]" />
+        <HelpCircle size={15} className="cursor-help text-primary" />
       </TooltipTrigger>
       <TooltipContent 
         className="w-[450px] bg-[#3a3a3a] text-[#f2f2f2] text-[13px] p-4 font-normal shadow-xl border-0 z-[100]"
@@ -364,7 +364,7 @@ export default function AddIndicatorDrawer({
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-cyan-50 flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-lg bg-primary/5 flex items-center justify-center">
                       <Database size={14} className="text-cyan-600" />
                     </div>
                     <span className="text-[13px] font-bold text-gray-800">
@@ -387,7 +387,7 @@ export default function AddIndicatorDrawer({
                     newFilters[idx].operator = val;
                     setFilters(newFilters);
                   }}>
-                     <SelectTrigger className="h-9 w-[170px] shrink-0 border-gray-200 rounded-lg bg-white text-[12px] font-semibold text-gray-700 focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 shadow-none transition-all">
+                     <SelectTrigger className="h-9 w-[170px] shrink-0 border-gray-200 rounded-lg bg-white text-[12px] font-semibold text-gray-700 focus:ring-1 focus:ring-cyan-500 focus:border-primary shadow-none transition-all">
                         <SelectValue placeholder="Select operator" />
                      </SelectTrigger>
                      <SelectContent>
@@ -408,7 +408,7 @@ export default function AddIndicatorDrawer({
                            newFilters[idx].value = `${e.target.value},${parts[1] || ''}`;
                            setFilters(newFilters);
                          }}
-                         className="h-9 flex-1 border-gray-200 shadow-none rounded-lg text-[12px] bg-white font-medium text-gray-800 focus-visible:ring-1 focus-visible:ring-cyan-500 focus-visible:border-cyan-500 px-3 transition-all"
+                         className="h-9 flex-1 border-gray-200 shadow-none rounded-lg text-[12px] bg-white font-medium text-gray-800 focus-visible:ring-1 focus-visible:ring-cyan-500 focus-visible:border-primary px-3 transition-all"
                          placeholder="Min"
                        />
                        <span className="text-gray-400 text-[10px] font-bold uppercase tracking-tighter">to</span>
@@ -421,7 +421,7 @@ export default function AddIndicatorDrawer({
                            newFilters[idx].value = `${parts[0] || ''},${e.target.value}`;
                            setFilters(newFilters);
                          }}
-                         className="h-9 flex-1 border-gray-200 shadow-none rounded-lg text-[12px] bg-white font-medium text-gray-800 focus-visible:ring-1 focus-visible:ring-cyan-500 focus-visible:border-cyan-500 px-3 transition-all"
+                         className="h-9 flex-1 border-gray-200 shadow-none rounded-lg text-[12px] bg-white font-medium text-gray-800 focus-visible:ring-1 focus-visible:ring-cyan-500 focus-visible:border-primary px-3 transition-all"
                          placeholder="Max"
                        />
                     </div>
@@ -434,7 +434,7 @@ export default function AddIndicatorDrawer({
                         newFilters[idx].value = e.target.value;
                         setFilters(newFilters);
                       }}
-                      className="h-9 flex-1 border-gray-200 shadow-none rounded-lg text-[12px] bg-white font-medium text-gray-800 focus-visible:ring-1 focus-visible:ring-cyan-500 focus-visible:border-cyan-500 px-3 transition-all"
+                      className="h-9 flex-1 border-gray-200 shadow-none rounded-lg text-[12px] bg-white font-medium text-gray-800 focus-visible:ring-1 focus-visible:ring-cyan-500 focus-visible:border-primary px-3 transition-all"
                       placeholder="Enter value..."
                     />
                   )}
@@ -446,7 +446,7 @@ export default function AddIndicatorDrawer({
         
         <div className="pt-2">
           <Popover>
-            <PopoverTrigger className="h-9 shadow-none rounded-full border border-cyan-100 text-[#48c1cf] font-bold text-[11px] flex items-center gap-2 px-6 hover:bg-cyan-50 hover:border-[#48c1cf] transition-all uppercase tracking-wide">
+            <PopoverTrigger className="h-9 shadow-none rounded-full border border-cyan-100 text-primary font-bold text-[11px] flex items-center gap-2 px-6 hover:bg-primary/5 hover:border-primary transition-all uppercase tracking-wide">
                Add Filter <Plus size={14} strokeWidth={3} />
             </PopoverTrigger>
             <PopoverContent className="w-[320px] p-0 border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.1)] rounded-xl overflow-hidden" align="start" sideOffset={8}>
@@ -473,13 +473,13 @@ export default function AddIndicatorDrawer({
                                  setFilters([...filters, { id: Math.random().toString(36).substring(7), fieldId: f.id, operator: op, value: "" }]);
                                }, 0);
                             }}
-                            className="group flex items-center gap-3 py-2.5 px-3 rounded-lg text-[13px] font-medium text-gray-500 hover:text-cyan-700 cursor-pointer data-[selected=true]:bg-cyan-50 data-[selected=true]:text-cyan-700 transition-all mb-0.5"
+                            className="group flex items-center gap-3 py-2.5 px-3 rounded-lg text-[13px] font-medium text-gray-500 hover:text-cyan-700 cursor-pointer data-[selected=true]:bg-primary/5 data-[selected=true]:text-cyan-700 transition-all mb-0.5"
                          >
                             <div className="w-6 h-6 rounded-md bg-gray-50 flex items-center justify-center group-data-[selected=true]:bg-white transition-colors">
                               <Database size={13} className="text-gray-400 group-data-[selected=true]:text-cyan-600" />
                             </div>
                             {f.label}
-                            <Plus size={12} className="ml-auto opacity-0 group-data-[selected=true]:opacity-100 text-cyan-500" />
+                            <Plus size={12} className="ml-auto opacity-0 group-data-[selected=true]:opacity-100 text-primary" />
                          </CommandItem>
                        ))}
                      </CommandGroup>
@@ -497,7 +497,7 @@ export default function AddIndicatorDrawer({
       <SheetContent className="p-0 sm:max-w-[750px] border-l border-gray-100 flex flex-col h-full bg-white shadow-2xl">
         <SheetHeader className="h-20 px-10 border-b border-gray-100 flex-row items-center gap-4 space-y-0 sticky top-0 bg-white z-10 shrink-0">
           <div className="flex flex-col text-left">
-            <SheetTitle className="text-2xl font-normal text-[#48c1cf] leading-none">
+            <SheetTitle className="text-2xl font-normal text-primary leading-none">
               {isEdit ? `Edit ${elementTitle}` : `Add to ${elementTitle}`}
             </SheetTitle>
           </div>
@@ -621,9 +621,9 @@ export default function AddIndicatorDrawer({
                   id="disagg" 
                   checked={disaggregations} 
                   onCheckedChange={(val) => setDisaggregations(!!val)}
-                  className="w-4 h-4 rounded border-gray-300 data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                  className="w-4 h-4 rounded border-gray-300 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                  />
-                 <Label htmlFor="disagg" className="text-[15px] font-normal text-[#48c1cf] cursor-pointer">Disaggregations</Label>
+                 <Label htmlFor="disagg" className="text-[15px] font-normal text-primary cursor-pointer">Disaggregations</Label>
               </div>
 
               {disaggregations && (
@@ -636,7 +636,7 @@ export default function AddIndicatorDrawer({
                         <div key={id} className="flex items-center justify-between py-2 border-b border-gray-100 group">
                           <span className="text-[14px] font-medium text-gray-700">{list?.name || "Unknown"}</span>
                           <div className="flex items-center gap-2">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-[#48c1cf]">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-primary">
                               <Pencil size={14} />
                             </Button>
                             <Button 
@@ -659,7 +659,7 @@ export default function AddIndicatorDrawer({
                       <PopoverTrigger asChild>
                         <Button 
                           variant="outline" 
-                          className="h-8 rounded-full border-[#48c1cf] text-[#48c1cf] font-bold text-[10px] gap-2 px-5 hover:bg-cyan-50"
+                          className="h-8 rounded-full border-primary text-primary font-bold text-[10px] gap-2 px-5 hover:bg-primary/5"
                         >
                           SELECT <Plus size={14} />
                         </Button>
@@ -694,7 +694,7 @@ export default function AddIndicatorDrawer({
                     <Button 
                       variant="outline" 
                       onClick={() => setCreateListOpen(true)}
-                      className="h-8 rounded-full border-[#48c1cf] text-[#48c1cf] font-bold text-[10px] gap-2 px-5 hover:bg-cyan-50"
+                      className="h-8 rounded-full border-primary text-primary font-bold text-[10px] gap-2 px-5 hover:bg-primary/5"
                     >
                       ADD NEW <Plus size={14} />
                     </Button>
@@ -738,7 +738,7 @@ export default function AddIndicatorDrawer({
 
                   {isCombinedCategories && selectedDisaggregationIds.length > 1 && (
                     <div className="bg-gray-50/50 p-4 rounded-xl border border-dashed border-gray-200 animate-in fade-in slide-in-from-left-2 duration-300">
-                       <h5 className="text-[11px] font-bold text-[#48c1cf] uppercase tracking-wider mb-2">Combined Categories Preview</h5>
+                       <h5 className="text-[11px] font-bold text-primary uppercase tracking-wider mb-2">Combined Categories Preview</h5>
                        <div className="space-y-1.5 max-h-[150px] overflow-y-auto pr-2 scrollbar-thin">
                           {(() => {
                              const lists = selectedDisaggregationIds.map(id => systemLists?.find(l => l.id === id)).filter(Boolean);
@@ -791,14 +791,14 @@ export default function AddIndicatorDrawer({
                       <div className="flex items-center gap-2 cursor-pointer" onClick={() => setDisaggCalculationMethod("Sum")}>
                         <div className={cn(
                           "w-4 h-4 rounded-full border flex items-center justify-center transition-all",
-                          disaggCalculationMethod === "Sum" ? "border-[#48c1cf] border-[5px]" : "border-gray-300"
+                          disaggCalculationMethod === "Sum" ? "border-primary border-[5px]" : "border-gray-300"
                         )} />
                         <span className="text-[14px] font-medium text-gray-700">Sum</span>
                       </div>
                       <div className="flex items-center gap-2 cursor-pointer" onClick={() => setDisaggCalculationMethod("Average")}>
                         <div className={cn(
                           "w-4 h-4 rounded-full border flex items-center justify-center transition-all",
-                          disaggCalculationMethod === "Average" ? "border-[#48c1cf] border-[5px]" : "border-gray-300"
+                          disaggCalculationMethod === "Average" ? "border-primary border-[5px]" : "border-gray-300"
                         )} />
                         <span className="text-[14px] font-medium text-gray-700">Average</span>
                       </div>
@@ -810,7 +810,7 @@ export default function AddIndicatorDrawer({
 
             {/* 7. Baseline & Targets Section */}
             <div className="space-y-4 pt-2">
-              <h3 className="text-[15px] font-normal text-[#48c1cf]">Baseline & Targets</h3>
+              <h3 className="text-[15px] font-normal text-primary">Baseline & Targets</h3>
               
               <div className="space-y-4">
                 <div className="space-y-1">
@@ -914,7 +914,7 @@ export default function AddIndicatorDrawer({
                   <Button 
                     variant="outline" 
                     onClick={addTargetRow}
-                    className="h-8 rounded-full border-[#48c1cf] text-[#48c1cf] font-bold text-[10px] gap-2 px-5 hover:bg-cyan-50"
+                    className="h-8 rounded-full border-primary text-primary font-bold text-[10px] gap-2 px-5 hover:bg-primary/5"
                   >
                     ADD TARGET <Plus size={14} />
                   </Button>
@@ -1023,10 +1023,10 @@ export default function AddIndicatorDrawer({
                           setLinkCustomForm(!!val);
                           if (val) setLinkIndicators(false);
                         }}
-                        className="w-4 h-4 rounded border-gray-300 data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                        className="w-4 h-4 rounded border-gray-300 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                      />
-                     <Label htmlFor="linkCustom" className="text-[15px] font-normal text-[#48c1cf] cursor-pointer inline-flex items-center gap-1">
-                        Link to custom form <HelpCircle size={15} className="text-[#48c1cf]" />
+                     <Label htmlFor="linkCustom" className="text-[15px] font-normal text-primary cursor-pointer inline-flex items-center gap-1">
+                        Link to custom form <HelpCircle size={15} className="text-primary" />
                      </Label>
                   </div>
 
@@ -1065,7 +1065,7 @@ export default function AddIndicatorDrawer({
                          <div className="space-y-6 pt-2 pb-2">
                            {/* Numerator */}
                            <div className="space-y-4">
-                             <h4 className="text-[15px] font-normal text-[#48c1cf] inline-flex items-center gap-1">
+                             <h4 className="text-[15px] font-normal text-primary inline-flex items-center gap-1">
                                Numerator <PercentageHelpTooltip />
                              </h4>
                              
@@ -1104,7 +1104,7 @@ export default function AddIndicatorDrawer({
 
                            {/* Denominator */}
                            <div className="space-y-4 pt-4 border-t border-gray-100">
-                             <h4 className="text-[15px] font-normal text-[#48c1cf] inline-flex items-center gap-1">
+                             <h4 className="text-[15px] font-normal text-primary inline-flex items-center gap-1">
                                Denominator <PercentageHelpTooltip />
                              </h4>
                              
@@ -1189,7 +1189,7 @@ export default function AddIndicatorDrawer({
                                  <div key={listId} className="space-y-4 animate-in fade-in slide-in-from-left-2 duration-200 bg-gray-50/30 p-4 rounded-xl border border-gray-100 mb-4">
                                     <div className="flex items-center justify-between">
                                       <h4 className="text-[14px] font-bold text-gray-800 flex items-center gap-2">
-                                        <div className="w-1.5 h-6 bg-[#48c1cf] rounded-full" />
+                                        <div className="w-1.5 h-6 bg-primary rounded-full" />
                                         {list?.name}
                                       </h4>
                                     </div>
@@ -1227,7 +1227,7 @@ export default function AddIndicatorDrawer({
                                       {selectedField?.options && selectedField.options.length > 0 && (
                                         <div className="pt-4 space-y-3 border-t border-gray-200/50 mt-4">
                                           <div className="flex items-center justify-between pb-1">
-                                            <Label className="text-[11px] font-bold text-[#48c1cf] uppercase tracking-wider">Map categories</Label>
+                                            <Label className="text-[11px] font-bold text-primary uppercase tracking-wider">Map categories</Label>
                                             <TooltipProvider>
                                               <Tooltip>
                                                 <TooltipTrigger asChild>
@@ -1274,7 +1274,7 @@ export default function AddIndicatorDrawer({
                                                        </SelectTrigger>
                                                        <SelectContent shadow-none className="border-gray-100 min-w-[150px]">
                                                           {selectedField.options?.map((opt: string) => (
-                                                            <SelectItem key={opt} value={opt} className="text-[12px] focus:bg-cyan-50 focus:text-cyan-700">{opt}</SelectItem>
+                                                            <SelectItem key={opt} value={opt} className="text-[12px] focus:bg-primary/5 focus:text-cyan-700">{opt}</SelectItem>
                                                           ))}
                                                        </SelectContent>
                                                     </Select>
@@ -1305,9 +1305,9 @@ export default function AddIndicatorDrawer({
                         setLinkIndicators(!!val);
                         if (val) setLinkCustomForm(false);
                       }}
-                      className="w-4 h-4 rounded border-gray-300 data-[state=checked]:bg-[#48c1cf] data-[state=checked]:border-[#48c1cf]"
+                      className="w-4 h-4 rounded border-gray-300 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                    />
-                   <Label htmlFor="linkInd" className="text-[15px] font-normal text-[#48c1cf] cursor-pointer">Link to indicators</Label>
+                   <Label htmlFor="linkInd" className="text-[15px] font-normal text-primary cursor-pointer">Link to indicators</Label>
                 </div>
 
                 {linkIndicators && (
@@ -1331,7 +1331,7 @@ export default function AddIndicatorDrawer({
                           {linkedIndicatorIds.map(id => {
                             const ind = allIndicators?.find(i => i.id === id);
                             return (
-                              <Badge key={id} variant="secondary" className="bg-[#48c1cf]/10 text-[#48c1cf] border-0 pr-1 py-1 rounded-md text-[11px] font-medium flex items-center gap-1">
+                              <Badge key={id} variant="secondary" className="bg-primary/10 text-primary border-0 pr-1 py-1 rounded-md text-[11px] font-medium flex items-center gap-1">
                                 {ind?.name || "Unknown Indicator"}
                                 <button 
                                   onClick={() => setLinkedIndicatorIds(prev => prev.filter(x => x !== id))}
@@ -1366,12 +1366,12 @@ export default function AddIndicatorDrawer({
                                             prev.includes(ind.id) ? prev.filter(id => id !== ind.id) : [...prev, ind.id]
                                           );
                                         }}
-                                        className="flex flex-col items-start gap-0.5 py-2.5 px-3 rounded-lg data-[selected=true]:bg-cyan-50 group cursor-pointer"
+                                        className="flex flex-col items-start gap-0.5 py-2.5 px-3 rounded-lg data-[selected=true]:bg-primary/5 group cursor-pointer"
                                       >
                                         <div className="flex items-center gap-2 w-full text-[13px] font-semibold text-gray-700 group-data-[selected=true]:text-cyan-700">
                                           <div className={cn(
                                             "w-4 h-4 rounded border flex items-center justify-center transition-all",
-                                            linkedIndicatorIds.includes(ind.id) ? "bg-cyan-500 border-cyan-500" : "border-gray-200"
+                                            linkedIndicatorIds.includes(ind.id) ? "bg-primary/50 border-primary" : "border-gray-200"
                                           )}>
                                             {linkedIndicatorIds.includes(ind.id) && <Check size={10} className="text-white" />}
                                           </div>
@@ -1395,7 +1395,7 @@ export default function AddIndicatorDrawer({
               <Button
                 onClick={handleSave}
                 disabled={!name.trim() || createIndicator.isPending || updateIndicator.isPending}
-                className="h-10 bg-white border-2 border-[#48c1cf] text-[#48c1cf] text-[12px] font-bold rounded-full px-16 hover:bg-cyan-50 transition-all uppercase tracking-wide"
+                className="h-10 bg-white border-2 border-primary text-primary text-[12px] font-bold rounded-full px-16 hover:bg-primary/5 transition-all uppercase tracking-wide"
               >
                 {(createIndicator.isPending || updateIndicator.isPending) ? (
                   <Loader2 size={16} className="animate-spin" />

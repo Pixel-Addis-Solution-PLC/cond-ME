@@ -1,179 +1,187 @@
 import { useState } from "react";
-import { X, ChevronDown, Check, AlertCircle } from "lucide-react";
+import { X, AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "../../lib/utils";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
 import { Input } from "../ui/input";
-import { Button } from "../ui/button";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../ui/select";
 import { useCreateReport } from "../../hooks/useReports";
-import type { Report } from "../../types/index";
+import { useForms } from "../../hooks/useForms";
 
 interface AddReportDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+const DATASET_GROUPS = [
+  {
+    label: "Activities",
+    items: ["Activity List", "Activity Milestones"],
+  },
+  {
+    label: "Projects",
+    items: ["Project List"],
+  },
+  {
+    label: "Indicators",
+    items: [
+      "Indicator Disaggregated Values",
+      "Indicator Target vs Actual Values",
+      "Indicator Values",
+      "Indicator Values Contribution",
+    ],
+  },
+  {
+    label: "General",
+    items: ["Event logs", "List of User Login Attempts"],
+  },
+];
+
 export default function AddReportDialog({ isOpen, onOpenChange }: AddReportDialogProps) {
   const [title, setTitle] = useState("");
   const [dataset, setDataset] = useState("");
-  const [outputType, setOutputType] = useState("");
+  const [datasetSearch, setDatasetSearch] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const createReport = useCreateReport();
+  const { data: forms } = useForms();
+
+  if (!isOpen) return null;
 
   const handleSave = () => {
     const newErrors: Record<string, string> = {};
     if (!title.trim()) newErrors.title = "This field is required";
-    if (!dataset) newErrors.dataset = "Required";
-    if (!outputType) newErrors.outputType = "Required";
+    if (!dataset) newErrors.dataset = "This field is required";
+    if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return; }
 
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    createReport.mutate({
-      title,
-      dataset,
-      outputType,
-    }, {
+    createReport.mutate({ title, dataset, outputType: "Standard table" }, {
       onSuccess: () => {
         onOpenChange(false);
-        setTitle("");
-        setDataset("");
-        setOutputType("");
-        setErrors({});
-      }
+        setTitle(""); setDataset(""); setDatasetSearch(""); setErrors({});
+      },
     });
   };
 
+  const customFormItems = (forms || []).map(f => f.title);
+
+  const allGroups = [
+    ...(customFormItems.length > 0 ? [{ label: "Custom Forms", items: customFormItems }] : []),
+    ...DATASET_GROUPS,
+  ];
+
+  const filteredGroups = allGroups.map(g => ({
+    ...g,
+    items: g.items.filter(i => i.toLowerCase().includes(datasetSearch.toLowerCase())),
+  })).filter(g => g.items.length > 0);
+
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] p-0 rounded-none border-none shadow-2xl overflow-hidden">
-        <DialogHeader className="bg-[#00bcd4] text-white p-6 relative flex-row items-center gap-4 space-y-0">
-          <button 
-             onClick={() => onOpenChange(false)}
-             className="w-10 h-10 -ml-2 hover:bg-black/10 flex items-center justify-center transition-colors shrink-0"
+    <>
+      <div className="fixed inset-0 bg-black/40 z-40" onClick={() => onOpenChange(false)} />
+      <div className="fixed right-0 top-0 bottom-0 w-[420px] bg-white z-50 shadow-2xl flex flex-col animate-slide-in-right">
+        {/* Header */}
+        <div className="flex items-stretch border-b border-gray-100 shrink-0">
+          <button
+            onClick={() => onOpenChange(false)}
+            className="w-14 bg-primary flex items-center justify-center text-white hover:bg-primary/90 transition-colors shrink-0"
           >
-             <X size={24} strokeWidth={2.5} />
+            <X size={18} strokeWidth={2.5} />
           </button>
-          <DialogTitle className="text-[22px] font-medium tracking-tight">Create a new report</DialogTitle>
-        </DialogHeader>
-        
-        <div className="p-10 space-y-8">
-          {/* Title Field */}
-          <div className="space-y-2">
-            <label className="text-[13px] font-bold text-gray-700 flex items-center gap-1">
-               Title <span className="text-red-500">*</span>
+          <div className="flex flex-col justify-center px-6 py-4">
+            <h2 className="text-lg font-bold text-primary tracking-tight">Create a new report</h2>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+          {/* Title */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-semibold text-gray-700 flex items-center gap-1">
+              Title <span className="text-red-500">*</span>
             </label>
-            <Input 
+            <Input
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={e => setTitle(e.target.value)}
+              maxLength={255}
               className={cn(
-                "h-10 rounded-sm border-gray-300 focus-visible:ring-0 focus:border-[#00bcd4] transition-all",
-                errors.title && "border-red-500"
+                "h-10 border rounded text-sm focus:border-primary focus-visible:ring-0",
+                errors.title ? "border-red-400" : "border-gray-300"
               )}
-              placeholder=""
             />
-            <div className="flex justify-between items-center px-0.5">
-               <span className="text-[11px] text-gray-400 font-medium">{title.length} / 255 characters</span>
-                {errors.title && (
-                   <span className="text-[11px] text-red-500 font-bold flex items-center gap-1">
-                      <AlertCircle size={12} /> {errors.title}
-                   </span>
-                )}
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-gray-400">{title.length} / 255 characters</span>
+              {errors.title && (
+                <span className="text-[11px] text-red-500 flex items-center gap-1">
+                  <AlertCircle size={11} /> {errors.title}
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Dataset Field */}
-          <div className="space-y-2">
-            <label className="text-[13px] font-bold text-gray-700 flex items-center gap-1">
-               Dataset <span className="text-red-500">*</span>
+          {/* Dataset */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-semibold text-gray-700 flex items-center gap-1">
+              Dataset <span className="text-red-500">*</span>
             </label>
-            <Select value={dataset} onValueChange={(val) => setDataset(val || "")}>
-              <SelectTrigger className={cn(
-                "h-10 rounded-sm border-gray-300 focus:ring-0 focus:border-[#00bcd4]",
-                errors.dataset && "border-red-500"
-              )}>
-                <SelectValue placeholder="" />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm border-gray-200">
-                <SelectGroup>
-                  <SelectLabel className="px-4 py-2 text-[12px] font-bold text-black border-b border-gray-100 bg-gray-50/50">Custom Forms</SelectLabel>
-                  <SelectItem value="trtrtrt" className="py-2.5 font-medium">trtrtrt</SelectItem>
-                </SelectGroup>
-                <SelectGroup>
-                  <SelectLabel className="px-4 py-2 text-[12px] font-bold text-black border-b border-gray-100 bg-gray-50/50">Activities</SelectLabel>
-                  <SelectItem value="Activity List" className="py-2.5 font-medium">Activity List</SelectItem>
-                  <SelectItem value="Activity Milestones" className="py-2.5 font-medium">Activity Milestones</SelectItem>
-                </SelectGroup>
-                <SelectGroup>
-                  <SelectLabel className="px-4 py-2 text-[12px] font-bold text-black border-b border-gray-100 bg-gray-50/50">Projects</SelectLabel>
-                  <SelectItem value="Project List" className="py-2.5 font-medium">Project List</SelectItem>
-                </SelectGroup>
-                <SelectGroup>
-                  <SelectLabel className="px-4 py-2 text-[12px] font-bold text-black border-b border-gray-100 bg-gray-50/50">Indicators</SelectLabel>
-                  <SelectItem value="Indicator Values" className="py-2.5 font-medium">Indicator Values</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <div className={cn(
+              "border rounded overflow-hidden",
+              errors.dataset ? "border-red-400" : "border-gray-300 focus-within:border-primary"
+            )}>
+              {/* Search input */}
+              <input
+                value={datasetSearch}
+                onChange={e => setDatasetSearch(e.target.value)}
+                placeholder=""
+                className="w-full px-3 py-2 text-sm outline-none border-b border-gray-200"
+              />
+              {/* Selected value display */}
+              {dataset && (
+                <div className="px-3 py-1.5 text-sm text-primary font-medium bg-primary/5 border-b border-gray-100">
+                  {dataset}
+                </div>
+              )}
+              {/* Grouped list */}
+              <div className="max-h-64 overflow-y-auto">
+                {filteredGroups.map(group => (
+                  <div key={group.label}>
+                    <div className="px-3 py-1.5 text-xs font-bold text-gray-800 bg-gray-50 border-b border-gray-100 sticky top-0">
+                      {group.label}
+                    </div>
+                    {group.items.map(item => (
+                      <button
+                        key={item}
+                        onClick={() => { setDataset(item); setDatasetSearch(""); setErrors(e => ({ ...e, dataset: "" })); }}
+                        className={cn(
+                          "w-full text-left px-4 py-2.5 text-sm transition-colors border-b border-gray-50 last:border-0",
+                          item === dataset ? "bg-gray-200 font-semibold text-gray-900" : "text-gray-700 hover:bg-gray-50"
+                        )}
+                      >
+                        {item}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+                {filteredGroups.length === 0 && (
+                  <div className="px-4 py-3 text-sm text-gray-400 italic">No datasets found</div>
+                )}
+              </div>
+            </div>
             {errors.dataset && (
-              <span className="text-[11px] text-red-500 font-bold flex items-center gap-1">
-                <AlertCircle size={12} /> {errors.dataset}
+              <span className="text-[11px] text-red-500 flex items-center gap-1">
+                <AlertCircle size={11} /> {errors.dataset}
               </span>
             )}
-          </div>
-
-          {/* Output Type */}
-          <div className="space-y-2">
-            <label className="text-[13px] font-bold text-gray-700 flex items-center gap-1">
-               Output type <span className="text-red-500">*</span>
-            </label>
-            <Select value={outputType} onValueChange={(val) => setOutputType(val || "")}>
-              <SelectTrigger className={cn(
-                "h-10 rounded-sm border-gray-300 focus:ring-0 focus:border-[#00bcd4]",
-                errors.outputType && "border-red-500"
-              )}>
-                <SelectValue placeholder="" />
-              </SelectTrigger>
-              <SelectContent className="rounded-sm border-gray-200">
-                <SelectItem value="Standard table" className="py-2.5 font-medium">Standard table</SelectItem>
-                <SelectItem value="Pivot table" className="py-2.5 font-medium">Pivot table</SelectItem>
-                <SelectItem value="Pie chart" className="py-2.5 font-medium">Pie chart</SelectItem>
-                <SelectItem value="Vertical bar chart" className="py-2.5 font-medium">Vertical bar chart</SelectItem>
-                <SelectItem value="Vertical stacked bar chart" className="py-2.5 font-medium">Vertical stacked bar chart</SelectItem>
-                <SelectItem value="Horizontal bar chart" className="py-2.5 font-medium">Horizontal bar chart</SelectItem>
-                <SelectItem value="Horizontal stacked bar chart" className="py-2.5 font-medium">Horizontal stacked bar chart</SelectItem>
-                <SelectItem value="Line chart" className="py-2.5 font-medium">Line chart</SelectItem>
-                <SelectItem value="Geographic distribution" className="py-2.5 font-medium">Geographic distribution</SelectItem>
-                <SelectItem value="Geographic location" className="py-2.5 font-medium">Geographic location</SelectItem>
-                <SelectItem value="Icon chart" className="py-2.5 font-medium">Icon chart</SelectItem>
-              </SelectContent>
-            </Select>
-            {errors.outputType && (
-              <span className="text-[11px] text-red-500 font-bold flex items-center gap-1">
-                <AlertCircle size={12} /> {errors.outputType}
-              </span>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="flex justify-center pt-4">
-              <Button 
-                onClick={handleSave}
-                disabled={createReport.isPending}
-                className="rounded-full px-10 border-2 border-[#00bcd4] bg-white text-[#00bcd4] hover:bg-[#00bcd4]/5 font-bold uppercase tracking-widest text-[11px] transition-all"
-              >
-                {createReport.isPending ? "SAVING..." : "SAVE"}
-              </Button>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-gray-100 flex justify-center shrink-0">
+          <button
+            onClick={handleSave}
+            disabled={createReport.isPending}
+            className="px-12 py-2.5 rounded-full border-2 border-primary text-primary text-sm font-bold hover:bg-primary hover:text-white transition-all disabled:opacity-50 flex items-center gap-2"
+          >
+            {createReport.isPending && <Loader2 size={14} className="animate-spin" />}
+            SAVE
+          </button>
+        </div>
+      </div>
+    </>
   );
 }

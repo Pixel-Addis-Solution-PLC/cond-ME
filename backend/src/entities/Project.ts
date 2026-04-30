@@ -27,14 +27,19 @@ export class Project {
   @Column({ type: "varchar", length: 50, default: "In Design" })
   status: string;
 
-  @Column({ type: "varchar", length: 255, nullable: true })
-  division: string;
+  @Column({ type: "simple-json", nullable: true })
+  divisions: string[];
 
   @Column({ type: "varchar", length: 500, nullable: true })
   photo: string;
 
   @Column({ type: "simple-json", nullable: true })
-  locations: string[];
+  locations: Array<{
+    region: string;
+    city?: string;
+    woreda?: string;
+    kebele?: string;
+  }>;
 
   @Column({ type: "simple-json", nullable: true })
   donors: string[];

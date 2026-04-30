@@ -64,7 +64,7 @@ export default function DataVisualizationDialog({
       <DialogContent className="sm:max-w-[800px] p-0 overflow-hidden border-none shadow-2xl rounded-[32px] bg-white">
         <DialogHeader className="px-10 pt-10 pb-6 bg-white shrink-0">
           <div className="flex items-center gap-4 mb-2">
-            <div className="w-12 h-12 rounded-2xl bg-[#48c1cf]/10 text-[#48c1cf] flex items-center justify-center shadow-inner">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-inner">
                <Activity size={24} strokeWidth={2.5} />
             </div>
             <div className="flex flex-col text-left">
@@ -76,9 +76,9 @@ export default function DataVisualizationDialog({
 
         <ScrollArea className="max-h-[70vh] px-10 pb-10">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-40 gap-4 text-[#48c1cf]">
+            <div className="flex flex-col items-center justify-center py-40 gap-4 text-primary">
               <Loader2 className="animate-spin" size={48} strokeWidth={3} />
-              <p className="text-[11px] font-bold text-[#48c1cf]">Synthesizing records...</p>
+              <p className="text-[11px] font-bold text-primary">Synthesizing records...</p>
             </div>
           ) : (
             <div className="space-y-8">
@@ -101,22 +101,22 @@ export default function DataVisualizationDialog({
                 <div className="space-y-3">
                   <label className="text-[11px] font-bold text-gray-400 ml-1">Visualization mode</label>
                   <Select value={chartType} onValueChange={(val) => setChartType(val || "actual-vs-target")}>
-                    <SelectTrigger className="h-12 border-2 border-gray-100 rounded-xl bg-white shadow-sm focus:ring-[#48c1cf]/5 transition-all">
+                    <SelectTrigger className="h-12 border-2 border-gray-100 rounded-xl bg-white shadow-sm focus:ring-primary/5 transition-all">
                        <div className="flex items-center gap-3 font-bold text-gray-700 text-sm">
-                          <BarChart2 size={16} className="text-[#48c1cf]" />
+                          <BarChart2 size={16} className="text-primary" />
                           <SelectValue placeholder="Select chart type" />
                        </div>
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-gray-100 shadow-xl p-1">
-                      <SelectItem value="actual-vs-target" className="py-2.5 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5">Current value (actual vs target)</SelectItem>
-                      <SelectItem value="historical" className="py-2.5 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5">Historical trend analysis</SelectItem>
+                      <SelectItem value="actual-vs-target" className="py-2.5 rounded-lg font-bold text-gray-600 focus:bg-primary/5">Current value (actual vs target)</SelectItem>
+                      <SelectItem value="historical" className="py-2.5 rounded-lg font-bold text-gray-600 focus:bg-primary/5">Historical trend analysis</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 
                 <div className="flex justify-end gap-6 h-12 items-center bg-gray-50/30 rounded-xl px-6 border border-gray-50">
                     <div className="flex items-center gap-2">
-                       <span className="w-2.5 h-2.5 rounded-full bg-[#48c1cf]" />
+                       <span className="w-2.5 h-2.5 rounded-full bg-primary" />
                        <span className="text-[10px] font-bold text-gray-400">Actual</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -132,8 +132,8 @@ export default function DataVisualizationDialog({
                   <AreaChart data={chartData}>
                     <defs>
                       <linearGradient id="colorProgress" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#48c1cf" stopOpacity={0.3}/>
-                        <stop offset="95%" stopColor="#48c1cf" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
                       </linearGradient>
                       <linearGradient id="colorTarget" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#82ca9d" stopOpacity={0.3}/>
@@ -170,7 +170,7 @@ export default function DataVisualizationDialog({
                     <Area 
                       type="monotone" 
                       dataKey="Progress" 
-                      stroke="#48c1cf" 
+                      stroke="hsl(var(--primary))" 
                       strokeWidth={4}
                       fillOpacity={1} 
                       fill="url(#colorProgress)" 

@@ -56,6 +56,16 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
        return `$${Number(val).toLocaleString()}`;
     }
 
+    // Handle Percentages
+    if (header.toLowerCase().includes('variance') || header.toLowerCase().includes('percentage')) {
+       return `${Number(val).toFixed(1)}%`;
+    }
+
+    // Handle Metadata Arrays (like activityTypes)
+    if (Array.isArray(val)) {
+       return val.join(", ");
+    }
+
     return String(val);
   };
 
@@ -63,6 +73,16 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
   const processedData = useMemo(() => {
     if (!data) return [];
     let result = [...data];
+
+    // Compute Variance for Activity List
+    if (report.dataset === "Activity List") {
+      result = result.map(row => {
+        const target = parseFloat(row.metadata?.targetValue || "0");
+        const actual = parseFloat(row.metadata?.actualPerformance || "0");
+        const variance = target > 0 ? (actual / target) * 100 : 0;
+        return { ...row, variance };
+      });
+    }
 
     // Project Selection Override
     if (safeOptions.selection && safeOptions.selection.length > 0) {
@@ -136,9 +156,18 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
     // Grouping for chart
     if (safeOptions.groupBy) {
         const groups: Record<string, number> = {};
+        const measureField = report.dataset === "Activity List" ? "metadata.actualPerformance" : null;
+        
         processedData.forEach(item => {
            const key = safeOptions.groupBy.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "None";
-           groups[key] = (groups[key] || 0) + 1;
+           
+           let valToAdd = 1;
+           if (measureField) {
+             const measureVal = measureField.split('.').reduce((obj: any, i: string) => obj?.[i], item);
+             valToAdd = parseFloat(measureVal || "0");
+           }
+           
+           groups[key] = (groups[key] || 0) + valToAdd;
         });
         return Object.entries(groups).map(([name, value]) => ({ name, value }));
     }
@@ -229,6 +258,7 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
       const rowHeaders = new Set<string>();
       const colHeaders = new Set<string>();
       const matrix: Record<string, Record<string, number>> = {};
+      const measureField = report.dataset === "Activity List" ? "metadata.actualPerformance" : null;
 
       processedData.forEach(item => {
         const rVal = rowKey.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "Undefined";
@@ -238,46 +268,53 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
         colHeaders.add(cVal);
 
         if (!matrix[rVal]) matrix[rVal] = {};
-        matrix[rVal][cVal] = (matrix[rVal][cVal] || 0) + 1; // Assuming Count aggregation for now. Sum can be added.
+        
+        let valToAdd = 1;
+        if (measureField) {
+          const measureVal = measureField.split('.').reduce((obj: any, i: string) => obj?.[i], item);
+          valToAdd = parseFloat(measureVal || "0");
+        }
+        
+        matrix[rVal][cVal] = (matrix[rVal][cVal] || 0) + valToAdd;
       });
 
       const cols = Array.from(colHeaders).sort();
       const rows = Array.from(rowHeaders).sort();
 
       return (
-        <div className="border border-gray-200 rounded-sm overflow-hidden mt-4 shadow-sm bg-white">
+        <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm mt-4">
           <Table>
-            <TableHeader className="bg-[#f8fafc]">
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-[12px] font-black text-gray-500 uppercase tracking-tight h-12 border-r border-gray-100 bg-white sticky left-0 z-10 w-[200px]">
+            <TableHeader>
+              <TableRow className="bg-gray-50/50 hover:bg-transparent">
+                <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400 sticky left-0 z-10 w-[200px] bg-gray-50/50">
                   {rowKey.split('.').pop()?.replace(/([A-Z])/g, ' $1')}
                 </TableHead>
                 {cols.map(col => (
-                  <TableHead key={col} className="text-[12px] font-bold text-gray-700 h-12 text-center border-b-2 border-transparent">
+                  <TableHead key={col} className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-center">
                     {col}
                   </TableHead>
                 ))}
-                <TableHead className="text-[12px] font-black text-[#00acc1] h-12 text-center bg-[#00acc1]/5">Total</TableHead>
+                <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-primary text-center bg-primary/5">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((row) => {
                 let rowTotal = 0;
                 return (
-                  <TableRow key={row} className="hover:bg-gray-50/50">
-                    <TableCell className="font-bold text-[12px] text-gray-800 border-r border-gray-100 sticky left-0 bg-white z-10">
+                  <TableRow key={row} className="hover:bg-gray-50/30 transition-colors">
+                    <TableCell className="px-6 py-4 text-[13px] font-bold text-gray-700 sticky left-0 bg-white z-10">
                       {row}
                     </TableCell>
                     {cols.map(col => {
                       const val = matrix[row][col] || 0;
                       rowTotal += val;
                       return (
-                        <TableCell key={col} className="text-center text-[13px] text-gray-600 font-medium">
+                        <TableCell key={col} className="px-6 py-4 text-center text-[13px] text-gray-600 font-medium">
                           {val > 0 ? val : <span className="text-gray-300">-</span>}
                         </TableCell>
                       );
                     })}
-                    <TableCell className="text-center text-[13px] font-black text-[#00acc1] bg-[#00acc1]/5">
+                    <TableCell className="px-6 py-4 text-center text-[13px] font-black text-primary bg-primary/5">
                       {rowTotal}
                     </TableCell>
                   </TableRow>
@@ -290,27 +327,35 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
     }
 
     // Standard Table Rendering
-    const headers = safeOptions.groupBy ? [safeOptions.groupBy, "count"] : Object.keys(processedData[0]).filter(k => 
+    const headers = safeOptions.groupBy ? [safeOptions.groupBy, "total"] : Object.keys(processedData[0]).filter(k => 
       !['id', 'metadata', 'data', 'submittedBy', 'form', 'node', 'parent', 'project'].includes(k) && typeof processedData[0][k] !== 'object'
     ).slice(0, 8);
 
     const displayData = safeOptions.groupBy ? (() => {
-        const groups: Record<string, any[]> = {};
+        const groups: Record<string, number> = {};
+        const measureField = report.dataset === "Activity List" ? "metadata.actualPerformance" : null;
+        
         processedData.forEach(item => {
            const key = safeOptions.groupBy.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "None";
-           if (!groups[key]) groups[key] = [];
-           groups[key].push(item);
+           
+           let valToAdd = 1;
+           if (measureField) {
+             const measureVal = measureField.split('.').reduce((obj: any, i: string) => obj?.[i], item);
+             valToAdd = parseFloat(measureVal || "0");
+           }
+           
+           groups[key] = (groups[key] || 0) + valToAdd;
         });
-        return Object.entries(groups).map(([key, items]) => ({ [safeOptions.groupBy]: key, count: items.length }));
+        return Object.entries(groups).map(([key, val]) => ({ [safeOptions.groupBy]: key, total: val }));
     })() : processedData;
 
     return (
-      <div className="border border-gray-200 rounded-sm overflow-hidden mt-4 shadow-sm bg-white">
+      <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm mt-4">
         <Table>
-          <TableHeader className="bg-[#f8fafc]">
-            <TableRow className="hover:bg-transparent">
+          <TableHeader>
+            <TableRow className="bg-gray-50/50 hover:bg-transparent">
               {headers.map((header) => (
-                <TableHead key={header} className="text-[12px] font-bold text-gray-500 uppercase tracking-tight h-10">
+                <TableHead key={header} className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">
                    {header.split('.').pop()?.replace(/([A-Z])/g, ' $1')}
                 </TableHead>
               ))}
@@ -318,11 +363,11 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
           </TableHeader>
           <TableBody>
             {displayData.map((row, i) => (
-              <TableRow key={i} className="hover:bg-gray-50/50">
+              <TableRow key={i} className="group hover:bg-gray-50/30 transition-colors">
                 {headers.map((header) => {
                   const val = header.split('.').reduce((obj: any, i: string) => obj?.[i], row);
                   return (
-                    <TableCell key={header} className="text-[13px] text-gray-700 py-3 font-medium">
+                    <TableCell key={header} className="px-6 py-4 text-[13px] text-gray-700 font-medium">
                       {formatCellValue(val, header, row)}
                     </TableCell>
                   );

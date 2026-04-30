@@ -52,13 +52,27 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import PermissionGate from "../auth/PermissionGate";
+
 interface LogframeTreeProps {
   elements: LogframeNode[];
   projectId: string;
   projectTitle: string;
+  customLevels?: string[];
 }
 
-export default function LogframeTree({ elements, projectId, projectTitle }: LogframeTreeProps) {
+const DEFAULT_LEVELS = ["Goal", "Outcome", "Output", "Activity"];
+
+export default function LogframeTree({ elements, projectId, projectTitle, customLevels }: LogframeTreeProps) {
+  const levels = customLevels?.length ? customLevels : DEFAULT_LEVELS;
   const [allExpanded, setAllExpanded] = useState(true);
   const [nodeDrawerOpen, setNodeDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<"add" | "edit">("add");
@@ -239,7 +253,7 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
               <span className="text-[10px] font-bold text-gray-400 mb-0.5 tracking-tight">Logical framework</span>
               <div className="flex items-center gap-2">
                  <h2 className="text-sm font-bold text-gray-800 tracking-tight leading-none">Project Design</h2>
-                 <span className="text-[10px] font-bold text-[#48c1cf] bg-[#48c1cf]/10 px-2 py-0.5 rounded-full border border-[#48c1cf]/10 tracking-tight">{elements.length} Goals</span>
+                 <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/10 tracking-tight">{elements.length} Goals</span>
               </div>
             </div>
             <div className="h-8 w-px bg-gray-100" />
@@ -255,7 +269,7 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" onClick={() => setAllExpanded(!allExpanded)} className="text-gray-400 hover:text-[#48c1cf] border border-transparent hover:border-gray-50 h-9 w-9 rounded-lg">
+                      <Button variant="ghost" size="icon-sm" onClick={() => setAllExpanded(!allExpanded)} className="text-gray-400 hover:text-primary border border-transparent hover:border-gray-50 h-9 w-9 rounded-lg">
                         <ChevronsUpDown size={16} />
                       </Button>
                     </TooltipTrigger>
@@ -272,106 +286,119 @@ export default function LogframeTree({ elements, projectId, projectTitle }: Logf
               </div>
             )}
 
-            <Button 
-              onClick={handleAddGoal}
-              variant="outline"
-              size="sm"
-              className="h-9 rounded-lg border-gray-200 text-gray-600 hover:bg-[#48c1cf]/5 hover:text-[#48c1cf] transition-all font-bold text-[9px] gap-2 px-4 border-2"
-            >
-              <Plus size={14} strokeWidth={3} /> Add Goal
-            </Button>
+            <PermissionGate permission="logframe.create">
+              <Button 
+                onClick={handleAddGoal}
+                variant="outline"
+                size="sm"
+                className="h-9 rounded-lg border-gray-200 text-gray-600 hover:bg-primary/5 hover:text-primary transition-all font-bold text-[9px] gap-2 px-4 border-2"
+              >
+                <Plus size={14} strokeWidth={3} /> Add {levels[0] || "Goal"}
+              </Button>
+            </PermissionGate>
             
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="brand"
-                  size="sm"
-                  disabled={isImporting}
-                  className={cn(
-                    "h-9 rounded-lg transition-all font-bold text-[9px] gap-2 px-5",
-                    isImporting && "opacity-50"
-                  )}
-                >
-                  {isImporting ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} strokeWidth={3} />}
-                  Import
-                  <ChevronDown size={12} strokeWidth={3} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl border-gray-100 p-1.5 bg-white">
-                <DropdownMenuItem onSelect={async (e) => { e.preventDefault(); await handleGenerateTemplate(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
-                   <FileSpreadsheet size={16} className="text-gray-400" />
-                   Generate Template
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleImportClick(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
-                   <FileText size={16} className="text-gray-400" />
-                   Import Template
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="my-1.5 bg-gray-50" />
-                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-[#48c1cf]/5 focus:text-[#48c1cf] transition-colors cursor-pointer gap-2.5 text-xs">
-                   <History size={16} className="text-gray-400" />
-                   Import History
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <PermissionGate permission="logframe.create">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    variant="brand"
+                    size="sm"
+                    disabled={isImporting}
+                    className={cn(
+                      "h-9 rounded-lg transition-all font-bold text-[9px] gap-2 px-5",
+                      isImporting && "opacity-50"
+                    )}
+                  >
+                    {isImporting ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} strokeWidth={3} />}
+                    Import
+                    <ChevronDown size={12} strokeWidth={3} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-xl border-gray-100 p-1.5 bg-white">
+                  <DropdownMenuItem onSelect={async (e) => { e.preventDefault(); await handleGenerateTemplate(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer gap-2.5 text-xs">
+                     <FileSpreadsheet size={16} className="text-gray-400" />
+                     Generate Template
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleImportClick(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer gap-2.5 text-xs">
+                     <FileText size={16} className="text-gray-400" />
+                     Import Template
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="my-1.5 bg-gray-50" />
+                  <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }} className="py-2.5 px-3 rounded-lg font-bold text-gray-600 focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer gap-2.5 text-xs">
+                     <History size={16} className="text-gray-400" />
+                     Import History
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </PermissionGate>
 
-            <Button 
-              variant="outline"
-              size="sm"
-              onClick={handleExport}
-              className="h-9 rounded-lg border-gray-200 text-gray-400 hover:text-gray-900 transition-all font-bold text-[9px] gap-2 px-4"
-            >
-              <Download size={14} strokeWidth={3} /> Export
-            </Button>
+            <PermissionGate permission="logframe.view">
+              <Button 
+                variant="outline"
+                size="sm"
+                onClick={handleExport}
+                className="h-9 rounded-lg border-gray-200 text-gray-400 hover:text-gray-900 transition-all font-bold text-[9px] gap-2 px-4"
+              >
+                <Download size={14} strokeWidth={3} /> Export
+              </Button>
+            </PermissionGate>
           </div>
         </div>
 
         {/* Professional Table Container */}
-        <div className="bg-white border border-gray-100 rounded-xl overflow-hidden min-h-[600px] flex flex-col shadow-none">
-          {/* Table Header */}
-          <div className="grid grid-cols-[1fr_80px_100px_110px_120px_160px] gap-0 px-0 h-11 items-center bg-gray-50/50 border-b border-gray-100 sticky top-0 z-10 select-none">
-            <div className="px-6 text-[10.5px] font-bold text-gray-400 border-r border-gray-100/50 h-full flex items-center">Element title</div>
-            <div className="px-4 text-[10.5px] font-bold text-gray-400 border-r border-gray-100/50 h-full flex items-center">Baseline</div>
-            <div className="px-4 text-[10.5px] font-bold text-gray-400 border-r border-gray-100/50 h-full flex items-center">Target</div>
-            <div className="px-4 text-[10.5px] font-bold text-gray-400 border-r border-gray-100/50 h-full flex items-center">Frequency</div>
-            <div className="px-4 text-[10.5px] font-bold text-gray-400 border-r border-gray-100/50 h-full flex items-center">Type</div>
-            <div className="px-6 text-right text-[10.5px] font-bold text-gray-400 h-full flex items-center justify-end">Actions</div>
-          </div>
-
-          <div className="flex-1 bg-white relative">
-            <SortableContext items={elements.map(el => el.id)} strategy={verticalListSortingStrategy}>
-              {elements.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-40 text-center animate-in fade-in duration-500">
-                  <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-6 border border-gray-100">
-                     <GitFork size={32} strokeWidth={1.5} className="text-[#48c1cf]" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="text-sm font-bold text-gray-900 tracking-tight">No framework defined</p>
-                    <p className="text-[11px] font-bold text-gray-400 max-w-xs px-10">Start by adding a goal or import data.</p>
-                  </div>
-                </div>
-              ) : (
-                elements.map((el) => (
-                  <LogframeRow
-                    key={el.id}
-                    element={el}
-                    depth={0}
-                    projectId={projectId}
-                    allNodes={flattenNodes(elements)}
-                  />
-                ))
-              )}
-            </SortableContext>
-          </div>
+        <div className="bg-white border border-gray-100 rounded-xl overflow-hidden min-h-[600px] flex flex-col shadow-sm">
+          <Table>
+            {/* Table Header */}
+            <TableHeader className="sticky top-0 z-10 bg-white">
+              <TableRow className="bg-gray-50/50 hover:bg-transparent border-b border-gray-100 h-11">
+                <TableHead className="w-full px-6 text-[10px] uppercase font-bold text-gray-400">Element title</TableHead>
+                <TableHead className="w-[80px] px-4 text-[10px] uppercase font-bold text-gray-400">Baseline</TableHead>
+                <TableHead className="w-[100px] px-4 text-[10px] uppercase font-bold text-gray-400">Target</TableHead>
+                <TableHead className="w-[110px] px-4 text-[10px] uppercase font-bold text-gray-400">Frequency</TableHead>
+                <TableHead className="w-[120px] px-4 text-[10px] uppercase font-bold text-gray-400">Type</TableHead>
+                <TableHead className="w-[160px] px-6 text-right text-[10px] uppercase font-bold text-gray-400">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="relative">
+              <SortableContext items={elements.map(el => el.id)} strategy={verticalListSortingStrategy}>
+                {elements.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-[500px]">
+                      <div className="flex flex-col items-center justify-center text-center animate-in fade-in duration-500">
+                        <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-6 border border-gray-100">
+                           <GitFork size={32} strokeWidth={1.5} className="text-primary" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <p className="text-sm font-bold text-gray-900 tracking-tight">No framework defined</p>
+                          <p className="text-[11px] font-bold text-gray-400 max-w-xs px-10">Start by adding a goal or import data.</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  elements.map((el) => (
+                    <LogframeRow
+                      key={el.id}
+                      element={el}
+                      depth={0}
+                      projectId={projectId}
+                      allNodes={flattenNodes(elements)}
+                    />
+                  ))
+                )}
+              </SortableContext>
+            </TableBody>
+          </Table>
         </div>
 
         {/* Compact Legend */}
         <div className="flex items-center justify-between px-6 py-4 bg-white/50 border border-gray-100 rounded-xl">
           <div className="flex items-center gap-6">
             {[
-              { label: "Goal", color: "#2c5e7b" },
-              { label: "Outcome", color: "#48c1cf" },
-              { label: "Output", color: "#27b6c1" },
-              { label: "Activity", color: "#9b8cb9" },
+              { label: levels[0] || "Goal", color: "#2c5e7b" },
+              { label: levels[1] || "Outcome", color: "hsl(var(--primary))" },
+              { label: levels[2] || "Output", color: "hsl(var(--primary))" },
+              { label: levels[3] || "Activity", color: "#9b8cb9" },
               { label: "Indicator", color: "#f5a623" },
             ].map(({ label, color }) => (
               <div key={label} className="flex items-center gap-2 group cursor-default">

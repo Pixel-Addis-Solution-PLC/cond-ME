@@ -52,8 +52,8 @@ export default function DataEntryCell({ indicator, currentPeriod, onSave }: Data
 
   if (isSaving) {
     return (
-      <div className="flex items-center justify-center w-16 h-8 bg-cyan-50/50 rounded-lg animate-pulse">
-        <Loader2 className="w-3 h-3 text-[#48c1cf] animate-spin" />
+      <div className="flex items-center justify-center w-16 h-8 bg-primary/5/50 rounded-lg animate-pulse">
+        <Loader2 className="w-3 h-3 text-primary animate-spin" />
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function DataEntryCell({ indicator, currentPeriod, onSave }: Data
         ref={inputRef}
         autoFocus
         type="number"
-        className="w-24 h-8 bg-white border-2 border-[#48c1cf] text-[#48c1cf] rounded-lg text-center p-0 outline-none shadow-sm mx-auto [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="w-24 h-8 bg-white border-2 border-primary text-primary rounded-lg text-center p-0 outline-none shadow-sm mx-auto [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => handleSave()}
@@ -86,7 +86,7 @@ export default function DataEntryCell({ indicator, currentPeriod, onSave }: Data
       role="button"
       tabIndex={0}
       onClick={() => setIsEditing(true)}
-      className="text-[11px] font-black text-gray-600 border-b border-dotted border-[#48c1cf] transition-colors py-1 hover:text-[#48c1cf] cursor-pointer inline-block min-w-[60px] text-center"
+      className="text-[11px] font-black text-gray-600 border-b border-dotted border-primary transition-colors py-1 hover:text-primary cursor-pointer inline-block min-w-[60px] text-center"
     >
       {displayValue}
     </div>

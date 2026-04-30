@@ -22,7 +22,7 @@ export default function IndicatorReportDialog({
       <DialogContent className="sm:max-w-[700px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <BarChart3 size={20} className="text-[#48c1cf]" /> 
+            <BarChart3 size={20} className="text-primary" /> 
             Performance Report
           </DialogTitle>
           {indicator?.name && (

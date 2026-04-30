@@ -27,17 +27,16 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          // Original Brand Colors
-          50: "#E8F8FB",
-          100: "#C5EEF5",
-          200: "#8ADCEA",
-          300: "#4ECADF",
-          400: "#17A2B8",
-          500: "#128EA3",
-          600: "#0E748A",
-          700: "#095C6E",
-          800: "#054451",
-          900: "#022C36",
+          50:  "#e6f0f5",
+          100: "#b3d0de",
+          200: "#80b0c7",
+          300: "#4d90b0",
+          400: "#267899",
+          500: "#004665",
+          600: "#003a55",
+          700: "#002e44",
+          800: "#002233",
+          900: "#001622",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -68,36 +67,16 @@ export default {
         "sidebar-hover": "#263445",
         "sidebar-active": "#162230",
         bg: "#F4F7F9",
-        // Logframe levels
-        goal: {
-          DEFAULT: "#2C3E50",
-          light: "#EBEDEF",
-          border: "#2C3E50",
-        },
-        outcome: {
-          DEFAULT: "#17A2B8",
-          light: "#E8F8FB",
-          border: "#17A2B8",
-        },
-        output: {
-          DEFAULT: "#6C5CE7",
-          light: "#F0EFFF",
-          border: "#6C5CE7",
-        },
-        activity: {
-          DEFAULT: "#AAB2BD",
-          light: "#F5F7FA",
-          border: "#AAB2BD",
-        },
-        indicator: {
-          DEFAULT: "#FD7E14",
-          light: "#FFF3E8",
-          border: "#FD7E14",
-        },
+        // Logframe levels (intentional distinct colors, not primary)
+        goal:      { DEFAULT: "#2C3E50", light: "#EBEDEF" },
+        outcome:   { DEFAULT: "#267899", light: "#e6f0f5" },
+        output:    { DEFAULT: "#6C5CE7", light: "#F0EFFF" },
+        activity:  { DEFAULT: "#AAB2BD", light: "#F5F7FA" },
+        indicator: { DEFAULT: "#FD7E14", light: "#FFF3E8" },
         // Semantic
         success: "#198754",
         warning: "#FFC107",
-        danger: "#DC3545",
+        danger:  "#DC3545",
       },
       borderRadius: {
         lg: "var(--radius)",
