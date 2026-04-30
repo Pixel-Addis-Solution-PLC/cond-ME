@@ -12,8 +12,8 @@ const indicatorSchema = z.object({
   description: z.string().optional(),
   dataType: z.nativeEnum(IndicatorDataType),
   direction: z.nativeEnum(IndicatorDirection),
-  baselineValue: z.number().optional(),
-  targetValue: z.number().optional(),
+  baselineValue: z.number().nullable().optional(),
+  targetValue: z.number().nullable().optional(),
   unit: z.string().optional(),
   frequency: z.string().optional(),
   metadata: z.record(z.string(), z.any()).optional().default({}),
@@ -132,9 +132,18 @@ export class IndicatorController {
           if (!indicator) return res.status(404).json({ message: "Indicator not found" });
 
           const validatedData = indicatorSchema.partial().parse(req.body);
-      this.indicatorRepository.merge(indicator, validatedData as any);
-      const result = await this.indicatorRepository.save(indicator);
-      return res.json(result);
+          
+          // Explicitly handle undefined values to clear fields
+          if ('targetValue' in req.body && req.body.targetValue === undefined) {
+            indicator.targetValue = undefined;
+          }
+          if ('baselineValue' in req.body && req.body.baselineValue === undefined) {
+            indicator.baselineValue = undefined;
+          }
+          
+          this.indicatorRepository.merge(indicator, validatedData as any);
+          const result = await this.indicatorRepository.save(indicator);
+          return res.json(result);
     } catch (error) {
       if (error instanceof z.ZodError) return res.status(400).json({ message: "Validation error", errors: error.issues });
       return res.status(500).json({ message: "Internal server error" });
@@ -245,14 +254,14 @@ export class IndicatorController {
           });
         };
 
-        const filteredRecords = applyFilters(records, formFilters, calcStartDate, calcEndDate);
+        const filteredRecords = applyFilters(records, formFilters);
         let finalValue = 0;
 
         if (calculationMethod === "Percentage") {
           const numFilters = indicator.metadata.numeratorFilters || [];
           const denFilters = indicator.metadata.denominatorFilters || [];
-          const numRecords = applyFilters(records, numFilters, calcStartDate, calcEndDate);
-          const denRecords = applyFilters(records, denFilters, calcStartDate, calcEndDate);
+          const numRecords = applyFilters(records, numFilters);
+          const denRecords = applyFilters(records, denFilters);
           
           const getVal = (recList: FormRecord[], method: string, field: string) => {
              if (method === "Count") return recList.length;
