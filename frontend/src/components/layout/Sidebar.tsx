@@ -125,13 +125,13 @@ export default function Sidebar({ isCollapsed = false, toggleCollapse }: Sidebar
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group",
                   isActive
-                    ? "bg-primary/20 text-primary border-l-2 border-primary pl-[10px]"
+                    ? "bg-primary/20 text-white border-l-2 border-primary pl-[10px]"
                     : "text-white/60 hover:text-white hover:bg-sidebar-hover border-l-2 border-transparent pl-[10px]"
                 )}
               >
                 <Icon size={16} className={cn("shrink-0", isActive ? "text-primary" : "text-white/50 group-hover:text-white/80", isCollapsed && "mx-auto")} />
                 {!isCollapsed && <span>{label}</span>}
-                {isActive && !isCollapsed && <ChevronRight size={14} className="ml-auto text-primary/60 shrink-0" />}
+                {isActive && !isCollapsed && <ChevronRight size={14} className="ml-auto text-primary shrink-0" />}
               </NavLink>
             );
           })}

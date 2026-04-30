@@ -295,7 +295,7 @@ async function seed() {
       ]
     },
     {
-      name: "Cross-cutting Issues",
+      name: "Cross-Cutting Issues",
       isDisaggregation: true,
       hasColor: false,
       items: [
@@ -306,6 +306,7 @@ async function seed() {
         { name: "HIV/AIDS" },
         { name: "Human rights" },
         { name: "Governance" },
+        { name: "Sustainability" }
       ]
     },
     {
@@ -314,16 +315,7 @@ async function seed() {
       hasColor: false,
       items: [{ name: "Male" }, { name: "Female" }]
     },
-    {
-      name: "Cross-Cutting Issues",
-      isDisaggregation: false,
-      hasColor: false,
-      items: [
-        { name: "Gender equality" },
-        { name: "HIV" },
-        { name: "Sustainability" },
-      ]
-    },
+
     {
       name: "Age Groups",
       isDisaggregation: true,

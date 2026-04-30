@@ -132,8 +132,22 @@ async function seedProjects() {
                     { name: "Number of schools with new sanitation facilities", type: IndicatorDataType.NUMBER, baseline: 0, target: 50, results: [10, 25, 40] }
                   ],
                   activities: [
-                    { code: "A1.1.1", title: "Build separate latrines for girls." },
-                    { code: "A1.1.2", title: "Distribute educational scholarships." }
+                    { 
+                      code: "A1.1.1", 
+                      title: "Build separate latrines for girls.",
+                      metadata: {
+                        crossCuttingIssues: ["Gender equality"],
+                        description: "Construct 50 separate latrines with WASH facilities to ensure safety and hygiene for female students."
+                      }
+                    },
+                    { 
+                      code: "A1.1.2", 
+                      title: "Distribute educational scholarships.",
+                      metadata: {
+                        crossCuttingIssues: ["Gender equality", "Sustainability"],
+                        description: "Provide annual scholarships covering tuition, uniforms, and learning materials for 2,000 vulnerable girls."
+                      }
+                    }
                   ]
                 }
               ]
@@ -214,7 +228,8 @@ async function seedProjects() {
             type: LogframeNodeType.ACTIVITY,
             code: actData.code,
             title: actData.title,
-            order: actOrder++
+            order: actOrder++,
+            metadata: actData.metadata || {}
           }));
         }
       }

@@ -333,6 +333,18 @@ export default function ActivityDetail() {
                      <Label className="text-[11px] font-bold text-gray-700">Output</Label>
                      <span className="text-[12px] font-bold text-primary">{activity.metadata?.parentCode || "1.1.1"}</span>
                   </div>
+                  {activity.metadata?.crossCuttingIssues && activity.metadata.crossCuttingIssues.length > 0 && (
+                  <div className="space-y-1.5 pt-2">
+                     <Label className="text-[11px] font-bold text-gray-700 block">Cross-Cutting Issues</Label>
+                     <div className="flex flex-wrap gap-1.5 pt-1">
+                        {activity.metadata.crossCuttingIssues.map((issue: string) => (
+                          <span key={issue} className="px-2 py-0.5 bg-gray-50 border border-gray-200 text-gray-600 rounded text-[10px] font-bold uppercase tracking-wider">
+                            {issue}
+                          </span>
+                        ))}
+                     </div>
+                  </div>
+                  )}
                </div>
             </div>
         </aside>

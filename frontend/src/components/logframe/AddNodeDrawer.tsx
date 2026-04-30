@@ -102,7 +102,7 @@ export default function AddNodeDrawer({
       setLatitude(meta.latitude || "");
       setLongitude(meta.longitude || "");
       setSelectedActivityTypes(meta.activityTypes?.[0] || "");
-      setSelectedCrossCutting(meta.crossCuttingIssues?.[0] || "");
+      setSelectedCrossCutting(meta.crossCuttingIssues?.[0] || meta.crossCuttingIssues || "");
       setSelectedAgeGroup(meta.ageGroup || "");
       setSelectedDisability(meta.disabilityStatus || "");
       setSelectedResponsibles(meta.responsibles?.[0] || "");
@@ -426,7 +426,7 @@ export default function AddNodeDrawer({
                     <SelectValue placeholder="Search..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {systemLists?.find(l => l.name === "Cross-cutting Issues")?.items.map(item => (
+                    {systemLists?.find(l => l.name.toLowerCase().includes("cross-cutting"))?.items.map(item => (
                       <SelectItem key={item.id || item.name} value={item.name}>{item.name}</SelectItem>
                     ))}
                   </SelectContent>
