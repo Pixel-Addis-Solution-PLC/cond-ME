@@ -91,7 +91,7 @@ export class AttachmentController {
   async delete(req: Request, res: Response) {
     try {
       const id = req.params.id as string;
-      const attachment = await this.repo.findOneBy({ id });
+      const attachment = await this.repo.findOneBy({ id: id as any });
       if (!attachment) return res.status(404).json({ message: "Not found" });
 
       // Delete physical file if it's not a link
@@ -109,8 +109,8 @@ export class AttachmentController {
 
   async download(req: Request, res: Response) {
     try {
-      const id = req.params.id;
-      const attachment = await this.repo.findOneBy({ id });
+      const id = req.params.id as string;
+      const attachment = await this.repo.findOneBy({ id: id as any });
       if (!attachment) return res.status(404).json({ message: "Attachment not found" });
 
       if (attachment.type === AttachmentType.LINK) {

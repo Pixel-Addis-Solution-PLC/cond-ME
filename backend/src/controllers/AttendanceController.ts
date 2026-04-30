@@ -44,7 +44,7 @@ export class AttendanceController {
   async getSession(req: Request, res: Response) {
     try {
       const session = await this.sessionRepo.findOne({
-        where: { id: req.params.id },
+        where: { id: req.params.id as string },
         relations: ["records"],
       });
       if (!session) return res.status(404).json({ message: "Not found" });
@@ -70,7 +70,7 @@ export class AttendanceController {
 
   async updateSession(req: Request, res: Response) {
     try {
-      const session = await this.sessionRepo.findOneBy({ id: req.params.id });
+      const session = await this.sessionRepo.findOneBy({ id: req.params.id as string });
       if (!session) return res.status(404).json({ message: "Not found" });
       const data = sessionSchema.partial().parse(req.body);
       this.sessionRepo.merge(session, { ...data, date: data.date ? new Date(data.date) : session.date } as any);
@@ -96,7 +96,7 @@ export class AttendanceController {
   async getRecords(req: Request, res: Response) {
     try {
       const records = await this.recordRepo.find({
-        where: { sessionId: req.params.sessionId },
+        where: { sessionId: req.params.sessionId as string },
         order: { no: "ASC" },
       });
       return res.json(records);
@@ -107,16 +107,16 @@ export class AttendanceController {
 
   async upsertRecords(req: Request, res: Response) {
     try {
-      const sessionId = req.params.sessionId;
-      const session = await this.sessionRepo.findOneBy({ id: sessionId });
+      const sessionId = req.params.sessionId as string;
+      const session = await this.sessionRepo.findOneBy({ id: sessionId as string });
       if (!session) return res.status(404).json({ message: "Session not found" });
 
       const rows = z.array(recordSchema).parse(req.body);
 
       // Delete existing and re-insert (simple bulk upsert)
-      await this.recordRepo.delete({ sessionId });
+      await this.recordRepo.delete({ sessionId: sessionId as any });
       const records = rows.map((r) => this.recordRepo.create({ ...r, sessionId } as any));
-      const result = await this.recordRepo.save(records);
+      const result = await this.recordRepo.save(records as any[]);
       return res.json(result);
     } catch (e) {
       if (e instanceof z.ZodError) return res.status(400).json({ message: "Validation error", errors: e.issues });

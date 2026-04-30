@@ -229,7 +229,7 @@ async function seedProjects() {
             code: actData.code,
             title: actData.title,
             order: actOrder++,
-            metadata: actData.metadata || {}
+            metadata: (actData as any).metadata || {}
           }));
         }
       }

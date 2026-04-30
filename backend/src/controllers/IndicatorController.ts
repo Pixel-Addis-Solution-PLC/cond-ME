@@ -135,10 +135,10 @@ export class IndicatorController {
           
           // Explicitly handle undefined values to clear fields
           if ('targetValue' in req.body && req.body.targetValue === undefined) {
-            indicator.targetValue = undefined;
+            (indicator as any).targetValue = null;
           }
           if ('baselineValue' in req.body && req.body.baselineValue === undefined) {
-            indicator.baselineValue = undefined;
+            (indicator as any).baselineValue = null;
           }
           
           this.indicatorRepository.merge(indicator, validatedData as any);
