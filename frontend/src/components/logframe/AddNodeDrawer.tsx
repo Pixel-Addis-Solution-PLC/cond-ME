@@ -414,7 +414,7 @@ export default function AddNodeDrawer({
                   </SelectTrigger>
                   <SelectContent>
                     {systemLists?.find(l => l.name.toLowerCase().includes("activity type"))?.items?.map(it => (
-                      <SelectItem key={it.id || it.name} value={it.id || it.name}>{it.name}</SelectItem>
+                      <SelectItem key={it.id || it.name} value={it.name}>{it.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

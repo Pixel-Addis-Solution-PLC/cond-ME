@@ -3,6 +3,7 @@ import { AppDataSource } from "../data-source";
 import { AttendanceRecord } from "../entities/AttendanceRecord";
 import { ActivityDisaggregation } from "../entities/ActivityDisaggregation";
 import { Project } from "../entities/Project";
+import { SystemListItem } from "../entities/SystemListItem";
 import { z } from "zod";
 
 const recordSchema = z.object({
@@ -208,20 +209,39 @@ export class AttendanceController {
       if (disaggregations.length > 0 || records.length > 0) {
          // Resolve activity type names from project metadata if they are UUIDs
          let activityTypeLookup: Record<string, string> = {};
-         const targetProjectId = projectId || (disaggregations[0]?.node?.projectId) || (records[0] as any)?.node?.projectId;
          
-         if (targetProjectId) {
+         // Collect all unique project IDs from disaggregations and records
+         const projectIds = new Set<string>();
+         if (projectId) projectIds.add(projectId as string);
+         disaggregations.forEach(d => { if (d.node?.projectId) projectIds.add(d.node.projectId); });
+         records.forEach(r => { if ((r as any).node?.projectId) projectIds.add((r as any).node.projectId); });
+
+         if (projectIds.size > 0) {
             const projectRepo = AppDataSource.getRepository(Project);
-            const project = await projectRepo.findOneBy({ id: targetProjectId as string });
-            if (project?.metadata?.projectLists) {
-               const activityTypesList = project.metadata.projectLists.find((l: any) => l.name === "Activity types");
-               if (activityTypesList?.items) {
-                  activityTypesList.items.forEach((item: any) => {
-                     activityTypeLookup[item.id] = item.label || item.name || item.title;
-                  });
+            const projects = await projectRepo.createQueryBuilder("p")
+               .where("p.id IN (:...ids)", { ids: Array.from(projectIds) })
+               .getMany();
+
+            projects.forEach(p => {
+               if (p.metadata?.projectLists) {
+                  const activityTypesList = p.metadata.projectLists.find((l: any) => 
+                     l.name === "Activity types" || l.name === "Activity type"
+                  );
+                  if (activityTypesList?.items) {
+                     activityTypesList.items.forEach((item: any) => {
+                        activityTypeLookup[item.id] = item.label || item.name || item.title;
+                     });
+                  }
                }
-            }
+            });
          }
+
+         // Also fetch all System List Items (Global Activity Types)
+         const itemRepo = AppDataSource.getRepository(SystemListItem);
+         const systemItems = await itemRepo.find();
+         systemItems.forEach(item => {
+            activityTypeLookup[item.id] = item.name;
+         });
 
          const resolveName = (id: string) => activityTypeLookup[id] || id;
 
