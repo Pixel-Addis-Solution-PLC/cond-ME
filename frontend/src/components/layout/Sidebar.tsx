@@ -24,11 +24,9 @@ import { useAuth } from "../../hooks/useAuth";
 const NAV_ITEMS = [
   { icon: LayoutDashboard, label: "Dashboard", to: "/", permission: "dashboard.view" },
   { icon: FolderKanban, label: "Projects", to: "/projects", permission: "projects.view" },
-  { icon: GitFork, label: "Logframes", to: "/projects/logframe", permission: "logframe.view" },
   { icon: FileText, label: "Forms", to: "/forms", permission: "forms.view" },
-  { icon: BarChart3, label: "Analytics", to: "/analytics", permission: "analytics.view" },
+  { icon: BarChart3, label: "Reports", to: "/reports", permission: "analytics.view" },
   { icon: Files, label: "Files", to: "/files", permission: "files.view" },
-  { icon: ClipboardList, label: "Attendance", to: "/attendance", permission: "attendance.view" },
 ];
 
 interface SidebarProps {

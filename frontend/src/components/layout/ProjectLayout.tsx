@@ -65,7 +65,7 @@ export default function ProjectLayout({ projectId, children }: ProjectLayoutProp
   const tabs = [
     { name: "Overview", path: `/projects/${projectId}`, active: location.pathname === `/projects/${projectId}` },
     { name: "Activities", path: `/projects/${projectId}/activities`, active: location.pathname.includes(`/projects/${projectId}/activities`) },
-    { name: "Logframe", path: `/projects/${projectId}/logframe`, active: location.pathname.includes(`/projects/${projectId}/logframe`) },
+    { name: "Files", path: `/projects/${projectId}/files`, active: location.pathname.includes(`/projects/${projectId}/files`) },
   ];
 
   const moreItems = [

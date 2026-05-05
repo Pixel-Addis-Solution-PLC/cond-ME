@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { AppDataSource } from "../data-source";
 import { LogframeNode, LogframeNodeType } from "../entities/LogframeNode";
+import { ActivityDisaggregation } from "../entities/ActivityDisaggregation";
 import { Indicator, IndicatorDataType, IndicatorDirection } from "../entities/Indicator";
 import { z } from "zod";
 import { IsNull } from "typeorm";
@@ -20,6 +21,7 @@ const nodeSchema = z.object({
 export class LogframeController {
   private nodeRepository = AppDataSource.getRepository(LogframeNode);
   private indicatorRepository = AppDataSource.getRepository(Indicator);
+  private disaggregationRepository = AppDataSource.getRepository(ActivityDisaggregation);
 
   async getOne(req: Request, res: Response) {
     try {
@@ -423,6 +425,9 @@ export class LogframeController {
       if (data.parentId !== undefined) node.parentId = data.parentId;
       if (data.order !== undefined) node.order = data.order;
       if (data.type !== undefined) node.type = data.type;
+      if (data.unit !== undefined) node.unit = data.unit;
+      if (data.targetValue !== undefined) node.targetValue = data.targetValue;
+      if (data.actualValue !== undefined) node.actualValue = data.actualValue;
       
       // Merge or overwrite metadata
       if (data.metadata !== undefined) {
@@ -448,6 +453,47 @@ export class LogframeController {
     } catch (error) {
       console.error("Error deleting logframe node:", error);
       return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  async saveDisaggregations(req: Request, res: Response) {
+    const queryRunner = AppDataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const nodeId = req.params.id as string;
+      const { disaggregations } = z.object({
+        disaggregations: z.array(z.object({
+          type: z.string(),
+          category: z.string(),
+          value: z.number()
+        }))
+      }).parse(req.body);
+
+      // Clear existing disaggregations for this node
+      await queryRunner.manager.delete(ActivityDisaggregation, { nodeId });
+
+      // Insert new ones
+      const newItems = disaggregations.map(d => 
+        this.disaggregationRepository.create({
+          nodeId,
+          type: d.type,
+          category: d.category,
+          value: d.value
+        })
+      );
+      
+      await queryRunner.manager.save(ActivityDisaggregation, newItems);
+      await queryRunner.commitTransaction();
+
+      return res.json({ message: "Disaggregations saved successfully" });
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      console.error("Error saving disaggregations:", error);
+      return res.status(500).json({ message: "Internal server error" });
+    } finally {
+      await queryRunner.release();
     }
   }
 }

@@ -128,3 +128,16 @@ export function useLogframeNode(nodeId?: string) {
     enabled: !!nodeId,
   });
 }
+
+export function useSaveDisaggregations() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ nodeId, disaggregations }: { nodeId: string, disaggregations: any[] }) => {
+      const { data } = await api.post(`/logframe/${nodeId}/disaggregations`, { disaggregations });
+      return data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", "node", variables.nodeId] });
+    },
+  });
+}

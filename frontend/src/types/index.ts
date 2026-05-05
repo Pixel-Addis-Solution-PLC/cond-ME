@@ -58,9 +58,21 @@ export interface LogframeNode {
   code?: string;
   title: string;
   order: number;
+  unit?: "NUMBER" | "PERCENTAGE" | "EVENT";
+  targetValue?: number;
+  actualValue?: number;
   children: LogframeNode[];
   indicators: Indicator[];
+  disaggregations?: ActivityDisaggregation[];
   metadata?: Record<string, any>;
+}
+
+export interface ActivityDisaggregation {
+  id: string;
+  nodeId: string;
+  type: string; // GENDER, AGE, DISABILITY
+  category: string; // MALE, FEMALE, <30, >30, VISUAL, etc.
+  value: number;
 }
 
 export interface Indicator {
@@ -262,26 +274,19 @@ export interface Attachment {
 }
 
 export interface AttendanceRecord {
-  id?: string;
-  sessionId?: string;
-  no: number;
-  name: string;
-  pen: boolean;
-  noteBook: boolean;
-  consentAccept: boolean;
-  consentNotWilling: boolean;
-  signature?: string;
-  remark?: string;
-}
-
-export interface AttendanceSession {
-  id: string;
-  title: string;
-  organization?: string;
-  projectTitle?: string;
-  location?: string;
-  date: string;
-  records: AttendanceRecord[];
-  createdAt: string;
-  updatedAt: string;
+   id: string;
+   nodeId: string;
+   no: number;
+   name: string;
+   gender: string;
+   age: number;
+   disabilityStatus: string;
+   responsibility: string;
+   email: string;
+   phone: string;
+   organization: string;
+   signature?: string;
+   remark?: string;
+   createdAt: string;
+   updatedAt: string;
 }

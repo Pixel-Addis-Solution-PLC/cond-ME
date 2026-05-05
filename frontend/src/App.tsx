@@ -13,11 +13,10 @@ import FormRecords from "./pages/FormRecords";
 import Settings from "./pages/Settings";
 import Activities from "./pages/Activities";
 import ActivityDetail from "./pages/ActivityDetail";
-import Analytics from "./pages/Analytics";
+import Reports from "./pages/Reports";
 import PublicForm from "./pages/PublicForm";
 import Login from "./pages/Login";
 import FilesPage from "./pages/Files";
-import Attendance from "./pages/Attendance";
 import ProjectFiles from "./pages/ProjectFiles";
 import ProjectResponsible from "./pages/ProjectResponsible";
 import ProjectLists from "./pages/ProjectLists";
@@ -50,9 +49,8 @@ export default function App() {
         <Route path="forms" element={<Forms />} />
         <Route path="forms/:id/design" element={<FormDesign />} />
         <Route path="forms/:id/records" element={<FormRecords />} />
-        <Route path="analytics" element={<Analytics />} />
+        <Route path="reports" element={<Reports />} />
         <Route path="files" element={<FilesPage />} />
-        <Route path="attendance" element={<Attendance />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

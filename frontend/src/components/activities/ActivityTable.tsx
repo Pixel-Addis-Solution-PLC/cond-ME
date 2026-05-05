@@ -29,7 +29,7 @@ interface Activity {
     status?: string;
     rate?: number;
     assignee?: string;
-    locations?: string[];
+    locations?: Array<string | { region: string; city?: string; woreda?: string; kebele?: string }>;
     parentTitle?: string;
     parentCode?: string;
     plannedTimeline?: Array<{ id: string; startDate: string; endDate: string }>;
@@ -137,7 +137,15 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                   </div>
                 </TableCell>
                 <TableCell className="px-6 py-4 text-xs text-gray-400 italic">
-                  {activity.metadata?.locations?.join(", ") || "-"}
+                  {(() => {
+                    const locs = activity.metadata?.locations;
+                    if (!locs || locs.length === 0) return "-";
+                    return locs.map(l => {
+                      if (typeof l === "string") return l;
+                      const parts = [l.region, l.city, l.woreda, l.kebele].filter(Boolean);
+                      return parts.join(", ");
+                    }).join(" · ");
+                  })()}
                 </TableCell>
                 <TableCell className="px-6 py-4 text-xs text-gray-700 font-medium whitespace-nowrap">
                    {getAssigneeName(activity.metadata?.assignee)}

@@ -74,6 +74,8 @@ export default function FilesPage() {
   const [addMode, setAddMode] = useState<"file" | "link">("file");
   const [linkName, setLinkName] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
+  const [uploadTitle, setUploadTitle] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: projects } = useProjects();
@@ -92,11 +94,23 @@ export default function FilesPage() {
 
   const selectedProject = projects?.find(p => p.id === selectedProjectId);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    await uploadFile.mutateAsync({ file, projectId: selectedProjectId || undefined });
+    setSelectedFile(file);
+    setUploadTitle(file.name);
+  };
+
+  const handleFileUpload = async () => {
+    if (!selectedFile) return;
+    await uploadFile.mutateAsync({ 
+      file: selectedFile, 
+      projectId: selectedProjectId || undefined,
+      title: uploadTitle || selectedFile.name
+    });
     setIsAddOpen(false);
+    setSelectedFile(null);
+    setUploadTitle("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -379,20 +393,47 @@ export default function FilesPage() {
 
               <div className="p-6">
                 {addMode === "file" ? (
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-gray-200 rounded-xl p-10 text-center cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-all"
-                  >
-                    {uploadFile.isPending ? (
-                      <Loader2 className="animate-spin text-primary mx-auto" size={28} />
-                    ) : (
-                      <>
+                  <div className="space-y-4">
+                    {!selectedFile ? (
+                      <div
+                        onClick={() => fileInputRef.current?.click()}
+                        className="border-2 border-dashed border-gray-200 rounded-xl p-10 text-center cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-all"
+                      >
                         <Upload className="mx-auto text-gray-300 mb-3" size={32} />
-                        <p className="text-sm font-semibold text-gray-500">Click to upload a file</p>
+                        <p className="text-sm font-semibold text-gray-500">Click to select a file</p>
                         <p className="text-xs text-gray-400 mt-1">Max 20 MB</p>
-                      </>
+                        <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-xl border border-gray-100">
+                          <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
+                            <File size={20} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold text-gray-700 truncate">{selectedFile.name}</p>
+                            <p className="text-[10px] text-gray-400">{formatSize(selectedFile.size)}</p>
+                          </div>
+                          <button onClick={() => setSelectedFile(null)} className="text-gray-400 hover:text-red-500"><X size={16} /></button>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-[11px] font-bold text-gray-400">File Title (Optional)</Label>
+                          <Input 
+                            value={uploadTitle} 
+                            onChange={e => setUploadTitle(e.target.value)}
+                            placeholder="e.g. Project Photos" 
+                            className="h-10 border-2 border-gray-100 rounded-xl" 
+                          />
+                        </div>
+                        <Button 
+                          onClick={handleFileUpload} 
+                          disabled={uploadFile.isPending}
+                          className="w-full h-10 rounded-xl font-bold shadow-lg shadow-primary/20"
+                        >
+                          {uploadFile.isPending ? <Loader2 className="animate-spin mr-2" size={16} /> : "Upload File"}
+                        </Button>
+                      </div>
                     )}
-                    <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
                   </div>
                 ) : (
                   <form onSubmit={handleLinkSubmit} className="space-y-4">

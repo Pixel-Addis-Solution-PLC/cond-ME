@@ -21,6 +21,7 @@ router.get("/:id/comments", requirePermission("logframe.view"), (req, res) => co
 router.post("/:id/comments", requirePermission("logframe.view"), (req, res) => controller.addComment(req, res));
 router.put("/reorder", requirePermission("logframe.edit"), (req, res) => controller.reorder(req, res));
 router.put("/:id", requirePermission("logframe.edit"), (req, res) => controller.update(req, res));
+router.post("/:id/disaggregations", requirePermission("logframe.edit"), (req, res) => controller.saveDisaggregations(req, res));
 router.delete("/:id", requirePermission("logframe.delete"), (req, res) => controller.delete(req, res));
 
 export default router;

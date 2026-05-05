@@ -1,4 +1,4 @@
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Star,
   Pencil,
@@ -16,9 +16,12 @@ import {
   Globe,
   Eye,
   Download,
-  ExternalLink
+  ExternalLink,
+  Users,
+  ChevronRight
 } from "lucide-react";
-import { useLogframeNode, useToggleActivityFavorite, useUpdateLogframeNode } from "../hooks/useLogframe";
+import { useLogframeNode, useToggleActivityFavorite, useUpdateLogframeNode, useSaveDisaggregations } from "../hooks/useLogframe";
+import { useProject } from "../hooks/useProjects";
 import LogframeCommentDrawer from "../components/logframe/LogframeCommentDrawer";
 import AddNodeDrawer from "../components/logframe/AddNodeDrawer";
 import { useState, useRef } from "react";
@@ -54,11 +57,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../components/ui/tabs";
+import { useAttendanceRecords, useSaveAttendanceRecords } from "../hooks/useAttendance";
+import { Badge } from "../components/ui/badge";
+import { Progress } from "../components/ui/progress";
 
 export default function ActivityDetail() {
   const { id, activityId } = useParams<{ id: string, activityId: string }>();
   const navigate = useNavigate();
   const { data: activity, isLoading, isError } = useLogframeNode(activityId);
+  const { data: project } = useProject(id);
   const toggleFavorite = useToggleActivityFavorite();
   const updateNode = useUpdateLogframeNode();
   const { data: attachments } = useAttachments(activityId ? { nodeId: activityId } : undefined);
@@ -82,6 +95,17 @@ export default function ActivityDetail() {
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadTitle, setUploadTitle] = useState("");
+
+  // Use URL params for tab persistence
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") || "overview";
+  const setActiveTab = (tab: string) => {
+    setSearchParams({ tab });
+  };
+
+  const disabilityTypes = ["Visual", "Mental", "Physical", "Hearing", "Speech/Other"];
+  const { data: attendanceRecords } = useAttendanceRecords(activityId || "");
 
   if (isLoading) {
     return (
@@ -130,6 +154,7 @@ export default function ActivityDetail() {
     const file = e.target.files?.[0];
     if (file) {
       setSelectedFile(file);
+      setUploadTitle(file.name);
     }
   };
 
@@ -138,10 +163,12 @@ export default function ActivityDetail() {
       await uploadFile.mutateAsync({
         file: selectedFile,
         nodeId: activityId,
-        projectId: id
+        projectId: id,
+        title: uploadTitle || selectedFile.name
       });
       setIsUploadOpen(false);
       setSelectedFile(null);
+      setUploadTitle("");
     }
   };
 
@@ -227,27 +254,7 @@ export default function ActivityDetail() {
            </div>
         </div>
 
-        <div className="flex items-center gap-8 h-full">
-            <nav className="flex items-center gap-8 mr-8">
-               {[
-                 { label: "Overview", to: `/projects/${id}` },
-                 { label: "Activities", to: `/projects/${id}/activities` },
-                 { label: "Logframe", to: `/projects/${id}/logframe` },
-                 { label: "Responsible", to: `/projects/${id}` }
-               ].map((tab) => (
-                 <Link 
-                   key={tab.label} 
-                   to={tab.to}
-                   className={cn(
-                     "text-[12px] font-medium cursor-pointer transition-all pb-1",
-                     tab.label === "Activities" ? "text-primary border-b-2 border-primary" : "text-gray-400 hover:text-gray-600"
-                   )}
-                 >
-                   {tab.label}
-                 </Link>
-               ))}
-               <span className="text-[12px] font-medium text-gray-400 flex items-center gap-1 cursor-not-allowed">More <ChevronDown size={14} /></span>
-            </nav>
+        <div className="flex items-center gap-4 h-full">
             <div 
               onClick={() => setIsChatOpen(true)}
               className="h-10 w-10 flex items-center justify-center bg-primary text-white rounded-sm shadow-md cursor-pointer hover:bg-primary/90 transition-all group"
@@ -257,261 +264,290 @@ export default function ActivityDetail() {
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left Sidebar */}
-        <aside className="w-[280px] border-r border-gray-100 bg-white overflow-y-auto scrollbar-thin px-8 py-8 space-y-10 shadow-[2px_0_10px_rgba(0,0,0,0.02)]">
-            {/* Status Section */}
-            <div className="space-y-4">
-               <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Status</Label>
-               <div className="pt-1">
-                  <span 
-                    onClick={() => setIsEditDrawerOpen(true)}
-                    className={cn(
-                    "px-4 py-1.5 rounded-sm text-white text-[11px] font-black uppercase tracking-wider shadow-sm flex items-center justify-between group cursor-pointer",
-                    status === "NOT STARTED" ? "bg-orange-400" : "bg-primary"
-                  )}>
-                    {status}
-                    <Pencil size={10} className="text-white/70 group-hover:text-white transition-colors" />
-                  </span>
-               </div>
-            </div>
+      <div className="max-w-7xl mx-auto w-full px-8 py-2 space-y-6">
+            <main className="space-y-6">
+            <Tabs defaultValue="overview" className="w-full">
+               <TabsList className="bg-white border-b border-gray-100 w-full justify-start rounded-none h-12 p-0 gap-8 mb-2">
+                  <TabsTrigger value="overview" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Overview</TabsTrigger>
+                  <TabsTrigger value="attendance" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Attendance</TabsTrigger>
+                  <TabsTrigger value="files" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Files</TabsTrigger>
+                  <TabsTrigger value="results" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Results & Disaggregation</TabsTrigger>
+               </TabsList>
 
-            {/* Implementation Gauge */}
-            <div className="space-y-4">
-               <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Implementation</Label>
-               <div className="relative flex items-center justify-center py-2">
-                  <svg className="w-24 h-24 transform -rotate-90">
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r="40"
-                      stroke="#f1f5f9"
-                      strokeWidth="8"
-                      fill="transparent"
-                    />
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r="40"
-                      stroke="currentColor"
-                      strokeWidth="8"
-                      fill="transparent"
-                      strokeDasharray={251.2}
-                      strokeDashoffset={251.2 - (251.2 * progress) / 100}
-                      className="text-primary transition-all duration-1000 ease-out"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-[18px] font-black text-gray-700">{progress}%</span>
-                  </div>
-               </div>
-            </div>
+               <TabsContent value="overview" className="pt-4 space-y-8 border-none outline-none">
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                     <div className="lg:col-span-2 space-y-8">
+                        {/* Performance Metrics Dashboard */}
+                        <section className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in slide-in-from-top duration-700">
+                           <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm flex flex-col justify-between h-32">
+                              <div className="flex items-center justify-between">
+                                 <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Activity Code</Label>
+                                 <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary">
+                                    <Briefcase size={16} />
+                                 </div>
+                              </div>
+                              <div className="text-[20px] font-bold text-gray-800 tracking-tight">{activity.code || "N/A"}</div>
+                           </div>
 
-            {/* Metadata Fields */}
-            <div className="space-y-6 pt-4 border-t border-gray-50">
-               <div className="space-y-1.5">
-                  <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Description</Label>
-                  <p className="text-[13px] text-gray-600 font-medium leading-relaxed italic">
-                    {activity.metadata?.description || "No description provided."}
-                  </p>
-               </div>
+                           <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm flex flex-col justify-between h-32">
+                              <div className="flex items-center justify-between">
+                                 <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Unit of Measure</Label>
+                                 <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-500">
+                                    <Globe size={16} />
+                                 </div>
+                              </div>
+                              <div className="text-[18px] font-bold text-gray-800 tracking-tight">{activity.unit || "NUMBER"}</div>
+                           </div>
 
-               <div className="grid grid-cols-1 gap-6">
-                  <div className="flex items-center justify-between">
-                     <Label className="text-[11px] font-bold text-gray-700">Start date</Label>
-                     <span className="text-[12px] font-medium text-gray-500">
-                        {activity.metadata?.plannedTimeline?.[0]?.startDate || activity.metadata?.startDate || "-"}
-                     </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                     <Label className="text-[11px] font-bold text-gray-700">End date</Label>
-                     <span className="text-[12px] font-medium text-gray-500">
-                        {activity.metadata?.plannedTimeline?.[0]?.endDate || activity.metadata?.endDate || "-"}
-                     </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                     <Label className="text-[11px] font-bold text-gray-700">Output</Label>
-                     <span className="text-[12px] font-bold text-primary">{activity.metadata?.parentCode || "1.1.1"}</span>
-                  </div>
-                  {activity.metadata?.crossCuttingIssues && activity.metadata.crossCuttingIssues.length > 0 && (
-                  <div className="space-y-1.5 pt-2">
-                     <Label className="text-[11px] font-bold text-gray-700 block">Cross-Cutting Issues</Label>
-                     <div className="flex flex-wrap gap-1.5 pt-1">
-                        {activity.metadata.crossCuttingIssues.map((issue: string) => (
-                          <span key={issue} className="px-2 py-0.5 bg-gray-50 border border-gray-200 text-gray-600 rounded text-[10px] font-bold uppercase tracking-wider">
-                            {issue}
-                          </span>
-                        ))}
+                           <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm flex flex-col justify-between h-32">
+                              <div className="flex items-center justify-between">
+                                 <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Target vs Actual</Label>
+                                 <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-500">
+                                    <Users size={16} />
+                                 </div>
+                              </div>
+                              <div className="flex items-baseline gap-2">
+                                 <div className="text-[20px] font-bold text-gray-800">{activity.actualValue || 0}</div>
+                                 <div className="text-[12px] font-bold text-gray-400">/ {activity.targetValue || 0}</div>
+                              </div>
+                           </div>
+
+                           <div className={cn(
+                             "rounded-2xl p-6 shadow-sm flex flex-col justify-between h-32 border",
+                             (activity.actualValue || 0) - (activity.targetValue || 0) >= 0 
+                               ? "bg-green-50/30 border-green-100" 
+                               : "bg-red-50/30 border-red-100"
+                           )}>
+                              <div className="flex items-center justify-between">
+                                 <Label className={cn(
+                                   "text-[10px] font-bold uppercase tracking-widest",
+                                   (activity.actualValue || 0) - (activity.targetValue || 0) >= 0 ? "text-green-600" : "text-red-600"
+                                 )}>Performance Variance</Label>
+                                 <div className={cn(
+                                   "w-8 h-8 rounded-lg flex items-center justify-center",
+                                   (activity.actualValue || 0) - (activity.targetValue || 0) >= 0 ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"
+                                 )}>
+                                    <AlertCircle size={16} />
+                                 </div>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                 <div className={cn(
+                                   "text-[24px] font-black tracking-tighter",
+                                   (activity.actualValue || 0) - (activity.targetValue || 0) >= 0 ? "text-green-700" : "text-red-700"
+                                 )}>
+                                    {(activity.actualValue || 0) - (activity.targetValue || 0)}
+                                 </div>
+                                 <Badge className={cn(
+                                   "h-6 px-2 rounded-lg font-black text-[10px] uppercase tracking-wider border-none shadow-sm",
+                                   (activity.actualValue || 0) - (activity.targetValue || 0) >= 0 ? "bg-green-500 text-white" : "bg-red-500 text-white"
+                                 )}>
+                                    {(activity.targetValue || 0) > 0 ? Math.round(((activity.actualValue || 0) / activity.targetValue!) * 100) : 0}% Done
+                                 </Badge>
+                              </div>
+                           </div>
+                        </section>
+
+                        <div className="bg-white border border-gray-100 rounded-2xl p-8 shadow-sm space-y-4">
+                           <Label className="text-[12px] font-bold text-gray-400 uppercase tracking-widest">Activity Description</Label>
+                           <p className="text-[16px] text-gray-600 leading-relaxed">
+                              {activity.metadata?.description || "No description provided for this activity."}
+                           </p>
+                        </div>
+                     </div>
+
+                     <div className="space-y-8">
+                        <div className="bg-white border border-gray-100 rounded-2xl p-8 shadow-sm space-y-6">
+                           <div className="space-y-4">
+                              <Label className="text-[12px] font-bold text-gray-400 uppercase tracking-widest">Activity Status</Label>
+                              <div className={cn(
+                                "w-full px-6 py-4 rounded-2xl text-[14px] font-black uppercase tracking-widest text-center shadow-lg border-2 transition-all",
+                                status === "NOT STARTED" ? "bg-orange-400 border-orange-500 text-white shadow-orange-500/20" :
+                                status === "COMPLETED" ? "bg-green-500 border-green-600 text-white shadow-green-500/20" :
+                                "bg-primary border-primary/20 text-white shadow-primary/20"
+                              )}>
+                                 {status || 'NOT STARTED'}
+                              </div>
+                           </div>
+
+                           <div className="space-y-4 pt-4 border-t border-gray-50">
+                              <Label className="text-[12px] font-bold text-gray-400 uppercase tracking-widest">Implementation Gauge</Label>
+                              <div className="relative flex items-center justify-center py-6">
+                                 <svg className="w-40 h-40 transform -rotate-90">
+                                   <circle cx="80" cy="80" r="72" stroke="#f8fafc" strokeWidth="12" fill="transparent" />
+                                   <circle 
+                                     cx="80" cy="80" r="72" stroke="currentColor" strokeWidth="12" fill="transparent" 
+                                     strokeDasharray={452.4} 
+                                     strokeDashoffset={452.4 - (452.4 * progress) / 100}
+                                     className="text-primary transition-all duration-1000 ease-out"
+                                   />
+                                 </svg>
+                                 <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                   <span className="text-[32px] font-black text-gray-800 leading-none">{progress}%</span>
+                                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Complete</span>
+                                 </div>
+                              </div>
+                           </div>
+                        </div>
+
+                        <div className="bg-white border border-gray-100 rounded-2xl p-8 shadow-sm space-y-6">
+                           <Label className="text-[12px] font-bold text-gray-400 uppercase tracking-widest">Timeline & Responsibility</Label>
+                           <div className="space-y-4">
+                              <div className="flex items-center justify-between py-2 border-b border-gray-50">
+                                 <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400">
+                                       <Calendar size={14} />
+                                    </div>
+                                    <span className="text-[13px] font-bold text-gray-700">Start Date</span>
+                                 </div>
+                                 <span className="text-[13px] font-medium text-gray-500">{activity.metadata?.startDate || "-"}</span>
+                              </div>
+                              <div className="flex items-center justify-between py-2 border-b border-gray-50">
+                                 <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400">
+                                       <Calendar size={14} />
+                                    </div>
+                                    <span className="text-[13px] font-bold text-gray-700">End Date</span>
+                                 </div>
+                                 <span className="text-[13px] font-medium text-gray-500">{activity.metadata?.endDate || "-"}</span>
+                              </div>
+                              <div className="flex items-center justify-between py-2">
+                                 <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400">
+                                       <Users size={14} />
+                                    </div>
+                                    <span className="text-[13px] font-bold text-gray-700">Responsible</span>
+                                 </div>
+                                 <span className="text-[13px] font-medium text-gray-500">{activity.metadata?.responsibles?.[0] || "-"}</span>
+                              </div>
+                           </div>
+                        </div>
                      </div>
                   </div>
-                  )}
-               </div>
-            </div>
-        </aside>
+               </TabsContent>
 
-        {/* Main Workspace */}
-        <main className="flex-1 overflow-y-auto p-12 space-y-20">
-            {/* Files Section */}
-            <section className="space-y-6">
-               <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-                  <h2 className="text-[24px] font-light text-primary/60 tracking-tight">Files</h2>
-                  <div className="flex items-center gap-3">
-                     <Button 
-                       onClick={() => setIsLinkOpen(true)}
-                       variant="outline" 
-                       className="h-9 px-6 rounded-full border-primary text-primary font-black text-[11px] hover:bg-primary/5 uppercase tracking-wider"
-                     >
-                       Add a link
-                     </Button>
-                     <Button 
-                       onClick={() => setIsUploadOpen(true)}
-                       variant="outline" 
-                       className="h-9 px-6 rounded-full border-primary text-primary font-black text-[11px] hover:bg-primary/5 uppercase tracking-wider"
-                     >
-                       Upload
-                     </Button>
-                  </div>
-               </div>
-               
-               <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-gray-50/50 hover:bg-transparent">
-                        <TableHead className="w-12 px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Type</TableHead>
-                        <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Name</TableHead>
-                        <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Date</TableHead>
-                        <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">User</TableHead>
-                        <TableHead className="w-32 px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {!attachments || attachments.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={5} className="p-12 text-center text-gray-300 italic text-[13px]">No resources yet</TableCell>
-                        </TableRow>
-                      ) : (
-                        attachments.map((file) => (
-                          <TableRow key={file.id} className="group hover:bg-gray-50/30 transition-colors">
-                            <TableCell className="px-6 py-4">
-                               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                                  {file.type === "LINK" ? <Globe size={14} /> : <Upload size={14} />}
-                               </div>
-                            </TableCell>
-                            <TableCell className="px-6 py-4">
-                               <span className="text-[13px] font-bold text-gray-700 truncate block max-w-[300px]">{file.name}</span>
-                               <span className="text-[10px] text-gray-400 font-bold uppercase">{file.type}</span>
-                            </TableCell>
-                            <TableCell className="px-6 py-4 text-[12px] text-gray-500 font-medium whitespace-nowrap">
-                               {formatDate(file.createdAt)}
-                            </TableCell>
-                            <TableCell className="px-6 py-4 text-[12px] text-gray-700 font-bold truncate">
-                               {file.uploadedBy?.name || "System"}
-                            </TableCell>
-                            <TableCell className="px-6 py-4">
-                               <div className="flex items-center justify-end gap-1">
-                                  {file.type === "LINK" ? (
-                                    <a href={file.url} target="_blank" rel="noreferrer"
-                                      className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
-                                      <ExternalLink size={14} />
-                                    </a>
-                                  ) : (
-                                    <>
-                                      <a href={getAttachmentUrl(file.id)} target="_blank" rel="noreferrer"
-                                        className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
-                                        <Eye size={14} />
-                                      </a>
-                                      <a href={getAttachmentUrl(file.id, true)} download={file.name}
-                                        className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
-                                        <Download size={14} />
-                                      </a>
-                                    </>
-                                  )}
-                                  <button 
-                                    onClick={() => handleDeleteResource(file.id)}
-                                    className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
-                                  >
-                                     <Trash2 size={14} />
-                                  </button>
-                               </div>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-               </div>
-            </section>
+               <TabsContent value="files" className="pt-4 space-y-10 border-none outline-none">
+                  <section className="space-y-6">
+                     <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+                         <div className="flex flex-col gap-1">
+                            <h2 className="text-[20px] font-bold text-gray-700 tracking-tight flex items-center gap-2">
+                               <File size={20} className="text-primary" />
+                               Activity Resources
+                            </h2>
+                            <p className="text-[12px] text-gray-400 font-medium">Supporting documents and external links for this activity</p>
+                         </div>
+                        <div className="flex items-center gap-3">
+                           <Button 
+                             onClick={() => setIsLinkOpen(true)}
+                             variant="outline" 
+                             className="h-9 px-6 rounded-full border-primary text-primary font-black text-[11px] hover:bg-primary/5 uppercase tracking-wider"
+                           >
+                             <LinkIcon size={14} className="mr-2" /> Add a link
+                           </Button>
+                           <Button 
+                             onClick={() => setIsUploadOpen(true)}
+                             variant="outline" 
+                             className="h-9 px-6 rounded-full border-primary text-primary font-black text-[11px] hover:bg-primary/5 uppercase tracking-wider"
+                           >
+                             <Upload size={14} className="mr-2" /> Upload
+                           </Button>
+                        </div>
+                     </div>
+                     
+                     <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm">
+                        <Table>
+                           <TableHeader>
+                           <TableRow className="bg-gray-50/50 hover:bg-transparent">
+                              <TableHead className="w-12 px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Type</TableHead>
+                              <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Name</TableHead>
+                              <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">Date</TableHead>
+                              <TableHead className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400">User</TableHead>
+                              <TableHead className="w-32 px-6 py-3 text-[10px] uppercase font-bold text-gray-400 text-right">Actions</TableHead>
+                           </TableRow>
+                           </TableHeader>
+                           <TableBody>
+                           {!attachments || attachments.length === 0 ? (
+                              <TableRow>
+                                 <TableCell colSpan={5} className="p-24 text-center">
+                                    <div className="flex flex-col items-center gap-3">
+                                       <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                                          <Upload size={24} />
+                                       </div>
+                                       <p className="text-gray-400 italic text-[14px]">No resources yet</p>
+                                    </div>
+                                 </TableCell>
+                              </TableRow>
+                           ) : (
+                              attachments.map((file) => (
+                                 <TableRow key={file.id} className="group hover:bg-gray-50/30 transition-colors">
+                                 <TableCell className="px-6 py-4">
+                                    <Badge variant="outline" className="text-[9px] font-black border-primary/20 text-primary bg-primary/5 h-6 px-2 uppercase tracking-tighter">
+                                       {file.type === "LINK" ? "LINK" : (file.mimeType?.split("/")[1]?.toUpperCase() || "FILE")}
+                                    </Badge>
+                                 </TableCell>
+                                 <TableCell className="px-6 py-4">
+                                    <div className="flex flex-col">
+                                       <span className="text-[13px] font-bold text-gray-700 truncate block max-w-[300px]">
+                                          {file.name}
+                                       </span>
+                                       {file.type === "FILE" && <span className="text-[10px] text-gray-400 font-bold font-mono">{(file.size / 1024 / 1024).toFixed(2)} MB</span>}
+                                    </div>
+                                 </TableCell>
+                                 <TableCell className="px-6 py-4 text-[12px] text-gray-500 font-medium whitespace-nowrap">
+                                    {formatDate(file.createdAt)}
+                                 </TableCell>
+                                 <TableCell className="px-6 py-4 text-[12px] text-gray-700 font-bold truncate">
+                                    {file.uploadedBy?.name || "System"}
+                                 </TableCell>
+                                 <TableCell className="px-6 py-4">
+                                    <div className="flex items-center justify-end gap-1">
+                                       {file.type === "LINK" ? (
+                                          <a href={file.url} target="_blank" rel="noreferrer"
+                                          className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                                          <ExternalLink size={14} />
+                                          </a>
+                                       ) : (
+                                          <>
+                                          <a href={getAttachmentUrl(file.id)} target="_blank" rel="noreferrer"
+                                             className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                                             <Eye size={14} />
+                                          </a>
+                                          <a href={getAttachmentUrl(file.id, true)} download={file.name}
+                                             className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all">
+                                             <Download size={14} />
+                                          </a>
+                                          </>
+                                       )}
+                                       <button 
+                                          onClick={() => handleDeleteResource(file.id)}
+                                          className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
+                                       >
+                                          <Trash2 size={14} />
+                                       </button>
+                                    </div>
+                                 </TableCell>
+                                 </TableRow>
+                              ))
+                           )}
+                           </TableBody>
+                        </Table>
+                     </div>
+                  </section>
+               </TabsContent>
 
-            {/* Work Plan Section */}
-            <section className="space-y-6">
-               <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-                  <h2 className="text-[24px] font-light text-primary/60 tracking-tight">Work plan</h2>
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-6 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                       <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 bg-primary rounded-sm" /> Planned
-                       </div>
-                       <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 bg-primary/20 rounded-sm stripe-bg" /> Actual
-                       </div>
-                    </div>
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-[11px] font-bold text-gray-600 cursor-pointer">
-                       Y1 - 2026 <ChevronDown size={14} />
-                    </div>
-                  </div>
-               </div>
+               <TabsContent value="attendance" className="pt-4 border-none outline-none">
+                  {/* Attendance Implementation */}
+                  <AttendanceSection 
+                     activityId={activityId!} 
+                     records={attendanceRecords || []} 
+                     project={project}
+                  />
+               </TabsContent>
 
-               <div className="bg-white border border-gray-100 rounded-sm overflow-hidden">
-                  <div className="grid grid-cols-[300px_1fr_40px] border-b border-gray-100 bg-gray-50/50">
-                    <div className="px-6 py-3 text-[10px] uppercase font-bold text-gray-400 border-r border-gray-100">Activity</div>
-                    <div className="grid grid-cols-12 h-full items-center text-center">
-                       {months.map((m, i) => (
-                         <div key={i} className="text-[10px] font-bold text-gray-400 border-r last:border-0 border-gray-100 py-3">{m}</div>
-                       ))}
-                    </div>
-                    <div />
-                  </div>
-
-                  <div className="grid grid-cols-[300px_1fr_40px] group border-b border-gray-50 hover:bg-gray-50/30 transition-colors">
-                    <div className="px-6 py-4 border-r border-gray-100">
-                       <span className="text-[12px] font-bold text-gray-700">{activity.code} - {activity.title}</span>
-                    </div>
-                    <div className="grid grid-cols-12 h-full relative">
-                       {/* Background grid lines */}
-                       {Array.from({length: 12}).map((_: any, i: number) => (
-                         <div key={i} className="border-r last:border-0 border-gray-100/50 h-full" />
-                       ))}
-                       
-                       {/* Planned timeline bars */}
-                       {renderTimelineBar(activity.metadata?.plannedTimeline || [], "bg-primary")}
-
-                       {/* Actual timeline bars */}
-                       {renderTimelineBar(activity.metadata?.actualTimeline || [], "bg-primary/20 stripe-bg border border-primary/10")}
-                    </div>
-                    <div className="flex items-center justify-center transition-opacity">
-                       <DropdownMenu>
-                         <DropdownMenuTrigger asChild>
-                           <button className="text-gray-400 hover:text-gray-700 p-2"><Pencil size={14} /></button>
-                         </DropdownMenuTrigger>
-                         <DropdownMenuContent align="end" className="w-48 rounded-xl border-gray-200 shadow-2xl p-1">
-                            <DropdownMenuItem 
-                              onClick={() => handleOpenWorkPlan("planned")}
-                              className="text-[13px] font-bold text-gray-600 hover:text-primary rounded-lg py-3 px-4 cursor-pointer gap-2"
-                            >
-                               Planned dates
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={() => handleOpenWorkPlan("actual")}
-                              className="text-[13px] font-bold text-gray-600 hover:text-primary rounded-lg py-3 px-4 cursor-pointer gap-2"
-                            >
-                               Actual dates
-                            </DropdownMenuItem>
-                         </DropdownMenuContent>
-                       </DropdownMenu>
-                    </div>
-                  </div>
-               </div>
-            </section>
+               <TabsContent value="results" className="pt-4 border-none outline-none">
+                  {/* Results Implementation */}
+                  <ResultsSection activity={activity} project={project} />
+               </TabsContent>
+            </Tabs>
         </main>
       </div>
 
@@ -570,6 +606,16 @@ export default function ActivityDetail() {
             </DialogTitle>
           </DialogHeader>
           <div className="p-8 space-y-6">
+             <div className="space-y-2">
+                <Label className="text-[10px] uppercase tracking-widest font-bold text-gray-400 ml-1">Document Title (Optional)</Label>
+                <Input 
+                  value={uploadTitle}
+                  onChange={(e) => setUploadTitle(e.target.value)}
+                  className="h-12 border-gray-200 bg-white rounded-xl focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all text-[14px] shadow-sm"
+                  placeholder="e.g. Event Report - Q1" 
+                />
+             </div>
+
              <div 
                onClick={() => fileInputRef.current?.click()}
                className={cn(
@@ -705,4 +751,553 @@ export default function ActivityDetail() {
       />
     </div>
   );
+}
+
+function AttendanceSection({ activityId, records, project }: { activityId: string, records: any[], project: any }) {
+   const saveRecords = useSaveAttendanceRecords();
+   const uploadFile = useUploadFile();
+   const fileInputRef = useRef<HTMLInputElement>(null);
+
+   const organizations = project?.metadata?.projectLists?.find((l: any) => 
+      l.title.toLowerCase().includes("organization") || l.title.toLowerCase().includes("partner")
+   )?.items || [];
+
+   const handleAddParticipant = async () => {
+      const newRecord = {
+         no: (records?.length || 0) + 1,
+         name: "New Participant",
+         gender: "Male",
+         age: 25,
+         disabilityStatus: "None",
+         organization: organizations[0] || "",
+         responsibility: "",
+         email: "",
+         phone: "",
+         nodeId: activityId
+      };
+      await saveRecords.mutateAsync({
+         nodeId: activityId,
+         records: [...(records || []), newRecord]
+      });
+   };
+
+   const updateRecord = async (index: number, field: string, value: any) => {
+      const newRecords = [...(records || [])];
+      newRecords[index] = { ...newRecords[index], [field]: value };
+      await saveRecords.mutateAsync({
+         nodeId: activityId,
+         records: newRecords
+      });
+   };
+
+   const handleBulkUpload = () => {
+      fileInputRef.current?.click();
+   };
+
+   return (
+      <div className="space-y-6 animate-in fade-in duration-500">
+         <div className="flex items-center justify-between border-b border-gray-100 pb-6">
+            <div>
+               <h2 className="text-[24px] font-light text-primary/60 tracking-tight">Participant Attendance</h2>
+               <p className="text-[12px] text-gray-400 font-medium mt-1">Total {records?.length || 0} participants recorded for this activity</p>
+            </div>
+            <div className="flex items-center gap-3">
+               <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  className="hidden" 
+                  accept=".csv,.xlsx" 
+                  onChange={(e) => {
+                     // Bulk upload logic would go here
+                     console.log("File selected:", e.target.files?.[0]);
+                  }} 
+               />
+               <Button onClick={handleBulkUpload} variant="outline" className="rounded-full px-6 border-primary text-primary font-bold hover:bg-primary/5">
+                  <Upload size={16} className="mr-2" /> Bulk Upload
+               </Button>
+               <Button onClick={handleAddParticipant} className="rounded-full px-6 bg-primary text-white font-bold shadow-lg shadow-primary/20 hover:bg-primary/90">
+                  <Plus size={18} className="mr-2" /> Add Participant
+               </Button>
+            </div>
+         </div>
+
+         <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
+            <Table>
+               <TableHeader>
+                  <TableRow className="bg-gray-50/50">
+                     <TableHead className="w-12 text-center text-[10px] uppercase font-bold text-gray-400">No</TableHead>
+                     <TableHead className="text-[10px] uppercase font-bold text-gray-400">Name</TableHead>
+                     <TableHead className="text-[10px] uppercase font-bold text-gray-400">Gender</TableHead>
+                     <TableHead className="text-[10px] uppercase font-bold text-gray-400">Age</TableHead>
+                     <TableHead className="text-[10px] uppercase font-bold text-gray-400">Organization</TableHead>
+                     <TableHead className="text-[10px] uppercase font-bold text-gray-400">Disability</TableHead>
+                     <TableHead className="text-[10px] uppercase font-bold text-gray-400">Responsibility</TableHead>
+                     <TableHead className="text-[10px] uppercase font-bold text-gray-400">Contact</TableHead>
+                     <TableHead className="w-20"></TableHead>
+                  </TableRow>
+               </TableHeader>
+               <TableBody>
+                  {(records || []).map((record: any, idx: number) => (
+                     <TableRow key={idx} className="group hover:bg-gray-50/30 transition-colors">
+                        <TableCell className="text-center font-bold text-gray-400 text-[12px]">{record.no}</TableCell>
+                        <TableCell>
+                           <Input 
+                              value={record.name} 
+                              onChange={e => updateRecord(idx, "name", e.target.value)}
+                              className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 text-[13px] font-medium"
+                           />
+                        </TableCell>
+                        <TableCell>
+                           <select 
+                              value={record.gender} 
+                              onChange={e => updateRecord(idx, "gender", e.target.value)}
+                              className="bg-transparent text-[13px] font-medium outline-none cursor-pointer"
+                           >
+                              <option value="Male">Male</option>
+                              <option value="Female">Female</option>
+                           </select>
+                        </TableCell>
+                        <TableCell>
+                           <Input 
+                              type="number"
+                              value={record.age} 
+                              onChange={e => updateRecord(idx, "age", Number(e.target.value))}
+                              className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 w-16 text-[13px] font-medium"
+                           />
+                        </TableCell>
+                        <TableCell>
+                           {organizations.length > 0 ? (
+                              <select 
+                                 value={record.organization} 
+                                 onChange={e => updateRecord(idx, "organization", e.target.value)}
+                                 className="bg-transparent text-[13px] font-medium outline-none cursor-pointer w-full"
+                              >
+                                 <option value="">Select Organization</option>
+                                 {organizations.map((org: string) => (
+                                    <option key={org} value={org}>{org}</option>
+                                 ))}
+                              </select>
+                           ) : (
+                              <Input 
+                                 value={record.organization} 
+                                 onChange={e => updateRecord(idx, "organization", e.target.value)}
+                                 className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 text-[13px]"
+                                 placeholder="Organization"
+                              />
+                           )}
+                        </TableCell>
+                        <TableCell>
+                           <select 
+                              value={record.disabilityStatus} 
+                              onChange={e => updateRecord(idx, "disabilityStatus", e.target.value)}
+                              className="bg-transparent text-[13px] font-medium outline-none cursor-pointer"
+                           >
+                              <option value="None">None</option>
+                              <option value="Visual">Visual</option>
+                              <option value="Mental">Mental</option>
+                              <option value="Physical">Physical</option>
+                              <option value="Hearing">Hearing</option>
+                              <option value="Speech/Other">Speech/Other</option>
+                           </select>
+                        </TableCell>
+                        <TableCell>
+                           <Input 
+                              value={record.responsibility} 
+                              onChange={e => updateRecord(idx, "responsibility", e.target.value)}
+                              className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 text-[13px]"
+                              placeholder="e.g. Trainee"
+                           />
+                        </TableCell>
+                        <TableCell>
+                           <div className="space-y-1">
+                              <Input 
+                                 value={record.email} 
+                                 onChange={e => updateRecord(idx, "email", e.target.value)}
+                                 className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-7 text-[11px]"
+                                 placeholder="Email"
+                              />
+                              <Input 
+                                 value={record.phone} 
+                                 onChange={e => updateRecord(idx, "phone", e.target.value)}
+                                 className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-7 text-[11px]"
+                                 placeholder="Phone"
+                              />
+                           </div>
+                        </TableCell>
+                        <TableCell>
+                           <div className="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button 
+                                 onClick={async () => {
+                                    const newRecords = records.filter((_, i) => i !== idx);
+                                    await saveRecords.mutateAsync({ nodeId: activityId, records: newRecords });
+                                 }}
+                                 className="p-2 text-gray-300 hover:text-red-500 transition-colors"
+                              >
+                                 <Trash2 size={14} />
+                              </button>
+                           </div>
+                        </TableCell>
+                     </TableRow>
+                  ))}
+                  {(records || []).length === 0 && (
+                     <TableRow>
+                        <TableCell colSpan={8} className="p-32 text-center">
+                           <div className="flex flex-col items-center gap-3">
+                              <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                                 <Users size={24} />
+                              </div>
+                              <p className="text-gray-400 italic text-[14px]">No participants recorded yet.</p>
+                              <Button onClick={handleAddParticipant} variant="link" className="text-primary font-bold">Add the first participant</Button>
+                           </div>
+                        </TableCell>
+                     </TableRow>
+                  )}
+               </TableBody>
+            </Table>
+         </div>
+      </div>
+   );
+}
+
+function ResultsSection({ activity, project }: { activity: any, project: any }) {
+   const updateNode = useUpdateLogframeNode();
+   const [actualValue, setActualValue] = useState(activity.actualValue || 0);
+   const [disaggregationValues, setDisaggregationValues] = useState<Record<string, number>>({});
+   
+   const organizations = project?.metadata?.projectLists?.find((l: any) => 
+      l.title.toLowerCase().includes("organization") || l.title.toLowerCase().includes("partner")
+   )?.items || [];
+
+   const disabilityTypes = ["Visual", "Mental", "Physical", "Hearing", "Speech/Other", "None (No disability)"];
+
+   const genderSum = (disaggregationValues["gender-male"] || 0) + (disaggregationValues["gender-female"] || 0);
+   const ageSum = (disaggregationValues["age-under30"] || 0) + (disaggregationValues["age-above30"] || 0);
+   const disabilitySum = disabilityTypes.reduce((sum, type) => sum + (disaggregationValues[`disability-${type.toLowerCase()}`] || 0), 0);
+   const orgSum = organizations.reduce((sum, org) => sum + (disaggregationValues[`org-${org}`] || 0), 0);
+
+   const variance = actualValue - (activity.targetValue || 0);
+
+   const handleSave = async () => {
+      try {
+         await updateNode.mutateAsync({
+            id: activity.id,
+            actualValue: actualValue,
+            projectId: activity.projectId
+         });
+      } catch (err) {
+         console.error("Failed to save results", err);
+      }
+   };
+
+   const saveDisaggregations = useSaveDisaggregations();
+
+   const handleUpdateDisaggregations = async () => {
+      const data: any[] = [];
+      
+      // Gender
+      data.push({ type: "GENDER", category: "Male", value: disaggregationValues["gender-male"] || 0 });
+      data.push({ type: "GENDER", category: "Female", value: disaggregationValues["gender-female"] || 0 });
+      
+      // Age
+      data.push({ type: "AGE", category: "<30", value: disaggregationValues["age-under30"] || 0 });
+      data.push({ type: "AGE", category: ">30", value: disaggregationValues["age-above30"] || 0 });
+      
+      // Disability
+      disabilityTypes.forEach(type => {
+         data.push({ type: "DISABILITY", category: type, value: disaggregationValues[`disability-${type.toLowerCase()}`] || 0 });
+      });
+      
+      // Organization
+      organizations.forEach(org => {
+         data.push({ type: "ORGANIZATION", category: org, value: disaggregationValues[`org-${org}`] || 0 });
+      });
+      
+      try {
+         await saveDisaggregations.mutateAsync({
+            nodeId: activity.id,
+            disaggregations: data
+         });
+      } catch (err) {
+         console.error("Failed to save disaggregations", err);
+      }
+   };
+
+   const updateDisaggregation = (key: string, value: number) => {
+      setDisaggregationValues(prev => ({ ...prev, [key]: value }));
+   };
+
+   return (
+      <div className="space-y-6 animate-fade-in">
+         {/* Performance Card */}
+         <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-50">
+               <h3 className="text-[16px] font-bold text-gray-700">Activity Performance</h3>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-stretch">
+               <div className="lg:col-span-2 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className="space-y-1">
+                        <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Unit</Label>
+                        <div className="text-[14px] font-bold text-gray-700">{activity.unit || "NUMBER"}</div>
+                     </div>
+                     <div className="space-y-1">
+                        <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Target</Label>
+                        <div className="text-[20px] font-black text-gray-800">{activity.targetValue || 0}</div>
+                     </div>
+                  </div>
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Actual Value</Label>
+                     <div className="flex gap-2">
+                        <div className="relative flex-1">
+                           <Input 
+                              type="number" 
+                              value={actualValue} 
+                              onChange={e => setActualValue(Number(e.target.value))} 
+                              className="text-[20px] font-black text-primary h-11 border-primary/20 focus:border-primary pr-28 bg-primary/5"
+                           />
+                           <div className={cn(
+                              "absolute -bottom-6 left-0 flex items-center gap-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider transition-all",
+                              variance >= 0 ? "text-green-600 bg-green-50" : "text-red-600 bg-red-50"
+                           )}>
+                              <span>Variance: {variance > 0 ? `+${variance}` : variance}</span>
+                              {variance < 0 && <AlertCircle size={8} className="animate-pulse" />}
+                           </div>
+                           {genderSum > 0 && genderSum !== actualValue && (
+                              <Button 
+                                 onClick={() => setActualValue(genderSum)}
+                                 variant="ghost" 
+                                 size="sm" 
+                                 className="absolute right-1 top-1/2 -translate-y-1/2 h-8 text-[9px] font-bold text-amber-600 hover:bg-amber-100"
+                              >
+                                 USE SUM ({genderSum})
+                              </Button>
+                           )}
+                        </div>
+                        <Button 
+                           onClick={handleSave} 
+                           className="h-11 px-6 bg-primary text-white font-bold rounded-xl shadow-md active:scale-95 transition-all" 
+                           disabled={updateNode.isPending}
+                        >
+                           {updateNode.isPending ? <Loader2 className="animate-spin" size={18} /> : (updateNode.isSuccess ? "Saved!" : "Save")}
+                        </Button>
+                     </div>
+                  </div>
+               </div>
+
+               <div className="flex flex-col items-center justify-center p-4 bg-gray-50/50 rounded-2xl border border-gray-100 shadow-sm">
+                  <div className="relative w-24 h-24">
+                     <svg className="w-full h-full transform -rotate-90">
+                        <circle cx="48" cy="48" r="42" stroke="#f1f5f9" strokeWidth="8" fill="transparent" />
+                        <circle 
+                           cx="48" cy="48" r="42" stroke="currentColor" strokeWidth="8" fill="transparent" 
+                           strokeDasharray={263.8} 
+                           strokeDashoffset={263.8 - (263.8 * Math.min(100, ((actualValue / activity.targetValue) * 100) || 0)) / 100}
+                           className="text-primary transition-all duration-1000 ease-out"
+                        />
+                     </svg>
+                     <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="text-[18px] font-black text-gray-800 leading-none">
+                           {activity.targetValue > 0 ? Math.round((actualValue / activity.targetValue) * 100) : 0}%
+                        </span>
+                        <span className="text-[8px] font-bold text-gray-400 uppercase mt-1">Progress</span>
+                     </div>
+                  </div>
+               </div>
+
+               <div className="flex flex-col p-4 bg-gray-50/50 rounded-2xl border border-gray-100 space-y-3 shadow-inner">
+                  <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2 flex items-center justify-between">
+                     Integrity Summary
+                     <Badge variant="outline" className="text-[9px] font-black border-primary/20 text-primary bg-white h-5 px-2">VALIDATION</Badge>
+                  </Label>
+                     <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                           <span className="text-[11px] font-medium text-gray-500">Target Value</span>
+                           <span className="text-[13px] font-black text-gray-800">{activity.targetValue || 0}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                           <span className="text-[11px] font-medium text-gray-500">Reported Actual</span>
+                           <span className="text-[13px] font-black text-primary">{actualValue}</span>
+                        </div>
+                     <div className="pt-2 border-t border-gray-100 space-y-2">
+                        <div className="flex items-center justify-between">
+                           <span className="text-[11px] font-medium text-gray-500">Gender</span>
+                           <div className="flex items-center gap-2">
+                              <span className={cn("text-[13px] font-black", (genderSum > 0 && genderSum === actualValue) ? "text-green-600" : (genderSum > 0 ? "text-amber-600" : "text-gray-400"))}>
+                                 {genderSum}
+                              </span>
+                              {genderSum > 0 && genderSum !== actualValue && <AlertCircle size={10} className="text-amber-500 animate-pulse" />}
+                           </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                           <span className="text-[11px] font-medium text-gray-500">Age Range</span>
+                           <div className="flex items-center gap-2">
+                              <span className={cn("text-[13px] font-black", (ageSum > 0 && ageSum === actualValue) ? "text-green-600" : (ageSum > 0 ? "text-amber-600" : "text-gray-400"))}>
+                                 {ageSum}
+                              </span>
+                              {ageSum > 0 && ageSum !== actualValue && <AlertCircle size={10} className="text-amber-500 animate-pulse" />}
+                           </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                           <span className="text-[11px] font-medium text-gray-500">Disability</span>
+                           <div className="flex items-center gap-2">
+                              <span className={cn("text-[13px] font-black", (disabilitySum > 0 && disabilitySum === actualValue) ? "text-green-600" : (disabilitySum > 0 ? "text-amber-600" : "text-gray-400"))}>
+                                 {disabilitySum}
+                              </span>
+                              {disabilitySum > 0 && disabilitySum !== actualValue && <AlertCircle size={10} className="text-amber-500 animate-pulse" />}
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+
+         {/* Disaggregation Card */}
+         <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm">
+            <h3 className="text-[16px] font-bold text-gray-700 mb-6 flex items-center gap-2">
+               <Users size={18} className="text-primary" />
+               Breakdown by Category
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+               {/* Gender Disaggregation */}
+               <div className={cn(
+                  "space-y-3 p-4 rounded-xl border transition-all",
+                  genderSum > 0 && genderSum !== actualValue ? "border-amber-200 bg-amber-50/20" : "border-gray-50 bg-gray-50/30"
+               )}>
+                  <div className="flex items-center justify-between mb-1">
+                     <div className="flex items-center gap-2">
+                        <Users size={14} className="text-primary" />
+                        <Label className="text-[12px] font-bold text-gray-700">Gender</Label>
+                     </div>
+                     {genderSum > 0 && genderSum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />}
+                  </div>
+                  <div className="space-y-2">
+                     <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
+                        <span className="text-[11px] font-medium text-gray-500">Male</span>
+                        <Input type="number" 
+                           value={disaggregationValues["gender-male"] || 0}
+                           onChange={e => updateDisaggregation("gender-male", Number(e.target.value))}
+                           className="w-24 h-7 text-right font-bold text-[12px]" 
+                        />
+                     </div>
+                     <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
+                        <span className="text-[11px] font-medium text-gray-500">Female</span>
+                        <Input type="number" 
+                           value={disaggregationValues["gender-female"] || 0}
+                           onChange={e => updateDisaggregation("gender-female", Number(e.target.value))}
+                           className="w-24 h-7 text-right font-bold text-[12px]" 
+                        />
+                     </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-gray-100/50">
+                     <span className="text-[10px] font-bold text-gray-400 uppercase">Sum</span>
+                     <span className={cn("text-[13px] font-black", genderSum === actualValue ? "text-primary" : "text-amber-600")}>{genderSum}</span>
+                  </div>
+               </div>
+
+               {/* Age Disaggregation */}
+               <div className={cn(
+                  "space-y-3 p-4 rounded-xl border transition-all",
+                  ageSum > 0 && ageSum !== actualValue ? "border-amber-200 bg-amber-50/20" : "border-gray-50 bg-gray-50/30"
+               )}>
+                  <div className="flex items-center justify-between mb-1">
+                     <div className="flex items-center gap-2">
+                        <Calendar size={14} className="text-primary" />
+                        <Label className="text-[12px] font-bold text-gray-700">Age Range</Label>
+                     </div>
+                     {ageSum > 0 && ageSum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />}
+                  </div>
+                  <div className="space-y-2">
+                     <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
+                        <span className="text-[11px] font-medium text-gray-500">Under 30</span>
+                        <Input type="number" 
+                           value={disaggregationValues["age-under30"] || 0}
+                           onChange={e => updateDisaggregation("age-under30", Number(e.target.value))}
+                           className="w-24 h-7 text-right font-bold text-[12px]" 
+                        />
+                     </div>
+                     <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
+                        <span className="text-[11px] font-medium text-gray-500">30+</span>
+                        <Input type="number" 
+                           value={disaggregationValues["age-above30"] || 0}
+                           onChange={e => updateDisaggregation("age-above30", Number(e.target.value))}
+                           className="w-24 h-7 text-right font-bold text-[12px]" 
+                        />
+                     </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-gray-100/50">
+                     <span className="text-[10px] font-bold text-gray-400 uppercase">Sum</span>
+                     <span className={cn("text-[13px] font-black", ageSum === actualValue ? "text-primary" : "text-amber-600")}>{ageSum}</span>
+                  </div>
+               </div>
+
+                {/* Disability Disaggregation */}
+                <div className={cn(
+                   "space-y-3 p-4 rounded-xl border transition-all",
+                   disabilitySum > 0 && disabilitySum !== actualValue ? "border-amber-200 bg-amber-50/20" : "border-gray-50 bg-gray-50/30"
+                )}>
+                   <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2">
+                         <AlertCircle size={14} className="text-primary" />
+                         <Label className="text-[12px] font-bold text-gray-700">Disability</Label>
+                      </div>
+                      {disabilitySum > 0 && disabilitySum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />}
+                   </div>
+                   <div className="space-y-2">
+                      {disabilityTypes.map(type => (
+                         <div key={type} className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
+                            <span className="text-[11px] font-medium text-gray-500 truncate mr-2">{type}</span>
+                            <Input type="number" 
+                               value={disaggregationValues[`disability-${type.toLowerCase()}`] || 0}
+                               onChange={e => updateDisaggregation(`disability-${type.toLowerCase()}`, Number(e.target.value))}
+                               className="w-24 h-7 text-right font-bold text-[12px]" 
+                            />
+                         </div>
+                      ))}
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-100/50">
+                         <span className="text-[10px] font-bold text-gray-400 uppercase">Sum</span>
+                         <span className={cn("text-[13px] font-black", disabilitySum === actualValue ? "text-primary" : "text-amber-600")}>{disabilitySum}</span>
+                      </div>
+                   </div>
+                </div>
+
+                {/* Organization Disaggregation */}
+                <div className="space-y-3 p-4 rounded-xl border border-gray-50 bg-gray-50/30">
+                   <div className="flex items-center gap-2 mb-1">
+                      <Globe size={14} className="text-primary" />
+                      <Label className="text-[12px] font-bold text-gray-700">Organization</Label>
+                   </div>
+                   <div className="space-y-2">
+                      {organizations.map((org: string) => (
+                         <div key={org} className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
+                            <span className="text-[11px] font-medium text-gray-500 truncate mr-2">{org}</span>
+                            <Input type="number" 
+                               value={disaggregationValues[`org-${org}`] || 0}
+                               onChange={e => updateDisaggregation(`org-${org}`, Number(e.target.value))}
+                               className="w-24 h-7 text-right font-bold text-[12px]" 
+                            />
+                         </div>
+                      ))}
+                      {organizations.length === 0 && (
+                         <div className="text-center py-4 text-gray-400 italic text-[10px]">
+                            None defined.
+                         </div>
+                      )}
+                   </div>
+                </div>
+            </div>
+            
+            <div className="mt-6 pt-4 border-t border-gray-50 flex items-center justify-end">
+                <Button 
+                   onClick={handleUpdateDisaggregations}
+                   disabled={saveDisaggregations.isPending}
+                   className="bg-primary px-8 h-11 text-white font-bold rounded-xl shadow-lg shadow-primary/20"
+                >
+                   {saveDisaggregations.isPending ? <Loader2 className="animate-spin" size={16} /> : (saveDisaggregations.isSuccess ? "Breakdowns Saved!" : "Save All Breakdowns")}
+                </Button>
+            </div>
+         </div>
+      </div>
+   );
 }

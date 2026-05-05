@@ -1,0 +1,7 @@
+Type,ParentCode,Code,Title,Baseline,BaselineDate,Target,Unit,Frequency,DataType,Direction,Description
+"GOAL","","G1","Reduce regional poverty and increase socio-economic resilience","","","","","","","","Main goal for poverty reduction"
+"OUTCOME","G1","OC1","Increased access to quality primary education","","","","","","","","Education outcome"
+"INDICATOR","OC1","","% of youth completing primary education","45","2024-01-01","85","%","Annual","PERCENTAGE","INCREASING","Percentage of youth aged 12-18 completing primary education"
+"OUTPUT","OC1","OP1","New eco-friendly schools constructed and equipped","","","","","","","","School construction output"
+"INDICATOR","OP1","","Number of classrooms built","0","2024-01-01","12","Classrooms","Quarterly","NUMBER","INCREASING","Total number of new classrooms constructed"
+"ACTIVITY","OP1","A1","Site selection and environmental impact assessment","","","","","","","","Initial site assessment activity"

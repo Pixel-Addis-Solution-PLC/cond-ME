@@ -13,8 +13,8 @@ import { FormDefinition } from "./entities/FormDefinition";
 import { FormRecord } from "./entities/FormRecord";
 import { Report } from "./entities/Report";
 import { Attachment } from "./entities/Attachment";
-import { AttendanceSession } from "./entities/AttendanceSession";
 import { AttendanceRecord } from "./entities/AttendanceRecord";
+import { ActivityDisaggregation } from "./entities/ActivityDisaggregation";
 import * as dotenv from "dotenv";
 
 dotenv.config();
@@ -42,9 +42,9 @@ export const AppDataSource = new DataSource({
     FormRecord,
     Report,
     Attachment,
-    AttendanceSession,
     AttendanceRecord,
+    ActivityDisaggregation,
   ],
   migrations: [],
   subscribers: [],
-});
+}); 

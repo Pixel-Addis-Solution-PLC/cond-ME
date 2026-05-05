@@ -18,6 +18,12 @@ export enum LogframeNodeType {
   ACTIVITY = "ACTIVITY"
 }
 
+export enum MeasuringUnit {
+  NUMBER = "NUMBER",
+  PERCENTAGE = "PERCENTAGE",
+  EVENT = "EVENT"
+}
+
 @Entity("logframe_nodes")
 export class LogframeNode {
   @PrimaryGeneratedColumn("uuid")
@@ -58,6 +64,25 @@ export class LogframeNode {
 
   @OneToMany(() => Indicator, (indicator: any) => indicator.node)
   indicators: Indicator[];
+
+  @OneToMany("ActivityDisaggregation", "node")
+  disaggregations: any[];
+
+  @OneToMany("AttendanceRecord", "node")
+  attendanceRecords: any[];
+
+  @Column({
+    type: "enum",
+    enum: MeasuringUnit,
+    nullable: true
+  })
+  unit: MeasuringUnit;
+
+  @Column({ type: "decimal", precision: 15, scale: 2, nullable: true })
+  targetValue: number;
+
+  @Column({ type: "decimal", precision: 15, scale: 2, nullable: true })
+  actualValue: number;
 
   @Column({ type: "simple-json", nullable: true })
   metadata: Record<string, any>;

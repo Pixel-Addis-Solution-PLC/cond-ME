@@ -33,7 +33,7 @@ export class AttachmentController {
       const file = req.file;
       if (!file) return res.status(400).json({ message: "No file uploaded" });
 
-      const { projectId, nodeId, uploadedById } = req.body;
+      const { projectId, nodeId, uploadedById, title } = req.body;
 
       const mimeType = file.mimetype;
       const type = mimeType.startsWith("image/")
@@ -41,7 +41,7 @@ export class AttachmentController {
         : AttachmentType.FILE;
 
       const attachment = this.repo.create({
-        name: file.originalname,
+        name: title || file.originalname,
         type,
         url: `/uploads/${file.filename}`,
         mimeType,

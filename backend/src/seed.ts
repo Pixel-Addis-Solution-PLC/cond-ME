@@ -14,7 +14,6 @@ import { Indicator } from "./entities/Indicator";
 import { IndicatorResult } from "./entities/IndicatorResult";
 import { FormRecord } from "./entities/FormRecord";
 import { Report } from "./entities/Report";
-import { AttendanceSession } from "./entities/AttendanceSession";
 import { AttendanceRecord } from "./entities/AttendanceRecord";
 
 dotenv.config();
@@ -35,7 +34,7 @@ const SeedDataSource = new DataSource({
     SystemList, SystemListItem,
     FormDefinition, FormRecord,
     Report, Attachment,
-    AttendanceSession, AttendanceRecord,
+    AttendanceRecord,
   ],
 });
 
