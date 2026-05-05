@@ -26,7 +26,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USER || "root",
   password: process.env.DB_PASS || "",
   database: process.env.DB_NAME || "logalto_db",
-  synchronize: true, // Auto-create tables for dev
+  synchronize: false, // Auto-create tables for dev
   logging: true,
   entities: [
     Project, 

@@ -252,6 +252,13 @@ export default function ActivityDetail() {
       <div className="bg-white border-b border-gray-100 px-8 py-3 shrink-0 flex items-center justify-between shadow-sm z-20">
         <div className="flex items-center gap-5">
            <button 
+             onClick={() => navigate(`/projects/${id}/activities`)}
+             className="text-gray-400 hover:text-primary transition-all duration-200 hover:scale-110 active:scale-95"
+             title="Back to Activities"
+           >
+              <ArrowLeft size={20} strokeWidth={2} />
+           </button>
+           <button 
              onClick={() => toggleFavorite.mutate(activity)}
              className={cn(
                "transition-all duration-200 hover:scale-110 active:scale-95",
@@ -1297,9 +1304,10 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
          data.push({ type: "DISABILITY", category: type, value: disaggregationValues[`disability-${type.toLowerCase()}`] || 0 });
       });
       
-      // Organization
-      organizations.forEach(org => {
-         data.push({ type: "ORGANIZATION", category: org, value: disaggregationValues[`org-${org}`] || 0 });
+      // Organization - Save all keys starting with org- (both predefined and custom)
+      Object.keys(disaggregationValues).filter(k => k.startsWith("org-")).forEach(key => {
+         const orgName = key.replace("org-", "");
+         data.push({ type: "ORGANIZATION", category: orgName, value: disaggregationValues[key] || 0 });
       });
       
       try {
@@ -1522,6 +1530,7 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                         <Input type="number" 
                            value={disaggregationValues["gender-male"] || 0}
                            onChange={e => updateDisaggregation("gender-male", Number(e.target.value))}
+                           onFocus={(e) => e.target.select()}
                            className="w-24 h-7 text-right font-bold text-[12px]" 
                         />
                      </div>
@@ -1530,6 +1539,7 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                         <Input type="number" 
                            value={disaggregationValues["gender-female"] || 0}
                            onChange={e => updateDisaggregation("gender-female", Number(e.target.value))}
+                           onFocus={(e) => e.target.select()}
                            className="w-24 h-7 text-right font-bold text-[12px]" 
                         />
                      </div>
@@ -1558,6 +1568,7 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                         <Input type="number" 
                            value={disaggregationValues["age-under30"] || 0}
                            onChange={e => updateDisaggregation("age-under30", Number(e.target.value))}
+                           onFocus={(e) => e.target.select()}
                            className="w-24 h-7 text-right font-bold text-[12px]" 
                         />
                      </div>
@@ -1566,6 +1577,7 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                         <Input type="number" 
                            value={disaggregationValues["age-above30"] || 0}
                            onChange={e => updateDisaggregation("age-above30", Number(e.target.value))}
+                           onFocus={(e) => e.target.select()}
                            className="w-24 h-7 text-right font-bold text-[12px]" 
                         />
                      </div>
@@ -1607,6 +1619,7 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                             <Input type="number" 
                                value={disaggregationValues[`disability-${type.toLowerCase()}`] || 0}
                                onChange={e => updateDisaggregation(`disability-${type.toLowerCase()}`, Number(e.target.value))}
+                               onFocus={(e) => e.target.select()}
                                className="w-24 h-7 text-right font-bold text-[12px]" 
                             />
                          </div>
@@ -1636,23 +1649,75 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                           </Button>
                        )}
                    </div>
-                   <div className="space-y-2">
-                      {organizations.map((org: string) => (
-                         <div key={org} className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
-                            <span className="text-[11px] font-medium text-gray-500 truncate mr-2">{org}</span>
-                            <Input type="number" 
-                               value={disaggregationValues[`org-${org}`] || 0}
-                               onChange={e => updateDisaggregation(`org-${org}`, Number(e.target.value))}
-                               className="w-24 h-7 text-right font-bold text-[12px]" 
-                            />
-                         </div>
-                      ))}
-                      {organizations.length === 0 && (
-                         <div className="text-center py-4 text-gray-400 italic text-[10px]">
-                            None defined.
-                         </div>
-                      )}
-                   </div>
+                       <div className="space-y-2">
+                       {Object.keys(disaggregationValues).filter(k => k.startsWith("org-")).map(key => {
+                          const orgName = key.replace("org-", "");
+                          return (
+                             <div key={key} className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100 group">
+                                <span className="text-[11px] font-medium text-gray-500 truncate mr-2">{orgName}</span>
+                                <div className="flex items-center gap-2">
+                                   <Input type="number" 
+                                      value={disaggregationValues[key] || 0}
+                                      onChange={e => updateDisaggregation(key, Number(e.target.value))}
+                                      onFocus={(e) => e.target.select()}
+                                      className="w-20 h-7 text-right font-bold text-[12px]" 
+                                   />
+                                   {!organizations.includes(orgName) && (
+                                      <button 
+                                         onClick={() => {
+                                            const newVals = { ...disaggregationValues };
+                                            delete newVals[key];
+                                            setDisaggregationValues(newVals);
+                                         }}
+                                         className="p-1 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                                      >
+                                         <Trash2 size={12} />
+                                      </button>
+                                   )}
+                                </div>
+                             </div>
+                          );
+                       })}
+                       
+                       <div className="pt-2">
+                          <div className="flex gap-2">
+                             <Input 
+                                placeholder="Add Organization..." 
+                                className="h-8 text-[11px]"
+                                onKeyDown={(e) => {
+                                   if (e.key === 'Enter') {
+                                      const val = e.currentTarget.value.trim();
+                                      if (val) {
+                                         updateDisaggregation(`org-${val}`, 0);
+                                         e.currentTarget.value = "";
+                                      }
+                                   }
+                                }}
+                             />
+                             <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-8 px-2"
+                                onClick={(e) => {
+                                   const input = (e.currentTarget.previousSibling as HTMLInputElement);
+                                   const val = input.value.trim();
+                                   if (val) {
+                                      updateDisaggregation(`org-${val}`, 0);
+                                      input.value = "";
+                                   }
+                                }}
+                             >
+                                <Plus size={14} />
+                             </Button>
+                          </div>
+                       </div>
+
+                       {Object.keys(disaggregationValues).filter(k => k.startsWith("org-")).length === 0 && (
+                          <div className="text-center py-4 text-gray-400 italic text-[10px]">
+                             None defined. Add your first partner organization above.
+                          </div>
+                       )}
+                    </div>
                 </div>
             </div>
             

@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import { AppDataSource } from "../data-source";
 import { AttendanceRecord } from "../entities/AttendanceRecord";
+import { ActivityDisaggregation } from "../entities/ActivityDisaggregation";
+import { Project } from "../entities/Project";
 import { z } from "zod";
 
 const recordSchema = z.object({
@@ -98,10 +100,19 @@ export class AttendanceController {
       }
 
       const records = await query.getMany();
-      console.log(`Aggregating ${records.length} records...`);
-      if (records.length > 0) {
-         console.log("Sample record node:", JSON.stringify(records[0].node, null, 2));
+      
+      // Also fetch disaggregations for the same scope
+      const disRepo = AppDataSource.getRepository(ActivityDisaggregation);
+      let disQuery = disRepo.createQueryBuilder("d")
+        .leftJoinAndSelect("d.node", "node")
+        .leftJoin("node.project", "project");
+      
+      if (nodeId) {
+        disQuery = disQuery.where("d.nodeId = :nodeId", { nodeId });
+      } else if (projectId) {
+        disQuery = disQuery.where("node.projectId = :projectId", { projectId });
       }
+      const disaggregations = await disQuery.getMany();
 
       // Aggregate data
       const stats = {
@@ -110,48 +121,153 @@ export class AttendanceController {
         disability: { None: 0, Visual: 0, Mental: 0, Physical: 0, Hearing: 0, "Speech/Other": 0 },
         organization: {} as Record<string, number>,
         activityType: {} as Record<string, number>,
-        total: records.length,
+        total: 0,
         scope: nodeId ? "activity" : projectId ? "project" : "global"
       };
 
-      records.forEach((r, idx) => {
-        // Gender
-        if (r.gender && (stats.gender as any)[r.gender] !== undefined) (stats.gender as any)[r.gender]++;
-        
-        // Age
-        if (r.age) {
-          if (r.age < 30) stats.age["Under 30"]++;
-          else stats.age["30 and Above"]++;
+      // 1. Process Disaggregations (Primary for Gender, Age, Disability if present)
+      disaggregations.forEach(d => {
+        const val = Number(d.value) || 0;
+        const type = d.type?.toUpperCase();
+        const cat = d.category;
+
+        if (type === "GENDER") {
+          if (cat?.toUpperCase() === "MALE") stats.gender.Male += val;
+          else if (cat?.toUpperCase() === "FEMALE") stats.gender.Female += val;
+        } else if (type === "AGE") {
+          if (cat === "Under 30" || cat === "<30") stats.age["Under 30"] += val;
+          else if (cat === "30 and Above" || cat === ">30") stats.age["30 and Above"] += val;
+        } else if (type === "DISABILITY") {
+          if ((stats.disability as any)[cat] !== undefined) (stats.disability as any)[cat] += val;
+        } else if (type === "ORGANIZATION" && cat) {
+          stats.organization[cat] = (stats.organization[cat] || 0) + val;
         }
 
-        // Disability
-        if (r.disabilityStatus && (stats.disability as any)[r.disabilityStatus] !== undefined) (stats.disability as any)[r.disabilityStatus]++;
-
-        // Organization
-        if (r.organization) {
-          stats.organization[r.organization] = (stats.organization[r.organization] || 0) + 1;
-        }
-
-        // Activity Type
-        let nodeMetadata = (r as any).node?.metadata;
+        // Activity Type from Node
+        let nodeMetadata = d.node?.metadata;
         if (typeof nodeMetadata === "string") {
-           try { nodeMetadata = JSON.parse(nodeMetadata); } catch(e) { nodeMetadata = null; }
-        }
-
-        if (idx < 5) {
-           console.log(`Record ${idx} node metadata:`, nodeMetadata);
+           try { nodeMetadata = JSON.parse(nodeMetadata); } catch(e) {}
         }
         if (nodeMetadata) {
            const types = nodeMetadata.activityTypes || nodeMetadata.activityType;
            if (types) {
               (Array.isArray(types) ? types : [types]).forEach((t: string) => {
-                 stats.activityType[t] = (stats.activityType[t] || 0) + 1;
+                 // We only count each activity once even if multiple disaggregations exist?
+                 // No, usually disaggregations are per activity.
+                 // Wait! If one activity has 2 disaggregations (Gender/Age), we shouldn't double count activity type.
+                 // But stats.activityType is "Reach by activity category", so it should be the total reach.
+                 // So we add 'val' to the activity type.
+                 stats.activityType[t] = (stats.activityType[t] || 0) + (val / 3); // Divided by 3 because we have 3 types usually (Gender, Age, Disability)
+                 // Actually, let's just use the sum of one type to avoid overcounting total reach.
               });
            }
         }
       });
-      
-      console.log("Aggregated activityType stats:", stats.activityType);
+
+      // Recalculate total reach from disaggregations
+      const totalGender = stats.gender.Male + stats.gender.Female;
+      const totalAge = stats.age["Under 30"] + stats.age["30 and Above"];
+      const totalOrg = Object.values(stats.organization).reduce((a, b) => a + (b as number), 0);
+      stats.total = Math.max(totalGender, totalAge, totalOrg, records.length);
+
+      // 2. Process Attendance Records (for Organization and Activity Type fallback)
+      records.forEach((r, idx) => {
+        // Organization (not in disaggregations)
+        if (r.organization) {
+          stats.organization[r.organization] = (stats.organization[r.organization] || 0) + 1;
+        }
+
+        // Fallback for Activity Type if no disaggregations
+        if (disaggregations.length === 0) {
+           let nodeMetadata = (r as any).node?.metadata;
+           if (typeof nodeMetadata === "string") {
+              try { nodeMetadata = JSON.parse(nodeMetadata); } catch(e) {}
+           }
+           if (nodeMetadata) {
+              const types = nodeMetadata.activityTypes || nodeMetadata.activityType;
+              if (types) {
+                 (Array.isArray(types) ? types : [types]).forEach((t: string) => {
+                    stats.activityType[t] = (stats.activityType[t] || 0) + 1;
+                 });
+              }
+           }
+        }
+        
+        // If no disaggregations, use attendance records for gender/age/disability
+        if (disaggregations.length === 0) {
+           if (r.gender && (stats.gender as any)[r.gender] !== undefined) (stats.gender as any)[r.gender]++;
+           if (r.age) {
+             if (r.age < 30) stats.age["Under 30"]++;
+             else stats.age["30 and Above"]++;
+           }
+           if (r.disabilityStatus && (stats.disability as any)[r.disabilityStatus] !== undefined) (stats.disability as any)[r.disabilityStatus]++;
+        }
+      });
+
+      // Normalize activity type distribution if using disaggregations
+      if (disaggregations.length > 0 || records.length > 0) {
+         // Resolve activity type names from project metadata if they are UUIDs
+         let activityTypeLookup: Record<string, string> = {};
+         const targetProjectId = projectId || (disaggregations[0]?.node?.projectId) || (records[0] as any)?.node?.projectId;
+         
+         if (targetProjectId) {
+            const projectRepo = AppDataSource.getRepository(Project);
+            const project = await projectRepo.findOneBy({ id: targetProjectId as string });
+            if (project?.metadata?.projectLists) {
+               const activityTypesList = project.metadata.projectLists.find((l: any) => l.name === "Activity types");
+               if (activityTypesList?.items) {
+                  activityTypesList.items.forEach((item: any) => {
+                     activityTypeLookup[item.id] = item.label || item.name || item.title;
+                  });
+               }
+            }
+         }
+
+         const resolveName = (id: string) => activityTypeLookup[id] || id;
+
+         if (disaggregations.length > 0) {
+            // Sum up disaggregations per node per type
+            const nodeTypeReach: Record<string, Record<string, number>> = {};
+            disaggregations.forEach(d => {
+               const type = d.type?.toUpperCase() || "UNKNOWN";
+               if (!nodeTypeReach[d.nodeId]) nodeTypeReach[d.nodeId] = {};
+               nodeTypeReach[d.nodeId][type] = (nodeTypeReach[d.nodeId][type] || 0) + (Number(d.value) || 0);
+            });
+            
+            // Clear activity type and rebuild from max reach per node
+            stats.activityType = {};
+            const processedNodes = new Set();
+            disaggregations.forEach(d => {
+               if (processedNodes.has(d.nodeId)) return;
+               processedNodes.add(d.nodeId);
+               
+               const reaches = nodeTypeReach[d.nodeId] || {};
+               const reach = Math.max(...Object.values(reaches), 0);
+               
+               let nodeMetadata = d.node?.metadata;
+               if (typeof nodeMetadata === "string") {
+                  try { nodeMetadata = JSON.parse(nodeMetadata); } catch(e) {}
+               }
+               if (nodeMetadata) {
+                  const types = nodeMetadata.activityTypes || nodeMetadata.activityType;
+                  if (types) {
+                     (Array.isArray(types) ? types : [types]).forEach((t: string) => {
+                        const name = resolveName(t);
+                        stats.activityType[name] = (stats.activityType[name] || 0) + reach;
+                     });
+                  }
+               }
+            });
+         } else {
+            // Re-map existing fallback activity types to names
+            const original = { ...stats.activityType };
+            stats.activityType = {};
+            Object.entries(original).forEach(([key, val]) => {
+               const name = resolveName(key);
+               stats.activityType[name] = (stats.activityType[name] || 0) + val;
+            });
+         }
+      }
 
       return res.json(stats);
     } catch (e) {

@@ -140,13 +140,13 @@ export default function Projects() {
         <Table className="border-collapse">
           <TableHeader>
             <TableRow className="hover:bg-transparent bg-gray-50/50">
-              <TableHead className="w-[320px] px-6 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Project Info</TableHead>
-              <TableHead className="px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status</TableHead>
-              <TableHead className="px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Duration</TableHead>
-              <TableHead className="px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider text-right">Budget</TableHead>
-              <TableHead className="px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Progress</TableHead>
-              <TableHead className="px-4 py-4 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Stats</TableHead>
-              <TableHead className="w-[80px] px-4 py-4 text-right">Actions</TableHead>
+              <TableHead className="w-[320px] px-6 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Project Info</TableHead>
+              <TableHead className="px-4 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status</TableHead>
+              <TableHead className="px-4 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Duration</TableHead>
+              <TableHead className="px-4 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider text-right">Budget</TableHead>
+              <TableHead className="px-4 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Progress</TableHead>
+              <TableHead className="px-4 py-2.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Stats</TableHead>
+              <TableHead className="w-[80px] px-4 py-2.5 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -156,23 +156,23 @@ export default function Projects() {
                 onClick={() => navigate(`/projects/${p.id}`)}
                 className="group cursor-pointer border-b border-gray-100 hover:bg-gray-50/50 transition-colors"
               >
-                <TableCell className="px-6 py-4">
+                <TableCell className="px-6 py-2">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
                       <span className="text-[12px] font-bold text-gray-500 uppercase">
                         {p.title.substring(0, 2)}
                       </span>
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="text-[10px] font-bold text-gray-400 uppercase tracking-tight mb-0.5">{p.code}</div>
-                      <div className="text-[13px] font-bold text-gray-900 truncate group-hover:text-primary transition-colors">{p.title}</div>
+                      <div className="text-[13px] font-bold text-gray-900 group-hover:text-primary transition-colors leading-snug break-words">{p.title}</div>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-4">
+                <TableCell className="px-4 py-2">
                   <StatusBadge status={p.status} />
                 </TableCell>
-                <TableCell className="px-4 py-4">
+                <TableCell className="px-4 py-2">
                   <div className="flex flex-col gap-0.5">
                     <div className="text-[12px] font-bold text-gray-700">
                       {formatDate(p.startDate)}
@@ -182,13 +182,13 @@ export default function Projects() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-4 text-right">
+                <TableCell className="px-4 py-2 text-right">
                   <div className="text-[13px] font-bold text-gray-900">
                     {p.budget ? formatCurrency(p.budget) : "—"}
                   </div>
                   <div className="text-[10px] font-medium text-gray-400 uppercase">USD</div>
                 </TableCell>
-                <TableCell className="px-4 py-4 min-w-[140px]">
+                <TableCell className="px-4 py-2 min-w-[140px]">
                   {(() => {
                     const progress = p.progress ?? 0;
                     return (
@@ -201,7 +201,7 @@ export default function Projects() {
                     );
                   })()}
                 </TableCell>
-                <TableCell className="px-4 py-4">
+                <TableCell className="px-4 py-2">
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1.5" title="Indicators">
                       <BarChart3 size={13} className="text-primary" />
@@ -209,7 +209,7 @@ export default function Projects() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-4 text-right">
+                <TableCell className="px-4 py-2 text-right">
                   <div className="flex items-center justify-end gap-1 transition-all">
                     <PermissionGate permission="projects.edit">
                       <Button 

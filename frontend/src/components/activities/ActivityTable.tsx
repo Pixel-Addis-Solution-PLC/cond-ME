@@ -18,6 +18,13 @@ import {
   TableHeader,
   TableRow,
 } from "../../components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog";
+import { useState } from "react";
 
 interface Activity {
   id: string;
@@ -57,7 +64,9 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function ActivityTable({ activities, projectId, onEdit, onDelete, onCopy, onChat, onToggleFavorite }: ActivityTableProps) {
+  // Fetch users for assignee names
   const { data: users } = useUsers();
+  const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
 
   const getAssigneeName = (userId?: string) => {
     if (!userId) return "-";
@@ -97,21 +106,38 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                 onClick={() => window.location.href = `/projects/${projectId}/activities/${activity.id}`}
                 className="group hover:bg-gray-50/30 transition-all cursor-pointer"
               >
-                <TableCell className="px-6 py-4 pl-12 relative">
-                  <Star 
-                    size={14} 
-                    onClick={(e) => { e.stopPropagation(); onToggleFavorite(activity); }}
-                    className={cn(
-                      "absolute left-4 top-1/2 -translate-y-1/2 transition-colors cursor-pointer",
-                      activity.metadata?.isFavorite ? "text-yellow-400 fill-yellow-400" : "text-gray-200 hover:text-yellow-400/60"
-                    )} 
-                  />
-                  <Link 
-                    to={`/projects/${projectId}/activities/${activity.id}`}
-                    className="text-[13px] font-bold text-gray-800 tracking-tight hover:text-primary transition-colors"
-                  >
-                    {activity.code} - {activity.title}
-                  </Link>
+                <TableCell className="px-6 py-4 pl-12 relative min-w-[300px]">
+                  <div className="flex flex-col gap-0.5 max-w-[280px]">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-bold text-primary/40 uppercase tracking-widest">{activity.code}</span>
+                      <Star 
+                        size={12} 
+                        onClick={(e) => { e.stopPropagation(); onToggleFavorite(activity); }}
+                        className={cn(
+                          "transition-colors cursor-pointer",
+                          activity.metadata?.isFavorite ? "text-yellow-400 fill-yellow-400" : "text-gray-200 hover:text-yellow-400/60"
+                        )} 
+                      />
+                    </div>
+                    <div className="relative group/title">
+                      <Link 
+                        to={`/projects/${projectId}/activities/${activity.id}`}
+                        className="text-[13px] font-bold text-gray-800 tracking-tight hover:text-primary transition-colors line-clamp-1 block"
+                      >
+                        {activity.title}
+                      </Link>
+                      {activity.title.length > 40 && (
+                        <div className="absolute left-0 -bottom-4 opacity-0 group-hover/title:opacity-100 transition-opacity z-50">
+                           <button 
+                             onClick={(e) => { e.stopPropagation(); setSelectedTitle(activity.title); }} 
+                             className="text-[9px] font-bold text-primary hover:underline bg-white px-1 shadow-sm border border-gray-100 rounded"
+                           >
+                             more...
+                           </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </TableCell>
                 <TableCell className="px-6 py-4 text-center text-[11px] text-gray-500 font-bold uppercase tracking-tight">
                   {activity.metadata?.plannedTimeline?.[0]?.startDate || activity.metadata?.startDate || "—"}
@@ -165,16 +191,18 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="px-6 py-4 text-xs text-gray-400 italic">
-                  {(() => {
-                    const locs = activity.metadata?.locations;
-                    if (!locs || locs.length === 0) return "-";
-                    return locs.map(l => {
-                      if (typeof l === "string") return l;
-                      const parts = [l.region, l.city, l.woreda, l.kebele].filter(Boolean);
-                      return parts.join(", ");
-                    }).join(" · ");
-                  })()}
+                <TableCell className="px-6 py-4 text-xs text-gray-400 italic max-w-[150px]">
+                  <div className="line-clamp-1">
+                    {(() => {
+                      const locs = activity.metadata?.locations;
+                      if (!locs || locs.length === 0) return "-";
+                      return locs.map(l => {
+                        if (typeof l === "string") return l;
+                        const parts = [l.region, l.city, l.woreda, l.kebele].filter(Boolean);
+                        return parts.join(", ");
+                      }).join(" · ");
+                    })()}
+                  </div>
                 </TableCell>
                 <TableCell className="px-6 py-4 text-xs text-gray-700 font-medium whitespace-nowrap">
                    {getAssigneeName(activity.metadata?.assignee)}
@@ -224,6 +252,24 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
           )}
         </TableBody>
       </Table>
+
+      <Dialog open={!!selectedTitle} onOpenChange={(open) => !open && setSelectedTitle(null)}>
+        <DialogContent className="sm:max-w-md rounded-2xl p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className="px-8 py-6 bg-primary/5 border-b border-primary/10">
+            <DialogTitle className="text-[18px] font-bold text-primary">Full Activity Description</DialogTitle>
+          </DialogHeader>
+          <div className="p-8">
+            <p className="text-[15px] text-gray-600 leading-relaxed">
+              {selectedTitle}
+            </p>
+            <div className="flex justify-end pt-6">
+              <Button onClick={() => setSelectedTitle(null)} className="rounded-xl px-8 h-10 bg-primary hover:bg-primary/90 text-white font-bold">
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

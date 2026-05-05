@@ -5,6 +5,17 @@ import { Project } from "./entities/Project";
 import { LogframeNode, LogframeNodeType } from "./entities/LogframeNode";
 import { Indicator, IndicatorDataType, IndicatorDirection } from "./entities/Indicator";
 import { IndicatorResult } from "./entities/IndicatorResult";
+import { AttendanceRecord } from "./entities/AttendanceRecord";
+import { ActivityDisaggregation } from "./entities/ActivityDisaggregation";
+import { User } from "./entities/User";
+import { Role } from "./entities/Role";
+import { Permission } from "./entities/Permission";
+import { SystemList } from "./entities/SystemList";
+import { SystemListItem } from "./entities/SystemListItem";
+import { Attachment } from "./entities/Attachment";
+import { FormDefinition } from "./entities/FormDefinition";
+import { FormRecord } from "./entities/FormRecord";
+import { Report } from "./entities/Report";
 
 dotenv.config();
 
@@ -17,7 +28,12 @@ const SeedDataSource = new DataSource({
   database: process.env.DB_NAME || "logalto_db",
   synchronize: false,
   logging: false,
-  entities: [Project, LogframeNode, Indicator, IndicatorResult],
+  entities: [
+    Project, LogframeNode, Indicator, IndicatorResult, 
+    AttendanceRecord, ActivityDisaggregation,
+    User, Role, Permission, SystemList, SystemListItem,
+    Attachment, FormDefinition, FormRecord, Report
+  ],
 });
 
 async function seedProjects() {
@@ -28,9 +44,63 @@ async function seedProjects() {
   const nodeRepo = SeedDataSource.getRepository(LogframeNode);
   const indicatorRepo = SeedDataSource.getRepository(Indicator);
   const resultRepo = SeedDataSource.getRepository(IndicatorResult);
+  const disRepo = SeedDataSource.getRepository(ActivityDisaggregation);
 
   // Define Sample Projects Data
   const sampleProjects = [
+    {
+      code: "WHH-PEACE",
+      title: "WHH- Strengthen contribution of the civil society sector towards the peace building efforts in Amhara Regional State",
+      description: "Supporting civil society in peace building efforts within the Amhara Regional State.",
+      startDate: "2024-01-01",
+      endDate: "2026-12-31",
+      budget: 1500000,
+      status: "Active",
+      logframe: {
+        goal: {
+          code: "1.1.1", title: "Project Goal for Peace Building",
+          indicators: [],
+          outcomes: [
+            {
+              code: "OC1", title: "Strengthened Civil Society",
+              indicators: [],
+              outputs: [
+                {
+                  code: "OP1", title: "Coaching and Mobilization",
+                  indicators: [],
+                  activities: [
+                    { 
+                      code: "2.1.2", 
+                      title: "Mobilize and coach selected 2 networks to become strengthened and coordinated. Atotal of 10 persons for 3 days' 1 times in the project period",
+                      actualValue: 200,
+                      targetValue: 300,
+                      metadata: {
+                        startDate: "2025-12-23",
+                        status: "COMPLETED",
+                        locations: [{ region: "Amhara" }],
+                        activityTypes: ["Training"]
+                      }
+                    },
+                    { 
+                      code: "2.1.3", 
+                      title: "Conduct peace building workshop for community leaders in Amhara region",
+                      actualValue: 150,
+                      targetValue: 200,
+                      metadata: {
+                        startDate: "2026-01-15",
+                        status: "ACTIVE",
+                        locations: [{ region: "Amhara" }],
+                        activityTypes: ["Service delivery"]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
     {
       code: "AGRI-2026",
       title: "Climate-Resilient Agriculture Initiative",
@@ -67,101 +137,22 @@ async function seedProjects() {
           ]
         }
       }
-    },
-    {
-      code: "WASH-2025",
-      title: "Clean Water and Sanitation Project",
-      description: "Providing sustainable clean water access and hygiene education.",
-      startDate: "2023-06-01",
-      endDate: "2025-06-01",
-      budget: 850000,
-      status: "Active",
-      logframe: {
-        goal: {
-          code: "G1", title: "Reduce incidence of waterborne diseases.",
-          indicators: [
-            { name: "Disease incidence rate per 1000 people", type: IndicatorDataType.NUMBER, direction: IndicatorDirection.DECREASING, baseline: 150, target: 50, results: [140, 110, 80] }
-          ],
-          outcomes: [
-            {
-              code: "OC1", title: "Improved access to safe drinking water.",
-              indicators: [
-                { name: "Percentage of community with access to safe water", type: IndicatorDataType.PERCENTAGE, baseline: 25, target: 95, results: [40, 65, 85] }
-              ],
-              outputs: [
-                {
-                  code: "OP1.1", title: "New boreholes constructed and operational.",
-                  indicators: [
-                    { name: "Number of boreholes constructed", type: IndicatorDataType.NUMBER, baseline: 0, target: 20, results: [5, 12, 18] }
-                  ],
-                  activities: [
-                    { code: "A1.1.1", title: "Survey and drill new boreholes." },
-                    { code: "A1.1.2", title: "Train local water management committees." }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      code: "EDU-2027",
-      title: "Girls' Education Empowerment",
-      description: "Increasing enrollment and retention rates of girls in secondary education.",
-      startDate: "2025-01-01",
-      endDate: "2027-12-31",
-      budget: 2000000,
-      status: "In Design",
-      logframe: {
-        goal: {
-          code: "G1", title: "Empower young girls through quality secondary education.",
-          indicators: [
-            { name: "Secondary school completion rate for girls", type: IndicatorDataType.PERCENTAGE, baseline: 40, target: 85, results: [42, 50] }
-          ],
-          outcomes: [
-            {
-              code: "OC1", title: "Increased enrollment of girls in secondary schools.",
-              indicators: [
-                { name: "Number of girls enrolled", type: IndicatorDataType.NUMBER, baseline: 500, target: 2000, results: [800, 1200, 1600] }
-              ],
-              outputs: [
-                {
-                  code: "OP1.1", title: "School infrastructure upgraded with safe sanitation.",
-                  indicators: [
-                    { name: "Number of schools with new sanitation facilities", type: IndicatorDataType.NUMBER, baseline: 0, target: 50, results: [10, 25, 40] }
-                  ],
-                  activities: [
-                    { 
-                      code: "A1.1.1", 
-                      title: "Build separate latrines for girls.",
-                      metadata: {
-                        crossCuttingIssues: ["Gender equality"],
-                        description: "Construct 50 separate latrines with WASH facilities to ensure safety and hygiene for female students."
-                      }
-                    },
-                    { 
-                      code: "A1.1.2", 
-                      title: "Distribute educational scholarships.",
-                      metadata: {
-                        crossCuttingIssues: ["Gender equality", "Sustainability"],
-                        description: "Provide annual scholarships covering tuition, uniforms, and learning materials for 2,000 vulnerable girls."
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      }
     }
   ];
 
   for (const pData of sampleProjects) {
-    // 1. Create Project
+    // 1. Create/Update Project
     let project = await projectRepo.findOne({ where: { code: pData.code } });
-    if (!project) {
+    if (project) {
+      console.log(`[=] Project ${project.title} already exists. Updating...`);
+      project.title = pData.title;
+      project.description = pData.description;
+      project.startDate = new Date(pData.startDate);
+      project.endDate = new Date(pData.endDate);
+      project.budget = pData.budget;
+      project.status = pData.status;
+      project = await projectRepo.save(project);
+    } else {
       project = projectRepo.create({
         code: pData.code,
         title: pData.title,
@@ -173,53 +164,68 @@ async function seedProjects() {
       });
       project = await projectRepo.save(project);
       console.log(`[+] Created Project: ${project.title}`);
-    } else {
-      console.log(`[=] Project ${project.title} already exists. Skipping.`);
-      continue; // Skip seeding logframe if project already exists to prevent duplication
     }
 
-    // 2. Create Goal
+    // 2. Create/Update Goal
     const goalData = pData.logframe.goal;
-    const goalNode = await nodeRepo.save(nodeRepo.create({
-      projectId: project.id,
-      parentId: null,
-      type: LogframeNodeType.GOAL,
-      code: goalData.code,
-      title: goalData.title,
-      order: 1
-    }));
+    let goalNode = await nodeRepo.findOne({ where: { projectId: project.id, code: goalData.code, type: LogframeNodeType.GOAL } });
+    if (goalNode) {
+      goalNode.title = goalData.title;
+      goalNode = await nodeRepo.save(goalNode);
+    } else {
+      goalNode = await nodeRepo.save(nodeRepo.create({
+        projectId: project.id,
+        parentId: null,
+        type: LogframeNodeType.GOAL,
+        code: goalData.code,
+        title: goalData.title,
+        order: 1
+      }));
+    }
 
     await seedIndicators(goalNode.id, goalData.indicators, indicatorRepo, resultRepo);
 
-    // 3. Create Outcomes
+    // 3. Create/Update Outcomes
     let ocOrder = 1;
     for (const ocData of goalData.outcomes || []) {
-      const outcomeNode = await nodeRepo.save(nodeRepo.create({
-        projectId: project.id,
-        parentId: goalNode.id,
-        type: LogframeNodeType.OUTCOME,
-        code: ocData.code,
-        title: ocData.title,
-        order: ocOrder++
-      }));
+      let outcomeNode = await nodeRepo.findOne({ where: { projectId: project.id, parentId: goalNode.id, code: ocData.code, type: LogframeNodeType.OUTCOME } });
+      if (outcomeNode) {
+        outcomeNode.title = ocData.title;
+        outcomeNode = await nodeRepo.save(outcomeNode);
+      } else {
+        outcomeNode = await nodeRepo.save(nodeRepo.create({
+          projectId: project.id,
+          parentId: goalNode.id,
+          type: LogframeNodeType.OUTCOME,
+          code: ocData.code,
+          title: ocData.title,
+          order: ocOrder++
+        }));
+      }
 
       await seedIndicators(outcomeNode.id, ocData.indicators, indicatorRepo, resultRepo);
 
-      // 4. Create Outputs
+      // 4. Create/Update Outputs
       let opOrder = 1;
       for (const opData of ocData.outputs || []) {
-        const outputNode = await nodeRepo.save(nodeRepo.create({
-          projectId: project.id,
-          parentId: outcomeNode.id,
-          type: LogframeNodeType.OUTPUT,
-          code: opData.code,
-          title: opData.title,
-          order: opOrder++
-        }));
+        let outputNode = await nodeRepo.findOne({ where: { projectId: project.id, parentId: outcomeNode.id, code: opData.code, type: LogframeNodeType.OUTPUT } });
+        if (outputNode) {
+          outputNode.title = opData.title;
+          outputNode = await nodeRepo.save(outputNode);
+        } else {
+          outputNode = await nodeRepo.save(nodeRepo.create({
+            projectId: project.id,
+            parentId: outcomeNode.id,
+            type: LogframeNodeType.OUTPUT,
+            code: opData.code,
+            title: opData.title,
+            order: opOrder++
+          }));
+        }
 
         await seedIndicators(outputNode.id, opData.indicators, indicatorRepo, resultRepo);
 
-        // 5. Create Activities
+        // 5. Create/Update Activities
         let actOrder = 1;
         for (const actData of opData.activities || []) {
           const activityTypes = ["Administration", "Construction", "Planning", "Research/Evaluation", "Resource provision", "Service delivery", "Survey", "Training"];
@@ -228,15 +234,34 @@ async function seedProjects() {
             metadata.activityType = activityTypes[Math.floor(Math.random() * activityTypes.length)];
           }
 
-          await nodeRepo.save(nodeRepo.create({
-            projectId: project.id,
-            parentId: outputNode.id,
-            type: LogframeNodeType.ACTIVITY,
-            code: actData.code,
-            title: actData.title,
-            order: actOrder++,
-            metadata: metadata
-          }));
+          let activityNode = await nodeRepo.findOne({ where: { projectId: project.id, parentId: outputNode.id, code: actData.code, type: LogframeNodeType.ACTIVITY } });
+          if (activityNode) {
+            activityNode.title = actData.title;
+            activityNode.metadata = { ...(activityNode.metadata || {}), ...metadata };
+            activityNode.actualValue = (actData as any).actualValue;
+            activityNode.targetValue = (actData as any).targetValue;
+            await nodeRepo.save(activityNode);
+            // Seed disaggregations if it's the WHH project
+            if (project.code === "WHH-PEACE") {
+               await seedDisaggregations(activityNode.id, disRepo);
+            }
+          } else {
+            const newNode = await nodeRepo.save(nodeRepo.create({
+              projectId: project.id,
+              parentId: outputNode.id,
+              type: LogframeNodeType.ACTIVITY,
+              code: actData.code,
+              title: actData.title,
+              order: actOrder++,
+              metadata: metadata,
+              actualValue: (actData as any).actualValue,
+              targetValue: (actData as any).targetValue
+            }));
+            // Seed disaggregations if it's the WHH project
+            if (project.code === "WHH-PEACE") {
+               await seedDisaggregations(newNode.id, disRepo);
+            }
+          }
         }
       }
     }
@@ -276,6 +301,23 @@ async function seedIndicators(nodeId: string, indicatorsData: any[], indicatorRe
         monthOffset += 2;
       }
     }
+  }
+}
+
+async function seedDisaggregations(nodeId: string, disRepo: any) {
+  // Clear existing first
+  await disRepo.delete({ nodeId });
+  
+  const data = [
+    { type: "GENDER", category: "Male", value: 120 },
+    { type: "GENDER", category: "Female", value: 80 },
+    { type: "AGE", category: "Under 30", value: 150 },
+    { type: "AGE", category: "30 and Above", value: 50 },
+    { type: "DISABILITY", category: "None", value: 190 },
+    { type: "DISABILITY", category: "Physical", value: 10 }
+  ];
+  for (const d of data) {
+    await disRepo.save(disRepo.create({ nodeId, ...d }));
   }
 }
 

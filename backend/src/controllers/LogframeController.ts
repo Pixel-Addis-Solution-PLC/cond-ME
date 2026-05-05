@@ -431,8 +431,16 @@ export class LogframeController {
       
       // Merge or overwrite metadata
       if (data.metadata !== undefined) {
+        let currentMetadata = node.metadata || {};
+        if (typeof currentMetadata === "string") {
+          try {
+            currentMetadata = JSON.parse(currentMetadata);
+          } catch (e) {
+            currentMetadata = {};
+          }
+        }
         node.metadata = {
-          ...(node.metadata || {}),
+          ...currentMetadata,
           ...data.metadata
         };
       }

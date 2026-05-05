@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import {
   Star, Pencil, ChevronDown, Loader2, AlertCircle,
   Calendar, User, Users, Briefcase, Users2, ListChecks,
-  Files, CalendarDays, Copy, Trash2
+  Files, CalendarDays, Copy, Trash2, ArrowLeft
 } from "lucide-react";
 import { useProject, useToggleProjectFavorite, useDeleteProject } from "../../hooks/useProjects";
 import { formatDate, formatCurrency } from "../../lib/utils";
@@ -94,6 +94,13 @@ export default function ProjectLayout({ projectId, children }: ProjectLayoutProp
       {/* Sub Header / Action Bar */}
       <div className="bg-white border-b border-gray-100 px-8 py-2.5 shrink-0 flex items-center justify-between">
         <div className="flex items-center gap-4">
+          <button 
+            onClick={() => navigate("/projects")}
+            className="text-gray-400 hover:text-primary transition-all duration-200 hover:scale-110 active:scale-95"
+            title="Back to Projects"
+          >
+             <ArrowLeft size={20} strokeWidth={2} />
+          </button>
           <button 
             onClick={() => toggleFavorite.mutate(project)}
             className={cn(
