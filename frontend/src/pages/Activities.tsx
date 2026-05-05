@@ -118,7 +118,6 @@ export default function Activities() {
 
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [periodFilter, setPeriodFilter] = useState("All activities");
   const [filterOpen, setFilterOpen] = useState(false);
   const [view, setView] = useState<"list" | "chart">("list");
   const filterRef = useRef<HTMLDivElement>(null);
@@ -143,12 +142,31 @@ export default function Activities() {
 
   const periodOptions = ["All activities", ...yearPeriods.map(p => p.label)];
 
-  // Selected year for gantt
-  const selectedYear = useMemo(() => {
-    if (periodFilter === "All activities") return new Date().getFullYear();
-    const found = yearPeriods.find(p => p.label === periodFilter);
-    return found?.year || new Date().getFullYear();
-  }, [periodFilter, yearPeriods]);
+  // Selected year for gantt (default to current)
+  const selectedYear = new Date().getFullYear();
+
+  const getAllActivities = (nodes: any[], parent?: any): any[] => {
+    let result: any[] = [];
+    nodes.forEach(node => {
+      if (node.type === "ACTIVITY") {
+        result.push({
+          ...node,
+          metadata: {
+            ...node.metadata,
+            parentCode: parent?.code || node.metadata?.parentCode,
+            parentTitle: parent?.title || node.metadata?.parentTitle,
+          }
+        });
+      }
+      if (node.children) result = [...result, ...getAllActivities(node.children, node)];
+    });
+    return result;
+  };
+
+  const allActivities = useMemo(() => {
+    if (!tree) return [];
+    return getAllActivities(tree);
+  }, [tree]);
 
   if (projectLoading || treeLoading) {
     return (
@@ -172,30 +190,15 @@ export default function Activities() {
     );
   }
 
-  const getAllActivities = (nodes: any[]): any[] => {
-    let result: any[] = [];
-    nodes.forEach(node => {
-      if (node.type === "ACTIVITY") result.push(node);
-      if (node.children) result = [...result, ...getAllActivities(node.children)];
-    });
-    return result;
-  };
-
-  const allActivities = getAllActivities(tree || []);
 
   // Filter by search
   const filtered = allActivities.filter(a => {
     const matchSearch = !search ||
       a.title?.toLowerCase().includes(search.toLowerCase()) ||
       a.code?.toLowerCase().includes(search.toLowerCase());
-    // For gantt: filter by year period
-    if (view === "chart" && periodFilter !== "All activities") {
-      const timeline = a.metadata?.plannedTimeline?.[0];
-      if (!timeline?.startDate && !timeline?.endDate) return matchSearch;
-      const s = new Date(timeline?.startDate || "");
-      const e = new Date(timeline?.endDate || "");
-      const inYear = s.getFullYear() <= selectedYear && e.getFullYear() >= selectedYear;
-      return matchSearch && inYear;
+    // For gantt: always show based on current year or project span
+    if (view === "chart") {
+       return matchSearch;
     }
     return matchSearch;
   });
@@ -225,35 +228,7 @@ export default function Activities() {
             <Plus size={16} strokeWidth={3} />
           </button>
         </div>
-
         <div className="flex items-center gap-2">
-          {/* Period filter */}
-          <div className="relative" ref={filterRef}>
-            <button
-              onClick={() => setFilterOpen(v => !v)}
-              className="flex items-center gap-1.5 text-sm text-gray-600 bg-white px-3 py-2 rounded-lg border border-gray-200 hover:border-primary/30 transition-colors"
-            >
-              <span className="font-medium">{periodFilter}</span>
-              <ChevronDown size={13} className="text-gray-400" />
-            </button>
-            {filterOpen && (
-              <div className="absolute right-0 top-full mt-1 w-44 bg-[#2d2d2d] rounded-lg shadow-2xl z-20 py-1 overflow-hidden">
-                {periodOptions.map(opt => (
-                  <button
-                    key={opt}
-                    onClick={() => { setPeriodFilter(opt); setFilterOpen(false); }}
-                    className={cn(
-                      "w-full text-left px-4 py-2.5 text-sm transition-colors",
-                      opt === periodFilter ? "bg-white/20 text-white font-semibold" : "text-gray-200 hover:bg-white/10"
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* View toggle */}
           <div className="flex bg-white border border-gray-200 rounded-lg overflow-hidden">
             <button

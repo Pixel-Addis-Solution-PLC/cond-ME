@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, ComposedChart, Line
@@ -69,12 +70,12 @@ function StatCard({ label, value, icon: Icon, color }: { label: string; value: s
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function Reports() {
+  const navigate = useNavigate();
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(undefined);
   const [selectedNodeId, setSelectedNodeId] = useState<string | undefined>(undefined);
   const [projectSearch, setProjectSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
-
   const { data: projects } = useProjects();
   const { data: tree } = useLogframeTree(selectedProjectId);
   const { data: stats, isLoading } = useAggregateReports(selectedProjectId, selectedNodeId);
@@ -108,6 +109,8 @@ export default function Reports() {
     .map(([name, value]) => ({ name, value }))
     .sort((a, b) => (b.value as number) - (a.value as number))
     .slice(0, 8) : [];
+
+  const activityTypeData = stats ? Object.entries(stats.activityType as Record<string, number>).map(([name, value]) => ({ name, value })) : [];
 
   const disabilityTotal = stats ? stats.total - (stats.disability.None || 0) : 0;
   const disabilityPct = stats?.total ? Math.round((disabilityTotal / stats.total) * 100) : 0;
@@ -251,9 +254,6 @@ export default function Reports() {
                   </div>
                 )}
               </div>
-              <Button className="rounded-full bg-primary text-white font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 gap-2">
-                <Filter size={15} /> Advanced Filters
-              </Button>
             </div>
           </div>
         </div>
@@ -281,6 +281,28 @@ export default function Reports() {
 
             {/* Charts grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 print:grid-cols-2">
+
+              {/* Activity Type Distribution */}
+              <div className="bg-white p-7 rounded-3xl border border-gray-100 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-[16px] font-bold text-gray-700">Activity Type Distribution</h3>
+                    <p className="text-[11px] text-gray-400 font-medium mt-0.5">Reach by activity category</p>
+                  </div>
+                  <Activity size={16} className="text-gray-300" />
+                </div>
+                <div className="h-[260px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={activityTypeData} layout="vertical">
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                      <XAxis type="number" axisLine={false} tickLine={false} hide />
+                      <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} width={100} tick={{ fontSize: 11, fontWeight: 700, fill: '#475569' }} />
+                      <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} />
+                      <Bar dataKey="value" fill="#00bcd4" radius={[0, 8, 8, 0]} barSize={32} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
 
               {/* Gender */}
               <div className="bg-white p-7 rounded-3xl border border-gray-100 shadow-sm space-y-4">
@@ -387,7 +409,7 @@ export default function Reports() {
               <div className="bg-white p-7 rounded-3xl border border-gray-100 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-[16px] font-bold text-gray-700">Top Partners by Reach</h3>
+                    <h3 className="text-[16px] font-bold text-gray-700">Top Organizations by Reach</h3>
                     <p className="text-[11px] text-gray-400 font-medium mt-0.5">Participant contribution per organization</p>
                   </div>
                   <Building2 size={16} className="text-gray-300" />
@@ -432,6 +454,7 @@ export default function Reports() {
                       ...Object.entries(stats.age as Record<string, number>).map(([k, v]) => ({ cat: "Age", sub: k, val: v })),
                       ...Object.entries(stats.disability as Record<string, number>).map(([k, v]) => ({ cat: "Disability", sub: k, val: v })),
                       ...Object.entries(stats.organization as Record<string, number>).map(([k, v]) => ({ cat: "Organization", sub: k, val: v })),
+                      ...Object.entries(stats.activityType as Record<string, number>).map(([k, v]) => ({ cat: "Activity Type", sub: k, val: v })),
                     ].map((row, i) => (
                       <tr key={i} className="hover:bg-gray-50/30 transition-colors">
                         <td className="px-6 py-3 text-[12px] font-bold text-gray-500">{row.cat}</td>

@@ -105,11 +105,16 @@ async function reseed() {
     console.log(`[+] Created Project: ${project.title}`);
 
     for (const act of pData.activities) {
+      const activityTypes = ["Administration", "Construction", "Planning", "Research/Evaluation", "Resource provision", "Service delivery", "Survey", "Training"];
       const actNode = await nodeRepo.save(nodeRepo.create({
         projectId: project.id,
         type: LogframeNodeType.ACTIVITY,
         title: act.title,
-        order: 1
+        order: 1,
+        metadata: {
+          activityTypes: [activityTypes[Math.floor(Math.random() * activityTypes.length)]],
+          isFavorite: Math.random() > 0.7
+        }
       }));
 
       const records = [];

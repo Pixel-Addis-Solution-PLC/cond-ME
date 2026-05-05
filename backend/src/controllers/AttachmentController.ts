@@ -42,6 +42,7 @@ export class AttachmentController {
 
       const attachment = this.repo.create({
         name: title || file.originalname,
+        originalName: file.originalname,
         type,
         url: `/uploads/${file.filename}`,
         mimeType,

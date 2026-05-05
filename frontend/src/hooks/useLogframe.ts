@@ -112,8 +112,36 @@ export function useToggleActivityFavorite() {
       });
       return data;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", data.projectId] });
+    onMutate: async (node) => {
+      await queryClient.cancelQueries({ queryKey: ["logframe"] });
+      const previousTree = queryClient.getQueryData(["logframe", node.projectId]);
+      const previousNode = queryClient.getQueryData(["logframe", "node", node.id]);
+
+      if (previousNode) {
+        queryClient.setQueryData(["logframe", "node", node.id], (old: any) => ({
+          ...old,
+          metadata: { ...old.metadata, isFavorite: !old.metadata?.isFavorite }
+        }));
+      }
+      if (previousTree) {
+        queryClient.setQueryData(["logframe", node.projectId], (old: any[]) => {
+          const update = (list: any[]): any[] => list.map(n => {
+            if (n.id === node.id) return { ...n, metadata: { ...n.metadata, isFavorite: !n.metadata?.isFavorite } };
+            if (n.children) return { ...n, children: update(n.children) };
+            return n;
+          });
+          return update(old);
+        });
+      }
+      return { previousTree, previousNode };
+    },
+    onError: (err, node, context) => {
+      if (context?.previousTree) queryClient.setQueryData(["logframe", node.projectId], context.previousTree);
+      if (context?.previousNode) queryClient.setQueryData(["logframe", "node", node.id], context.previousNode);
+    },
+    onSettled: (data, error, node) => {
+      queryClient.invalidateQueries({ queryKey: ["logframe", node.projectId] });
+      queryClient.invalidateQueries({ queryKey: ["logframe", "node", node.id] });
     },
   });
 }

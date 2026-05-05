@@ -20,6 +20,9 @@ export class Attachment {
   @Column()
   name: string;
 
+  @Column({ nullable: true })
+  originalName: string;
+
   @Column({ type: "enum", enum: AttachmentType, default: AttachmentType.FILE })
   type: AttachmentType;
 

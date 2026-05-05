@@ -222,6 +222,12 @@ async function seedProjects() {
         // 5. Create Activities
         let actOrder = 1;
         for (const actData of opData.activities || []) {
+          const activityTypes = ["Administration", "Construction", "Planning", "Research/Evaluation", "Resource provision", "Service delivery", "Survey", "Training"];
+          const metadata = (actData as any).metadata || {};
+          if (!metadata.activityType) {
+            metadata.activityType = activityTypes[Math.floor(Math.random() * activityTypes.length)];
+          }
+
           await nodeRepo.save(nodeRepo.create({
             projectId: project.id,
             parentId: outputNode.id,
@@ -229,7 +235,7 @@ async function seedProjects() {
             code: actData.code,
             title: actData.title,
             order: actOrder++,
-            metadata: (actData as any).metadata || {}
+            metadata: metadata
           }));
         }
       }

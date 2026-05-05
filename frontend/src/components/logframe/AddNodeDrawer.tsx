@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { X, Loader2, Plus, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
+import { X, Loader2, Plus, AlertCircle, ChevronDown, ChevronUp, File as FileIcon, Upload } from "lucide-react";
 import { useCreateLogframeNode, useUpdateLogframeNode } from "../../hooks/useLogframe";
 import { useProject } from "../../hooks/useProjects";
 import { useUsers } from "../../hooks/useUsers";
@@ -69,7 +69,7 @@ export default function AddNodeDrawer({
   const [longitude, setLongitude] = useState("");
   const [selectedActivityTypes, setSelectedActivityTypes] = useState("");
   const [selectedResponsibles, setSelectedResponsibles] = useState("");
-  const [unitOfMeasurement, setUnitOfMeasurement] = useState("");
+  const [unitOfMeasurement, setUnitOfMeasurement] = useState<"NUMBER" | "PERCENTAGE" | "EVENT" | undefined>(undefined);
   const [targetValue, setTargetValue] = useState("");
   const [actualPerformance, setActualPerformance] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -137,7 +137,7 @@ export default function AddNodeDrawer({
       setLongitude(meta.longitude || "");
       setSelectedActivityTypes(meta.activityTypes?.[0] || "");
       setSelectedResponsibles(meta.responsibles?.[0] || "");
-      setUnitOfMeasurement(node.unit || "");
+      setUnitOfMeasurement((node.unit as any) || undefined);
       setTargetValue(node.targetValue?.toString() || "");
       setActualPerformance(node.actualValue?.toString() || "");
       setSelectedFiles([]);
@@ -148,7 +148,7 @@ export default function AddNodeDrawer({
       setLocationEntries([]); setExpandedRegions(new Set());
       setLatitude(""); setLongitude("");
       setSelectedActivityTypes(""); setSelectedResponsibles("");
-      setUnitOfMeasurement(""); setTargetValue(""); setActualPerformance("");
+      setUnitOfMeasurement(undefined); setTargetValue(""); setActualPerformance("");
       setSelectedFiles([]);
     }
   }, [node, parent, isOpen]);
@@ -159,10 +159,6 @@ export default function AddNodeDrawer({
     if (effectiveType === LogframeNodeType.ACTIVITY) {
       if (!code || !unitOfMeasurement || !targetValue) {
         alert("Activity code, Unit of measurement, and Target are mandatory.");
-        return;
-      }
-      if (!isEdit && selectedFiles.length === 0) {
-        alert("At least one file is mandatory.");
         return;
       }
     }
@@ -181,8 +177,8 @@ export default function AddNodeDrawer({
       updateNode.mutate({
         id: node.id, projectId, parentId: parentId || null, code, title,
         unit: unitOfMeasurement,
-        targetValue: targetValue ? Number(targetValue) : null,
-        actualValue: actualPerformance ? Number(actualPerformance) : null,
+        targetValue: targetValue ? Number(targetValue) : undefined,
+        actualValue: actualPerformance ? Number(actualPerformance) : undefined,
         metadata: { ...node.metadata, ...metadata }
       }, {
         onSuccess: async () => {
@@ -194,8 +190,8 @@ export default function AddNodeDrawer({
       createNode.mutate({
         projectId, parentId: parentId || null, type: effectiveType, code, title,
         unit: unitOfMeasurement,
-        targetValue: targetValue ? Number(targetValue) : null,
-        actualValue: actualPerformance ? Number(actualPerformance) : null,
+        targetValue: targetValue ? Number(targetValue) : undefined,
+        actualValue: actualPerformance ? Number(actualPerformance) : undefined,
         metadata
       }, {
         onSuccess: async (newNode) => {
@@ -258,6 +254,22 @@ export default function AddNodeDrawer({
                     className="min-h-[80px] border border-gray-300 rounded text-sm resize-none focus:border-primary focus-visible:ring-0" />
                   <span className="absolute bottom-2 right-3 text-[11px] text-gray-400">{title.length} / 1000</span>
                 </div>
+              </section>
+
+              {/* Status */}
+              <section className="space-y-1.5">
+                <Label className="text-sm font-medium text-gray-700">Status</Label>
+                <Select value={status} onValueChange={setStatus}>
+                  <SelectTrigger className="h-10 border border-gray-300 rounded text-sm bg-white focus:border-primary focus-visible:ring-0">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Not Started">Not Started</SelectItem>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Completed">Completed</SelectItem>
+                    <SelectItem value="Delayed">Delayed</SelectItem>
+                  </SelectContent>
+                </Select>
               </section>
 
 
@@ -413,7 +425,7 @@ export default function AddNodeDrawer({
               <div className="grid grid-cols-2 gap-4">
                 <section className="space-y-1.5">
                   <Label className="text-sm font-medium text-gray-700">Measuring Unit <span className="text-red-500">*</span></Label>
-                  <Select value={unitOfMeasurement} onValueChange={v => setUnitOfMeasurement(v)}>
+                  <Select value={unitOfMeasurement || ""} onValueChange={v => setUnitOfMeasurement(v as any)}>
                     <SelectTrigger className="h-10 border border-gray-300 rounded text-sm bg-white focus:border-primary focus-visible:ring-0">
                       <SelectValue placeholder="Select unit..." />
                     </SelectTrigger>
@@ -447,6 +459,63 @@ export default function AddNodeDrawer({
                     }
                   </SelectContent>
                 </Select>
+              </section>
+
+              {/* File Uploads */}
+              <section className="space-y-4 pt-4 border-t border-gray-100">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-bold text-gray-800 flex items-center gap-2">
+                    <Upload size={16} className="text-primary" />
+                    Activity Resources
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 border-primary text-primary hover:bg-primary/5 rounded-full text-[11px] font-bold uppercase tracking-wider"
+                    onClick={() => {
+                      const input = document.createElement("input");
+                      input.type = "file";
+                      input.multiple = true;
+                      input.onchange = (e: any) => {
+                        const files = Array.from(e.target.files as FileList);
+                        setSelectedFiles(prev => [...prev, ...files]);
+                      };
+                      input.click();
+                    }}
+                  >
+                    <Plus size={14} className="mr-1" /> Add Files
+                  </Button>
+                </div>
+
+                {selectedFiles.length > 0 && (
+                  <div className="space-y-3">
+                    {selectedFiles.map((file, idx) => (
+                      <div key={idx} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100 group animate-in fade-in slide-in-from-top-1">
+                        <div className="w-10 h-10 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0">
+                          <FileIcon size={20} className="text-primary/60" />
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <p className="text-[12px] font-bold text-gray-700 truncate">{file.name}</p>
+                          <p className="text-[10px] text-gray-400 font-mono">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedFiles(prev => prev.filter((_, i) => i !== idx))}
+                          className="w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center text-gray-300 hover:text-red-500 transition-colors"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {selectedFiles.length === 0 && (
+                  <div className="py-8 border-2 border-dashed border-gray-100 rounded-2xl text-center flex flex-col items-center gap-2">
+                     <p className="text-[12px] text-gray-400 italic">No new files selected for upload</p>
+                  </div>
+                )}
               </section>
             </>
           )}

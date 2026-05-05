@@ -54,19 +54,54 @@ export class AttendanceController {
       const { projectId, nodeId } = req.query;
       
       let query = this.recordRepo.createQueryBuilder("record")
-        .leftJoin("record.node", "node")
+        .leftJoinAndSelect("record.node", "node")
         .leftJoin("node.project", "project");
 
       if (nodeId) {
-        // Activity-specific: filter by nodeId directly
         query = query.where("record.nodeId = :nodeId", { nodeId });
       } else if (projectId) {
-        // Project-specific: filter by project
         query = query.where("node.projectId = :projectId", { projectId });
       }
-      // else: global — no filter
+
+      // Dynamic Attribute Filters
+      const { filters } = req.query;
+      if (filters) {
+        try {
+          const parsedFilters = JSON.parse(filters as string);
+          parsedFilters.forEach((filter: any, index: number) => {
+            const { field, operator, value } = filter;
+            if (!field || !operator) return;
+
+            // Map field names to database columns
+            let dbField = "";
+            if (field === "gender") dbField = "record.gender";
+            else if (field === "disabilityStatus") dbField = "record.disabilityStatus";
+            else if (field === "metadata.activityTypes") dbField = "node.metadata"; // We'll handle this with JSON functions if possible, or post-filtering
+            else return;
+
+            const paramName = `val${index}`;
+            
+            if (field === "metadata.activityTypes") {
+                // SQLite/Postgres JSON check
+                query = query.andWhere(`node.metadata LIKE :${paramName}`, { [paramName]: `%${value}%` });
+            } else {
+                switch (operator) {
+                  case "equal": query = query.andWhere(`${dbField} = :${paramName}`, { [paramName]: value }); break;
+                  case "not_equal": query = query.andWhere(`${dbField} != :${paramName}`, { [paramName]: value }); break;
+                  case "contains": query = query.andWhere(`${dbField} LIKE :${paramName}`, { [paramName]: `%${value}%` }); break;
+                }
+            }
+          });
+        } catch (e) {
+          console.error("Filter parse error", e);
+        }
+      }
 
       const records = await query.getMany();
+      console.log(`Aggregating ${records.length} records...`);
+      if (records.length > 0) {
+         console.log("Sample record node:", JSON.stringify(records[0].node, null, 2));
+      }
 
       // Aggregate data
       const stats = {
@@ -74,11 +109,12 @@ export class AttendanceController {
         age: { "Under 30": 0, "30 and Above": 0 },
         disability: { None: 0, Visual: 0, Mental: 0, Physical: 0, Hearing: 0, "Speech/Other": 0 },
         organization: {} as Record<string, number>,
+        activityType: {} as Record<string, number>,
         total: records.length,
         scope: nodeId ? "activity" : projectId ? "project" : "global"
       };
 
-      records.forEach(r => {
+      records.forEach((r, idx) => {
         // Gender
         if (r.gender && (stats.gender as any)[r.gender] !== undefined) (stats.gender as any)[r.gender]++;
         
@@ -91,11 +127,31 @@ export class AttendanceController {
         // Disability
         if (r.disabilityStatus && (stats.disability as any)[r.disabilityStatus] !== undefined) (stats.disability as any)[r.disabilityStatus]++;
 
-        // Organization (responsibility field)
-        if (r.responsibility) {
-          stats.organization[r.responsibility] = (stats.organization[r.responsibility] || 0) + 1;
+        // Organization
+        if (r.organization) {
+          stats.organization[r.organization] = (stats.organization[r.organization] || 0) + 1;
+        }
+
+        // Activity Type
+        let nodeMetadata = (r as any).node?.metadata;
+        if (typeof nodeMetadata === "string") {
+           try { nodeMetadata = JSON.parse(nodeMetadata); } catch(e) { nodeMetadata = null; }
+        }
+
+        if (idx < 5) {
+           console.log(`Record ${idx} node metadata:`, nodeMetadata);
+        }
+        if (nodeMetadata) {
+           const types = nodeMetadata.activityTypes || nodeMetadata.activityType;
+           if (types) {
+              (Array.isArray(types) ? types : [types]).forEach((t: string) => {
+                 stats.activityType[t] = (stats.activityType[t] || 0) + 1;
+              });
+           }
         }
       });
+      
+      console.log("Aggregated activityType stats:", stats.activityType);
 
       return res.json(stats);
     } catch (e) {

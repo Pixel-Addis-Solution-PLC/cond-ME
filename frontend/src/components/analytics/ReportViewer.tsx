@@ -69,6 +69,17 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
     return String(val);
   };
 
+  const getFieldValue = (row: any, field: string) => {
+    if (!field) return undefined;
+    if (field.startsWith('disaggregations.')) {
+      const [_, type] = field.split('.');
+      return (row.disaggregations || [])
+        .filter((d: any) => d.type.toLowerCase() === type.toLowerCase())
+        .reduce((sum: number, d: any) => sum + Number(d.value), 0);
+    }
+    return field.split('.').reduce((obj: any, i: string) => obj?.[i], row);
+  };
+
   // Process data (Filtering, Sorting & Grouping)
   const processedData = useMemo(() => {
     if (!data) return [];
@@ -100,7 +111,7 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
           return safeOptions.filters.every((filter: any) => {
              if (!filter.field || !filter.operator) return true;
              
-             const val = filter.field.split('.').reduce((obj: any, i: string) => obj?.[i], row);
+             const val = getFieldValue(row, filter.field);
              const stringVal = String(val ?? "").toLowerCase();
              const filterVal = (filter.value ?? "").toLowerCase();
 
@@ -131,8 +142,8 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
     // Sorting
     if (safeOptions.orderBy) {
        result.sort((a, b) => {
-          const valA = safeOptions.orderBy.split('.').reduce((obj: any, i: string) => obj?.[i], a);
-          const valB = safeOptions.orderBy.split('.').reduce((obj: any, i: string) => obj?.[i], b);
+          const valA = getFieldValue(a, safeOptions.orderBy);
+          const valB = getFieldValue(b, safeOptions.orderBy);
           
           if (valA < valB) return safeOptions.orderDirection === 'desc' ? 1 : -1;
           if (valA > valB) return safeOptions.orderDirection === 'desc' ? -1 : 1;
@@ -159,11 +170,11 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
         const measureField = report.dataset === "Activity List" ? "metadata.actualPerformance" : null;
         
         processedData.forEach(item => {
-           const key = safeOptions.groupBy.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "None";
+           const key = getFieldValue(item, safeOptions.groupBy) || "None";
            
            let valToAdd = 1;
            if (measureField) {
-             const measureVal = measureField.split('.').reduce((obj: any, i: string) => obj?.[i], item);
+             const measureVal = getFieldValue(item, measureField);
              valToAdd = parseFloat(measureVal || "0");
            }
            
@@ -261,8 +272,8 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
       const measureField = report.dataset === "Activity List" ? "metadata.actualPerformance" : null;
 
       processedData.forEach(item => {
-        const rVal = rowKey.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "Undefined";
-        const cVal = colKey.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "Undefined";
+        const rVal = getFieldValue(item, rowKey) || "Undefined";
+        const cVal = getFieldValue(item, colKey) || "Undefined";
         
         rowHeaders.add(rVal);
         colHeaders.add(cVal);
@@ -271,7 +282,7 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
         
         let valToAdd = 1;
         if (measureField) {
-          const measureVal = measureField.split('.').reduce((obj: any, i: string) => obj?.[i], item);
+          const measureVal = getFieldValue(item, measureField);
           valToAdd = parseFloat(measureVal || "0");
         }
         
@@ -336,11 +347,11 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
         const measureField = report.dataset === "Activity List" ? "metadata.actualPerformance" : null;
         
         processedData.forEach(item => {
-           const key = safeOptions.groupBy.split('.').reduce((obj: any, i: string) => obj?.[i], item) || "None";
+           const key = getFieldValue(item, safeOptions.groupBy) || "None";
            
            let valToAdd = 1;
            if (measureField) {
-             const measureVal = measureField.split('.').reduce((obj: any, i: string) => obj?.[i], item);
+             const measureVal = getFieldValue(item, measureField);
              valToAdd = parseFloat(measureVal || "0");
            }
            
@@ -365,7 +376,7 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
             {displayData.map((row, i) => (
               <TableRow key={i} className="group hover:bg-gray-50/30 transition-colors">
                 {headers.map((header) => {
-                  const val = header.split('.').reduce((obj: any, i: string) => obj?.[i], row);
+                  const val = getFieldValue(row, header);
                   return (
                     <TableCell key={header} className="px-6 py-4 text-[13px] text-gray-700 font-medium">
                       {formatCellValue(val, header, row)}

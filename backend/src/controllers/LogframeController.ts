@@ -28,7 +28,7 @@ export class LogframeController {
       const id = req.params.id as string;
       const node = await this.nodeRepository.findOne({
         where: { id },
-        relations: ["indicators"],
+        relations: ["indicators", "disaggregations"],
       });
       
       if (!node) return res.status(404).json({ message: "Node not found" });

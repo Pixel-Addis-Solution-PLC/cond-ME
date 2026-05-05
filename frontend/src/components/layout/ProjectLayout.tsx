@@ -63,7 +63,7 @@ export default function ProjectLayout({ projectId, children }: ProjectLayoutProp
   }
 
   const tabs = [
-    { name: "Overview", path: `/projects/${projectId}`, active: location.pathname === `/projects/${projectId}` },
+    { name: "Overview", path: `/projects/${projectId}/overview`, active: location.pathname.includes(`/projects/${projectId}/overview`) },
     { name: "Activities", path: `/projects/${projectId}/activities`, active: location.pathname.includes(`/projects/${projectId}/activities`) },
     { name: "Files", path: `/projects/${projectId}/files`, active: location.pathname.includes(`/projects/${projectId}/files`) },
   ];
@@ -121,57 +121,27 @@ export default function ProjectLayout({ projectId, children }: ProjectLayoutProp
         </div>
 
         {/* Sub Header Tabs */}
-        <nav className="flex items-center gap-6 self-end -mb-2.5">
+        <nav className="flex items-center gap-10 self-end -mb-[11px]">
            {tabs.map((tab) => (
              <Link
               key={tab.name}
               to={tab.path}
               className={cn(
-                "text-[12px] font-medium transition-all pb-3 border-b-2",
+                "text-[14px] font-bold tracking-tight transition-all pb-3.5 border-b-[3px]",
                 tab.active
                   ? "text-primary border-primary"
-                  : "text-gray-400 border-transparent hover:text-gray-600"
+                  : "text-gray-400 border-transparent hover:text-gray-500"
               )}
              >
                {tab.name}
              </Link>
            ))}
-
-           {/* More dropdown */}
-           <div className="relative pb-3" ref={moreRef}>
-             <button
-               onClick={() => setMoreOpen(v => !v)}
-               className={cn(
-                 "text-[12px] font-medium flex items-center gap-1 transition-all",
-                 moreOpen ? "text-primary" : "text-gray-400 hover:text-gray-600"
-               )}
-             >
-               More <ChevronDown size={13} className={cn("transition-transform", moreOpen && "rotate-180")} />
-             </button>
-             {moreOpen && (
-               <div className="absolute right-0 top-full mt-1 w-52 bg-[#2d2d2d] rounded-lg shadow-2xl z-50 py-1 overflow-hidden">
-                 {moreItems.map((item) => (
-                   <button
-                     key={item.label}
-                     onClick={() => { item.action(); setMoreOpen(false); }}
-                     className={cn(
-                       "w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors text-left",
-                       item.danger ? "text-red-400 hover:bg-red-500/20" : "text-gray-200 hover:bg-white/10"
-                     )}
-                   >
-                     <item.icon size={14} className="shrink-0 opacity-70" />
-                     {item.label}
-                   </button>
-                 ))}
-               </div>
-             )}
-           </div>
         </nav>
       </div>
 
       <div className="flex flex-1 overflow-hidden">
         {/* Left Sidebar - High Density Project info (Only on Overview) */}
-        {location.pathname === `/projects/${projectId}` && (
+        {location.pathname.includes(`/projects/${projectId}/overview`) && (
           <aside className="w-72 border-r border-gray-200 bg-white overflow-y-auto scrollbar-thin flex flex-col shrink-0">
              <div className="p-8 space-y-8">
                <div className="space-y-2">

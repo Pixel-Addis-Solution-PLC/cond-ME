@@ -50,20 +50,15 @@ export default function ReportOptionsDrawer({
       return [
         { id: "code", label: "Activity code", type: "string" },
         { id: "title", label: "Description", type: "string" },
-        { id: "parent.code", label: "Sub-activity code", type: "string" },
         { id: "project.title", label: "Project", type: "string" },
         { id: "project.status", label: "Project Status", type: "list", options: ["Active", "Completed", "In Design", "Suspended"] },
         { id: "metadata.status", label: "Activity Status", type: "list", options: ["Not Started", "In Progress", "Completed", "Cancelled"] },
-        { id: "metadata.actualStartDate", label: "Actual start date", type: "date" },
-        { id: "metadata.actualEndDate", label: "Actual end date", type: "date" },
-        { id: "metadata.assignee", label: "Assignee", type: "string" },
-        { id: "metadata.gender", label: "Gender", type: "list", options: ["Male", "Female"] },
-        { id: "metadata.ageGroup", label: "Age Group", type: "list", options: ["Under 30", "Above 30"] },
-        { id: "metadata.disabilityStatus", label: "Disability Status", type: "list", options: ["Visually impaired", "Hard of hearing", "Physical", "Intellectual", "Other", "None"] },
-        { id: "metadata.activityTypes", label: "Activity Type", type: "list", options: ["Service delivery", "Planning", "Administration"] },
-        { id: "metadata.unitOfMeasurement", label: "Unit of measurement", type: "string" },
-        { id: "metadata.targetValue", label: "Target / Total Plan", type: "number" },
-        { id: "metadata.actualPerformance", label: "Actual Performance", type: "number" },
+        { id: "metadata.activityTypes", label: "Activity Type", type: "list", options: ["Service delivery", "Training", "Planning", "Administration", "Standard table"] },
+        { id: "disaggregations.Gender", label: "Gender (Breakdown)", type: "list", options: ["Male", "Female"] },
+        { id: "disaggregations.Age", label: "Age Group (Breakdown)", type: "list", options: ["Under 30", "30+"] },
+        { id: "disaggregations.Disability", label: "Disability Status (Breakdown)", type: "list", options: ["Visual", "Mental", "Physical", "Hearing", "Speech/Other", "None"] },
+        { id: "targetValue", label: "Target Value", type: "number" },
+        { id: "actualValue", label: "Actual Value", type: "number" },
         { id: "variance", label: "Variance (%)", type: "number" }
       ];
     }

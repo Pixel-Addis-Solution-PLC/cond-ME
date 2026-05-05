@@ -74,7 +74,7 @@ export default function Topbar({ isCollapsed = false }: { isCollapsed?: boolean 
             <Button 
               variant="ghost" 
               size="icon" 
-              onClick={() => navigate(`/projects/${segments[1]}`)}
+              onClick={() => navigate("/projects")}
               className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all"
               title="Back to Project Overview"
             >

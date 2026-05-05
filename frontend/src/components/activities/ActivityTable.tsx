@@ -23,6 +23,8 @@ interface Activity {
   id: string;
   code: string;
   title: string;
+  actualValue?: number;
+  targetValue?: number;
   metadata?: {
     startDate?: string;
     endDate?: string;
@@ -71,6 +73,8 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
             <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400 pl-12">Activity</TableHead>
             <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400 text-center">Start date</TableHead>
             <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400 text-center">End date</TableHead>
+            <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400 text-center">Actual</TableHead>
+            <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400 text-center">Target</TableHead>
             <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400 text-center">Rate</TableHead>
             <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400 text-center">Status</TableHead>
             <TableHead className="px-6 py-4 text-[10px] uppercase font-bold text-gray-400">Goal</TableHead>
@@ -104,35 +108,60 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                   />
                   <Link 
                     to={`/projects/${projectId}/activities/${activity.id}`}
-                    className="text-xs font-bold text-gray-700 tracking-tight hover:text-primary transition-colors"
+                    className="text-[13px] font-bold text-gray-800 tracking-tight hover:text-primary transition-colors"
                   >
                     {activity.code} - {activity.title}
                   </Link>
                 </TableCell>
-                <TableCell className="px-6 py-4 text-center text-xs text-gray-500 font-mono">
-                  {activity.metadata?.plannedTimeline?.[0]?.startDate || activity.metadata?.startDate || "-"}
+                <TableCell className="px-6 py-4 text-center text-[11px] text-gray-500 font-bold uppercase tracking-tight">
+                  {activity.metadata?.plannedTimeline?.[0]?.startDate || activity.metadata?.startDate || "—"}
                 </TableCell>
-                <TableCell className="px-6 py-4 text-center text-xs text-gray-500 font-mono">
-                  {activity.metadata?.plannedTimeline?.[0]?.endDate || activity.metadata?.endDate || "-"}
+                <TableCell className="px-6 py-4 text-center text-[11px] text-gray-500 font-bold uppercase tracking-tight">
+                  {activity.metadata?.plannedTimeline?.[0]?.endDate || activity.metadata?.endDate || "—"}
+                </TableCell>
+                <TableCell className="px-6 py-4 text-center text-[11px] text-gray-800 font-black">
+                  {activity.actualValue || 0}
+                </TableCell>
+                <TableCell className="px-6 py-4 text-center text-[11px] text-gray-800 font-black">
+                  {activity.targetValue || 0}
                 </TableCell>
                 <TableCell className="px-6 py-4 text-center">
-                  <div className="inline-flex px-2 py-1 bg-red-400 text-white text-[10px] font-black rounded-sm shadow-sm ring-1 ring-inset ring-red-500/20">
-                    {activity.metadata?.rate || 0}%
-                  </div>
+                  {(() => {
+                    const rate = activity.actualValue && activity.targetValue ? Math.round((Number(activity.actualValue) / Number(activity.targetValue)) * 100) : (activity.metadata?.rate || 0);
+                    const color = rate >= 100 ? "bg-green-100 text-green-700" : rate >= 50 ? "bg-blue-100 text-blue-700" : rate > 0 ? "bg-orange-100 text-orange-700" : "bg-gray-100 text-gray-500";
+                    return (
+                      <div className={cn("inline-flex px-1.5 py-0.5 rounded-sm text-[9px] font-black min-w-[28px] justify-center", color)}>
+                        {rate}%
+                      </div>
+                    );
+                  })()}
                 </TableCell>
                 <TableCell className="px-6 py-4 text-center">
-                   <div className={cn(
-                     "inline-flex px-3 py-1 rounded text-white text-[10px] font-black shadow-sm",
-                     STATUS_COLORS[activity.metadata?.status?.toUpperCase() || "NOT STARTED"]
-                   )}>
-                      {activity.metadata?.status || "NOT STARTED"}
-                   </div>
+                   {(() => {
+                     const status = activity.metadata?.status || "NOT STARTED";
+                     const config: Record<string, string> = {
+                       "ACTIVE": "bg-green-500 text-white",
+                       "NOT STARTED": "bg-orange-400 text-white",
+                       "COMPLETED": "bg-blue-500 text-white",
+                       "DELAYED": "bg-red-500 text-white",
+                     };
+                     return (
+                       <div className={cn(
+                         "inline-flex px-2 py-0.5 rounded text-[9px] font-bold shadow-sm uppercase tracking-wider whitespace-nowrap",
+                         config[status.toUpperCase()] || "bg-gray-400 text-white"
+                       )}>
+                          {status}
+                       </div>
+                     );
+                   })()}
                 </TableCell>
                 <TableCell className="px-6 py-4">
-                  <div className="flex flex-col">
-                    <span className="text-[11px] font-black text-gray-800 leading-none">{activity.metadata?.parentCode || "1.1.1"}</span>
-                    <span className="text-[10px] text-gray-400 font-bold mt-0.5 line-clamp-1">
-                      {activity.metadata?.parentTitle || "Project Impact"}
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[11px] font-black text-primary/80 leading-none tracking-tight">
+                      {activity.metadata?.parentCode || "1.1.1"}
+                    </span>
+                    <span className="text-[10px] text-gray-400 font-bold line-clamp-1">
+                      {activity.metadata?.parentTitle || "Project Objective"}
                     </span>
                   </div>
                 </TableCell>

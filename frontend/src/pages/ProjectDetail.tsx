@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { Loader2, AlertCircle, Star, ChevronDown } from "lucide-react";
 import { useLogframeTree, useToggleActivityFavorite } from "../hooks/useLogframe";
@@ -13,16 +14,22 @@ export default function ProjectDetail() {
   const toggleActivityFavorite = useToggleActivityFavorite();
 
   // Extract all activities and filter favorites
-  const favoriteActivities = nodes?.flatMap(n => {
-    const list = [n];
-    if (n.children) {
-      const getChildren = (children: any[]): any[] => {
-        return children.flatMap(c => [c, ...getChildren(c.children || [])]);
-      };
-      list.push(...getChildren(n.children));
-    }
-    return list;
-  }).filter(n => n.type === "ACTIVITY" && n.metadata?.isFavorite) || [];
+  const favoriteActivities = useMemo(() => {
+    if (!nodes) return [];
+    console.log("Total nodes in tree:", nodes.length);
+    const list: any[] = [];
+    const flatten = (items: any[]) => {
+      items.forEach(item => {
+        list.push(item);
+        if (item.children) flatten(item.children);
+      });
+    };
+    flatten(nodes);
+    console.log("Flattened nodes count:", list.length);
+    const favs = list.filter(n => n.type === "ACTIVITY" && n.metadata?.isFavorite);
+    console.log("Favorite activities found:", favs.length, favs.map(f => f.title));
+    return favs;
+  }, [nodes]);
 
   if (isLoading) {
     return (

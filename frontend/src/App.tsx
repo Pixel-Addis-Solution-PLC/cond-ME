@@ -36,7 +36,8 @@ export default function App() {
       <Route path="/" element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route index element={<Dashboard />} />
         <Route path="projects" element={<Projects />} />
-        <Route path="projects/:id" element={<ProjectDetail />} />
+        <Route path="projects/:id" element={<Navigate to="activities" replace />} />
+        <Route path="projects/:id/overview" element={<ProjectDetail />} />
         <Route path="projects/:id/activities" element={<Activities />} />
         <Route path="projects/:id/activities/:activityId" element={<ActivityDetail />} />
         <Route path="projects/:id/files" element={<ProjectFiles />} />

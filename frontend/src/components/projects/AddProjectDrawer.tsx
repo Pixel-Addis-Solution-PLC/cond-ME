@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Save, Loader2, Folder, Plus, Trash2, X } from "lucide-react";
+import { Save, Loader2, Folder, Plus, Trash2, X, ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useCreateProject, useUpdateProject } from "../../hooks/useProjects";
 import { useSystemLists } from "../../hooks/useSystemLists";
@@ -62,26 +62,39 @@ function MultiSelect({
         />
       </div>
       {open && !loading && (
-        filtered.length > 0 ? (
-          <div className="border border-gray-100 rounded-xl shadow-lg bg-white max-h-48 overflow-y-auto z-50 relative">
-            {filtered.map(o => (
-              <div key={o}
-                className="px-4 py-2.5 text-sm text-gray-700 hover:bg-primary/5 cursor-pointer font-medium"
-                onMouseDown={e => { e.preventDefault(); onChange([...selected, o]); setSearch(""); }}
-              >
-                {o}
-              </div>
-            ))}
-          </div>
-        ) : options.length === 0 ? (
-          <div className="border border-gray-100 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-700 font-medium">
-            No options found. Run the seeder to populate this list.
-          </div>
-        ) : null
+        <div className="border border-gray-100 rounded-xl shadow-lg bg-white max-h-48 overflow-y-auto z-50 relative">
+          {filtered.map(o => (
+            <div key={o}
+              className="px-4 py-2.5 text-sm text-gray-700 hover:bg-primary/5 cursor-pointer font-medium"
+              onMouseDown={e => { e.preventDefault(); onChange([...selected, o]); setSearch(""); }}
+            >
+              {o}
+            </div>
+          ))}
+          {search && !options.some(o => o.toLowerCase() === search.toLowerCase()) && (
+            <div
+              className="px-4 py-2.5 text-sm text-primary hover:bg-primary/5 cursor-pointer font-bold border-t border-gray-50 flex items-center gap-2"
+              onMouseDown={e => { e.preventDefault(); onChange([...selected, search]); setSearch(""); }}
+            >
+              <Plus size={14} /> Add "{search}"
+            </div>
+          )}
+          {filtered.length === 0 && !search && (
+            <div className="px-4 py-3 text-xs text-gray-400 italic">
+              Type to search or add new...
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
 }
+
+const ET_REGIONS = [
+  "Addis Ababa", "Afar", "Amhara", "Benishangul-Gumuz", "Dire Dawa",
+  "Gambela", "Harari", "Oromia", "Sidama", "Somali",
+  "South Ethiopia", "South West Ethiopia", "Tigray"
+];
 
 export default function AddProjectDrawer({ isOpen, onClose, onSuccess, project }: AddProjectDrawerProps) {
   const { toast } = useToast();
@@ -98,7 +111,12 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess, project }
 
   const donorOptions = getListItems("Donors");
   const sectorOptions = getListItems("Sectors");
-  const partnerOptions = getListItems("Implementing Partners");
+  const partnerOptions = Array.from(new Set([
+    ...getListItems("Implementing Partners"),
+    ...getListItems("Partners"),
+    ...getListItems("Organizations"),
+    "UNICEF", "WFP", "Save the Children", "Mercy Corps", "Red Cross", "WaterAid" // Fallbacks
+  ]));
   const divisionOptions = getListItems("Division Units");
 
   const [formData, setFormData] = useState({
@@ -114,6 +132,7 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess, project }
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [expandedRegions, setExpandedRegions] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (isOpen) {
@@ -154,11 +173,29 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess, project }
 
   const set = (k: string, v: any) => setFormData(f => ({ ...f, [k]: v }));
 
-  const addLocation = () => set("locations", [...formData.locations, { region: "", city: "", woreda: "", kebele: "" }]);
-  const removeLocation = (i: number) => set("locations", formData.locations.filter((_, idx) => idx !== i));
-  const updateLocation = (i: number, field: string, value: string) => {
-    const locs = [...formData.locations];
-    locs[i] = { ...locs[i], [field]: value };
+  const toggleRegion = (region: string) => {
+    const exists = formData.locations.some(l => l.region === region);
+    if (exists) {
+      set("locations", formData.locations.filter(l => l.region !== region));
+    } else {
+      set("locations", [...formData.locations, { region, city: "", woreda: "", kebele: "" }]);
+      setExpandedRegions(prev => new Set(prev).add(region));
+    }
+  };
+
+  const toggleExpand = (region: string) => {
+    setExpandedRegions(prev => {
+      const next = new Set(prev);
+      if (next.has(region)) next.delete(region);
+      else next.add(region);
+      return next;
+    });
+  };
+
+  const updateLocation = (region: string, field: string, value: string) => {
+    const locs = formData.locations.map(l => 
+      l.region === region ? { ...l, [field]: value } : l
+    );
     set("locations", locs);
   };
 
@@ -272,13 +309,20 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess, project }
           <MultiSelect label="Division-org. unit" options={divisionOptions} selected={formData.divisions}
             onChange={v => set("divisions", v)} loading={listsLoading} />
 
-          {/* Photo */}
+          {/* Featured File / Photo */}
           <div className="space-y-2">
-            <Label className="text-[11px] font-bold text-gray-400">Photo</Label>
+            <Label className="text-[11px] font-bold text-gray-400">Featured File / Photo</Label>
             <p className="text-[10px] text-gray-400">Maximum file size is 32 MB</p>
             {photoPreview && (
-              <div className="relative w-full h-32 rounded-xl overflow-hidden border-2 border-gray-100">
-                <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
+              <div className="relative w-full h-32 rounded-xl overflow-hidden border-2 border-gray-100 flex items-center justify-center bg-gray-50">
+                {photoFile?.type.startsWith("image/") || (project?.photo && !photoFile) ? (
+                  <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-gray-400">
+                    <Save size={32} strokeWidth={1} />
+                    <span className="text-[10px] font-bold uppercase">{photoFile?.name.split('.').pop()} Document</span>
+                  </div>
+                )}
                 <button type="button"
                   onClick={() => { setPhotoFile(null); setPhotoPreview(null); }}
                   className="absolute top-2 right-2 bg-white/80 rounded-full p-1 text-gray-500 hover:text-red-500 transition-colors">
@@ -290,7 +334,7 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess, project }
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-primary text-primary text-xs font-bold hover:bg-primary/5 transition-colors">
                 SELECT FILE
               </div>
-              <input type="file" accept="image/*" className="hidden"
+              <input type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" className="hidden"
                 onChange={e => {
                   const f = e.target.files?.[0];
                   if (!f) return;
@@ -309,39 +353,106 @@ export default function AddProjectDrawer({ isOpen, onClose, onSuccess, project }
           </div>
 
           {/* Locations */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Locations</Label>
-              <Button type="button" variant="outline" size="sm" onClick={addLocation}
-                className="h-8 text-[10px] font-bold border-primary/20 text-primary hover:bg-primary/5 rounded-lg">
-                <Plus size={13} className="mr-1" /> Add
-              </Button>
-            </div>
-            {formData.locations.length === 0 ? (
-              <div className="py-6 border-2 border-dashed border-gray-100 rounded-xl text-center text-gray-400 text-xs font-medium">
-                No location selected
-              </div>
-            ) : (
-              formData.locations.map((loc, i) => (
-                <div key={i} className="p-4 border-2 border-gray-100 rounded-xl bg-gray-50/30 space-y-3 relative">
-                  <button type="button" onClick={() => removeLocation(i)}
-                    className="absolute top-3 right-3 text-gray-300 hover:text-red-400 transition-colors">
-                    <Trash2 size={14} />
+          <section className="space-y-4 pt-2">
+            <Label className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Locations</Label>
+
+            {/* Region chips */}
+            <div className="flex flex-wrap gap-2">
+              {ET_REGIONS.map(region => {
+                const selected = formData.locations.some(e => e.region === region);
+                return (
+                  <button
+                    key={region}
+                    type="button"
+                    onClick={() => toggleRegion(region)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all",
+                      selected
+                        ? "bg-primary text-white border-primary shadow-md shadow-primary/20 scale-105"
+                        : "bg-white text-gray-500 border-gray-200 hover:border-primary/40 hover:text-primary"
+                    )}
+                  >
+                    {region}
                   </button>
-                  <div className="grid grid-cols-4 gap-2">
-                    {(["region", "city", "woreda", "kebele"] as const).map(field => (
-                      <div key={field} className="space-y-1">
-                        <Label className="text-[10px] font-bold text-gray-400 capitalize">{field}</Label>
-                        <Input value={loc[field]} onChange={e => updateLocation(i, field, e.target.value)}
-                          placeholder={field === "region" ? "Amhara" : field === "city" ? "Bahir Dar" : field === "woreda" ? "Woreda" : "Kebele"}
-                          className="h-9 border-2 border-gray-100 rounded-lg text-xs font-medium focus:border-primary/30" />
+                );
+              })}
+            </div>
+
+            {/* Expanded detail fields per selected region */}
+            {formData.locations.length > 0 && (
+              <div className="space-y-3 mt-4">
+                {formData.locations.map(entry => {
+                  const expanded = expandedRegions.has(entry.region);
+                  return (
+                    <div key={entry.region} className="border-2 border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm transition-all hover:border-primary/20">
+                      {/* Region header row */}
+                      <div className="flex items-center justify-between px-5 py-3.5 bg-primary/5">
+                        <span className="text-[13px] font-black text-primary uppercase tracking-wider">{entry.region}</span>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(entry.region)}
+                            className="w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-primary transition-colors"
+                          >
+                            {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleRegion(entry.region)}
+                            className="w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center text-gray-300 hover:text-red-500 transition-colors"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              ))
+
+                      {/* Detail fields */}
+                      {expanded && (
+                        <div className="px-5 py-5 grid grid-cols-3 gap-4 border-t border-gray-100 animate-in slide-in-from-top-2 duration-300">
+                          <div className="space-y-1.5">
+                            <Label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">City / Town</Label>
+                            <Input
+                              value={entry.city || ""}
+                              onChange={e => updateLocation(entry.region, "city", e.target.value)}
+                              placeholder="e.g. Bahir Dar"
+                              className="h-10 text-[12px] border-gray-100 bg-gray-50/30 focus:bg-white rounded-xl"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Woreda</Label>
+                            <Input
+                              value={entry.woreda || ""}
+                              onChange={e => updateLocation(entry.region, "woreda", e.target.value)}
+                              placeholder="Woreda 3"
+                              className="h-10 text-[12px] border-gray-100 bg-gray-50/30 focus:bg-white rounded-xl"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Kebele</Label>
+                            <Input
+                              value={entry.kebele || ""}
+                              onChange={e => updateLocation(entry.region, "kebele", e.target.value)}
+                              placeholder="Kebele 05"
+                              className="h-10 text-[12px] border-gray-100 bg-gray-50/30 focus:bg-white rounded-xl"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
-          </div>
+
+            {formData.locations.length === 0 && (
+              <div className="py-12 border-2 border-dashed border-gray-100 rounded-3xl text-center flex flex-col items-center gap-2">
+                 <div className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-300">
+                    <Plus size={20} />
+                 </div>
+                 <p className="text-[13px] text-gray-400 font-medium italic">Select one or more regions above to specify details</p>
+              </div>
+            )}
+          </section>
 
           {/* Donors */}
           <MultiSelect label="Donors" options={donorOptions} selected={formData.donors}

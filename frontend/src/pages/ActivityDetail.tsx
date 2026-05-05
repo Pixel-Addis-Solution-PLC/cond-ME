@@ -18,13 +18,16 @@ import {
   Download,
   ExternalLink,
   Users,
-  ChevronRight
+  ChevronRight,
+  File as FileIcon,
+  FileText
 } from "lucide-react";
 import { useLogframeNode, useToggleActivityFavorite, useUpdateLogframeNode, useSaveDisaggregations } from "../hooks/useLogframe";
+import { useAggregateReports } from "../hooks/useAggregateReports";
 import { useProject } from "../hooks/useProjects";
 import LogframeCommentDrawer from "../components/logframe/LogframeCommentDrawer";
 import AddNodeDrawer from "../components/logframe/AddNodeDrawer";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { formatDate, cn } from "../lib/utils";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
@@ -66,6 +69,13 @@ import {
 import { useAttendanceRecords, useSaveAttendanceRecords } from "../hooks/useAttendance";
 import { Badge } from "../components/ui/badge";
 import { Progress } from "../components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 
 export default function ActivityDetail() {
   const { id, activityId } = useParams<{ id: string, activityId: string }>();
@@ -75,6 +85,7 @@ export default function ActivityDetail() {
   const toggleFavorite = useToggleActivityFavorite();
   const updateNode = useUpdateLogframeNode();
   const { data: attachments } = useAttachments(activityId ? { nodeId: activityId } : undefined);
+  const { data: stats } = useAggregateReports(id, activityId);
   const uploadFile = useUploadFile();
   const createLink = useCreateLink();
   const deleteAttachment = useDeleteAttachment();
@@ -97,11 +108,23 @@ export default function ActivityDetail() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadTitle, setUploadTitle] = useState("");
 
+  const handleStatusChange = (newStatus: string) => {
+    if (!activity) return;
+    updateNode.mutate({
+      id: activity.id,
+      projectId: id!,
+      metadata: {
+        ...activity.metadata,
+        status: newStatus
+      }
+    });
+  };
+
   // Use URL params for tab persistence
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "overview";
-  const setActiveTab = (tab: string) => {
-    setSearchParams({ tab });
+  const handleTabChange = (value: string) => {
+    setSearchParams({ tab: value });
   };
 
   const disabilityTypes = ["Visual", "Mental", "Physical", "Hearing", "Speech/Other"];
@@ -255,6 +278,21 @@ export default function ActivityDetail() {
         </div>
 
         <div className="flex items-center gap-4 h-full">
+            <Select 
+              value={activity.metadata?.status || "Not Started"} 
+              onValueChange={handleStatusChange}
+            >
+              <SelectTrigger className="h-10 w-40 border-gray-100 bg-gray-50 text-[11px] font-black uppercase tracking-widest focus:ring-0 shadow-none">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-[#2d2d2d] text-white border-none shadow-2xl">
+                <SelectItem value="Not Started" className="text-[11px] font-bold uppercase tracking-widest focus:bg-white/10 focus:text-white">Not Started</SelectItem>
+                <SelectItem value="Active" className="text-[11px] font-bold uppercase tracking-widest focus:bg-white/10 focus:text-white">Active</SelectItem>
+                <SelectItem value="Completed" className="text-[11px] font-bold uppercase tracking-widest focus:bg-white/10 focus:text-white">Completed</SelectItem>
+                <SelectItem value="Delayed" className="text-[11px] font-bold uppercase tracking-widest focus:bg-white/10 focus:text-white">Delayed</SelectItem>
+              </SelectContent>
+            </Select>
+
             <div 
               onClick={() => setIsChatOpen(true)}
               className="h-10 w-10 flex items-center justify-center bg-primary text-white rounded-sm shadow-md cursor-pointer hover:bg-primary/90 transition-all group"
@@ -266,7 +304,7 @@ export default function ActivityDetail() {
 
       <div className="max-w-7xl mx-auto w-full px-8 py-2 space-y-6">
             <main className="space-y-6">
-            <Tabs defaultValue="overview" className="w-full">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
                <TabsList className="bg-white border-b border-gray-100 w-full justify-start rounded-none h-12 p-0 gap-8 mb-2">
                   <TabsTrigger value="overview" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Overview</TabsTrigger>
                   <TabsTrigger value="attendance" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Attendance</TabsTrigger>
@@ -353,6 +391,40 @@ export default function ActivityDetail() {
                               {activity.metadata?.description || "No description provided for this activity."}
                            </p>
                         </div>
+
+                         {/* Organization Distribution */}
+                         <div className="bg-white border border-gray-100 rounded-2xl p-8 shadow-sm space-y-6 animate-in slide-in-from-bottom duration-700">
+                            <div className="flex items-center justify-between">
+                               <Label className="text-[12px] font-bold text-gray-400 uppercase tracking-widest">Organization Distribution</Label>
+                               <span className="text-[10px] font-bold text-primary bg-primary/5 px-2 py-0.5 rounded-full uppercase">Participant Count</span>
+                            </div>
+                            
+                            {stats?.organization && Object.keys(stats.organization).length > 0 ? (
+                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                  {Object.entries(stats.organization as Record<string, number>).map(([org, count]) => (
+                                     <div key={org} className="flex items-center justify-between p-4 rounded-xl bg-gray-50 border border-gray-100 group hover:border-primary/30 transition-all">
+                                        <div className="flex items-center gap-3">
+                                           <div className="w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all">
+                                              <Users size={14} />
+                                           </div>
+                                           <span className="text-[13px] font-bold text-gray-700 truncate max-w-[150px]">{org}</span>
+                                        </div>
+                                        <div className="flex flex-col items-end">
+                                           <span className="text-[16px] font-black text-gray-900 leading-none">{count}</span>
+                                           <span className="text-[10px] text-gray-400 font-medium uppercase mt-1">Participants</span>
+                                        </div>
+                                     </div>
+                                  ))}
+                               </div>
+                            ) : (
+                               <div className="py-12 text-center space-y-3">
+                                  <div className="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center mx-auto text-gray-300">
+                                     <Users size={20} />
+                                  </div>
+                                  <p className="text-[13px] text-gray-400 font-medium italic">No organization data recorded for this activity yet.</p>
+                               </div>
+                            )}
+                         </div>
                      </div>
 
                      <div className="space-y-8">
@@ -430,7 +502,7 @@ export default function ActivityDetail() {
                      <div className="flex items-center justify-between border-b border-gray-100 pb-4">
                          <div className="flex flex-col gap-1">
                             <h2 className="text-[20px] font-bold text-gray-700 tracking-tight flex items-center gap-2">
-                               <File size={20} className="text-primary" />
+                               <FileIcon size={20} className="text-primary" />
                                Activity Resources
                             </h2>
                             <p className="text-[12px] text-gray-400 font-medium">Supporting documents and external links for this activity</p>
@@ -465,20 +537,24 @@ export default function ActivityDetail() {
                            </TableRow>
                            </TableHeader>
                            <TableBody>
-                           {!attachments || attachments.length === 0 ? (
-                              <TableRow>
-                                 <TableCell colSpan={5} className="p-24 text-center">
-                                    <div className="flex flex-col items-center gap-3">
-                                       <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
-                                          <Upload size={24} />
+                           {(() => {
+                             const resourceFiles = attachments || [];
+                             if (resourceFiles.length === 0) {
+                               return (
+                                 <TableRow>
+                                    <TableCell colSpan={5} className="p-24 text-center">
+                                       <div className="flex flex-col items-center gap-3">
+                                          <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                                             <Upload size={24} />
+                                          </div>
+                                          <p className="text-gray-400 italic text-[14px]">No resources yet</p>
                                        </div>
-                                       <p className="text-gray-400 italic text-[14px]">No resources yet</p>
-                                    </div>
-                                 </TableCell>
-                              </TableRow>
-                           ) : (
-                              attachments.map((file) => (
-                                 <TableRow key={file.id} className="group hover:bg-gray-50/30 transition-colors">
+                                    </TableCell>
+                                 </TableRow>
+                               );
+                             }
+                             return resourceFiles.map((file) => (
+                               <TableRow key={file.id} className="group hover:bg-gray-50/30 transition-colors">
                                  <TableCell className="px-6 py-4">
                                     <Badge variant="outline" className="text-[9px] font-black border-primary/20 text-primary bg-primary/5 h-6 px-2 uppercase tracking-tighter">
                                        {file.type === "LINK" ? "LINK" : (file.mimeType?.split("/")[1]?.toUpperCase() || "FILE")}
@@ -525,9 +601,9 @@ export default function ActivityDetail() {
                                        </button>
                                     </div>
                                  </TableCell>
-                                 </TableRow>
-                              ))
-                           )}
+                               </TableRow>
+                             ));
+                           })()}
                            </TableBody>
                         </Table>
                      </div>
@@ -535,17 +611,17 @@ export default function ActivityDetail() {
                </TabsContent>
 
                <TabsContent value="attendance" className="pt-4 border-none outline-none">
-                  {/* Attendance Implementation */}
                   <AttendanceSection 
                      activityId={activityId!} 
                      records={attendanceRecords || []} 
                      project={project}
+                     attachments={attachments || []}
                   />
                </TabsContent>
 
                <TabsContent value="results" className="pt-4 border-none outline-none">
                   {/* Results Implementation */}
-                  <ResultsSection activity={activity} project={project} />
+                  <ResultsSection activity={activity} project={project} attendanceRecords={attendanceRecords || []} />
                </TabsContent>
             </Tabs>
         </main>
@@ -753,10 +829,17 @@ export default function ActivityDetail() {
   );
 }
 
-function AttendanceSection({ activityId, records, project }: { activityId: string, records: any[], project: any }) {
+function AttendanceSection({ activityId, records, project, attachments }: { activityId: string, records: any[], project: any, attachments: any[] }) {
    const saveRecords = useSaveAttendanceRecords();
    const uploadFile = useUploadFile();
+   const deleteAttachment = useDeleteAttachment();
    const fileInputRef = useRef<HTMLInputElement>(null);
+   const scanInputRef = useRef<HTMLInputElement>(null);
+
+   const scanFiles = (attachments || []).filter(f => 
+      f.name.startsWith("Attendance Scan") || 
+      f.name.startsWith("Attendance Doc")
+   );
 
    const organizations = project?.metadata?.projectLists?.find((l: any) => 
       l.title.toLowerCase().includes("organization") || l.title.toLowerCase().includes("partner")
@@ -773,26 +856,97 @@ function AttendanceSection({ activityId, records, project }: { activityId: strin
          responsibility: "",
          email: "",
          phone: "",
-         nodeId: activityId
       };
+      const allRecords = [...(records || []).map((r, i) => ({
+         no: i + 1,
+         name: r.name,
+         gender: r.gender,
+         age: r.age,
+         disabilityStatus: r.disabilityStatus,
+         organization: r.organization,
+         responsibility: r.responsibility,
+         email: r.email,
+         phone: r.phone,
+         signature: r.signature,
+         remark: r.remark,
+      })), newRecord];
       await saveRecords.mutateAsync({
          nodeId: activityId,
-         records: [...(records || []), newRecord]
+         records: allRecords as any
       });
    };
 
    const updateRecord = async (index: number, field: string, value: any) => {
       const newRecords = [...(records || [])];
       newRecords[index] = { ...newRecords[index], [field]: value };
+      // Strip to schema-only fields before sending
+      const stripped = newRecords.map((r, i) => ({
+         no: i + 1,
+         name: r.name,
+         gender: r.gender,
+         age: r.age,
+         disabilityStatus: r.disabilityStatus,
+         organization: r.organization,
+         responsibility: r.responsibility,
+         email: r.email,
+         phone: r.phone,
+         signature: r.signature,
+         remark: r.remark,
+      }));
       await saveRecords.mutateAsync({
          nodeId: activityId,
-         records: newRecords
+         records: stripped as any
       });
    };
 
-   const handleBulkUpload = () => {
-      fileInputRef.current?.click();
-   };
+    const handleBulkUpload = () => {
+       fileInputRef.current?.click();
+    };
+
+    const downloadTemplate = () => {
+       const headers = ["Name", "Gender", "Age", "Organization", "DisabilityStatus", "Responsibility", "Email", "Phone"];
+       const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n" + 
+          "John Doe,Male,30,Partner Org,None,Trainee,john@example.com,+123456789";
+       const encodedUri = encodeURI(csvContent);
+       const link = document.createElement("a");
+       link.setAttribute("href", encodedUri);
+       link.setAttribute("download", "attendance_template.csv");
+       document.body.appendChild(link);
+       link.click();
+       document.body.removeChild(link);
+    };
+
+    const handleDelete = async (idx: number) => {
+       const newRecords = records.filter((_, i) => i !== idx);
+       // Re-index and strip to schema-only fields
+       const reIndexed = newRecords.map((r, i) => ({
+          no: i + 1,
+          name: r.name,
+          gender: r.gender,
+          age: r.age,
+          disabilityStatus: r.disabilityStatus,
+          organization: r.organization,
+          responsibility: r.responsibility,
+                  email: r.email,
+          phone: r.phone,
+          signature: r.signature,
+          remark: r.remark,
+       }));
+       await saveRecords.mutateAsync({ nodeId: activityId, records: reIndexed as any });
+    };
+
+    const handleScanUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+       const file = e.target.files?.[0];
+       if (!file) return;
+       const today = new Date().toISOString().split('T')[0];
+       await uploadFile.mutateAsync({ 
+          file, 
+          projectId: project?.id, 
+          nodeId: activityId,
+          title: "Attendance Doc"
+       });
+       alert("Scanned document attached successfully.");
+    };
 
    return (
       <div className="space-y-6 animate-in fade-in duration-500">
@@ -807,15 +961,94 @@ function AttendanceSection({ activityId, records, project }: { activityId: strin
                   ref={fileInputRef} 
                   className="hidden" 
                   accept=".csv,.xlsx" 
-                  onChange={(e) => {
-                     // Bulk upload logic would go here
-                     console.log("File selected:", e.target.files?.[0]);
+                  onChange={async (e) => {
+                     const file = e.target.files?.[0];
+                     console.log("File selected for bulk upload:", file);
+                     if (!file) return;
+
+                     const reader = new FileReader();
+                     reader.onload = async (event) => {
+                        try {
+                           const content = event.target?.result as string;
+                           console.log("File content read:", content.substring(0, 100) + "...");
+                           const lines = content.split("\n");
+                           if (lines.length < 2) {
+                              alert("File is empty or has no data lines.");
+                              return;
+                           }
+
+                           const headers = lines[0].split(",").map(h => h.trim());
+                           console.log("Parsed headers:", headers);
+                           
+                           const newRecords = lines.slice(1).filter(line => line.trim()).map((line, i) => {
+                              const values = line.split(",").map(v => v.trim());
+                              const record: any = { no: (records?.length || 0) + i + 1 };
+                              headers.forEach((header, index) => {
+                                 // Handle various casing for headers
+                                 const key = header.charAt(0).toLowerCase() + header.slice(1).replace(/\s/g, "");
+                                 record[key] = values[index] || "";
+                                 
+                                 // Special mapping for common variants
+                                 if (header.toLowerCase() === "disabilitystatus") record.disabilityStatus = values[index];
+                                 if (header.toLowerCase() === "organization") record.organization = values[index];
+                              });
+                              
+                              // Ensure numeric fields are numbers
+                              if (record.age) record.age = Number(record.age);
+                              
+                              return record;
+                           });
+
+                           console.log("Mapped records:", newRecords);
+
+                           if (newRecords.length > 0) {
+                              const allRecords = [...(records || []), ...newRecords].map((r, i) => ({
+                                 ...r,
+                                 no: i + 1
+                              }));
+                              console.log("Final payload to save:", allRecords);
+                              await saveRecords.mutateAsync({
+                                 nodeId: activityId,
+                                 records: allRecords as any
+                              });
+                              alert(`Successfully imported ${newRecords.length} participants.`);
+                           }
+                        } catch (err) {
+                           console.error("Bulk upload processing error:", err);
+                           alert("Error processing file. Check console for details.");
+                        } finally {
+                           // Reset input
+                           e.target.value = "";
+                        }
+                     };
+                     reader.onerror = (err) => {
+                        console.error("FileReader error:", err);
+                        alert("Error reading file.");
+                     };
+                     reader.readAsText(file);
                   }} 
                />
-               <Button onClick={handleBulkUpload} variant="outline" className="rounded-full px-6 border-primary text-primary font-bold hover:bg-primary/5">
+               <input 
+                  type="file" 
+                  ref={scanInputRef} 
+                  className="hidden" 
+                  accept=".pdf,image/*" 
+                  onChange={handleScanUpload} 
+               />
+               <Button onClick={downloadTemplate} variant="ghost" className="text-[11px] font-black text-gray-400 hover:text-primary uppercase tracking-wider">
+                  <Download size={14} className="mr-2" /> Template
+               </Button>
+               <Button 
+                  onClick={() => scanInputRef.current?.click()}
+                  variant="outline" 
+                  className="rounded-full h-10 px-6 border-dashed border-2 border-gray-200 text-gray-500 font-bold hover:border-primary hover:text-primary text-[12px] transition-all flex items-center gap-2"
+               >
+                  <Upload size={16} /> Attach Scan
+               </Button>
+               <Button onClick={handleBulkUpload} variant="outline" className="rounded-full h-10 px-6 border-primary text-primary font-bold hover:bg-primary/5 text-[12px]">
                   <Upload size={16} className="mr-2" /> Bulk Upload
                </Button>
-               <Button onClick={handleAddParticipant} className="rounded-full px-6 bg-primary text-white font-bold shadow-lg shadow-primary/20 hover:bg-primary/90">
+               <Button onClick={handleAddParticipant} className="rounded-full h-10 px-6 bg-primary text-white font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 text-[12px]">
                   <Plus size={18} className="mr-2" /> Add Participant
                </Button>
             </div>
@@ -925,13 +1158,11 @@ function AttendanceSection({ activityId, records, project }: { activityId: strin
                            </div>
                         </TableCell>
                         <TableCell>
-                           <div className="flex items-center justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                           <div className="flex items-center justify-end">
                               <button 
-                                 onClick={async () => {
-                                    const newRecords = records.filter((_, i) => i !== idx);
-                                    await saveRecords.mutateAsync({ nodeId: activityId, records: newRecords });
-                                 }}
-                                 className="p-2 text-gray-300 hover:text-red-500 transition-colors"
+                                 onClick={() => handleDelete(idx)}
+                                 className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                 title="Delete Participant"
                               >
                                  <Trash2 size={14} />
                               </button>
@@ -955,14 +1186,43 @@ function AttendanceSection({ activityId, records, project }: { activityId: strin
                </TableBody>
             </Table>
          </div>
+
+         {/* Attendance Sheet Attachment Section — moved to top */}
       </div>
    );
 }
 
-function ResultsSection({ activity, project }: { activity: any, project: any }) {
+function ResultsSection({ activity, project, attendanceRecords }: { activity: any, project: any, attendanceRecords: any[] }) {
    const updateNode = useUpdateLogframeNode();
    const [actualValue, setActualValue] = useState(activity.actualValue || 0);
+
+   useEffect(() => {
+      setActualValue(activity.actualValue || 0);
+   }, [activity.actualValue]);
    const [disaggregationValues, setDisaggregationValues] = useState<Record<string, number>>({});
+   const [isPullMenuOpen, setIsPullMenuOpen] = useState(false);
+
+   useEffect(() => {
+      if (activity.disaggregations && activity.disaggregations.length > 0) {
+         const initialValues: Record<string, number> = {};
+          activity.disaggregations.forEach((d: any) => {
+             const type = d.type.toLowerCase();
+             const category = d.category.toLowerCase();
+             const val = Number(d.value);
+             if (type === "gender") {
+                initialValues[`gender-${category}`] = val;
+             } else if (type === "age") {
+                const key = (category.includes("under") || category.includes("<")) ? "under30" : "above30";
+                initialValues[`age-${key}`] = val;
+             } else if (type === "disability") {
+                initialValues[`disability-${category}`] = val;
+             } else if (type === "organization") {
+                initialValues[`org-${d.category}`] = val;
+             }
+          });
+         setDisaggregationValues(initialValues);
+      }
+   }, [activity.disaggregations]);
    
    const organizations = project?.metadata?.projectLists?.find((l: any) => 
       l.title.toLowerCase().includes("organization") || l.title.toLowerCase().includes("partner")
@@ -974,6 +1234,36 @@ function ResultsSection({ activity, project }: { activity: any, project: any }) 
    const ageSum = (disaggregationValues["age-under30"] || 0) + (disaggregationValues["age-above30"] || 0);
    const disabilitySum = disabilityTypes.reduce((sum, type) => sum + (disaggregationValues[`disability-${type.toLowerCase()}`] || 0), 0);
    const orgSum = organizations.reduce((sum, org) => sum + (disaggregationValues[`org-${org}`] || 0), 0);
+
+   // Attendance data for pulling
+   const attendanceCount = attendanceRecords.length;
+   const attendanceByOrg = (org: string) => attendanceRecords.filter((r: any) => r.organization === org).length;
+   const attendanceByGender = (gender: string) => attendanceRecords.filter((r: any) => r.gender === gender).length;
+   const attendanceByAge = (type: string) => {
+      if (type === "under30") return attendanceRecords.filter((r: any) => r.age < 30).length;
+      return attendanceRecords.filter((r: any) => r.age >= 30).length;
+   };
+   const attendanceByDisability = (type: string) => attendanceRecords.filter((r: any) => r.disabilityStatus === type).length;
+
+   const handlePullAttendance = (category: 'gender' | 'age' | 'disability' | 'org') => {
+      const newValues = { ...disaggregationValues };
+      if (category === 'gender') {
+         newValues["gender-male"] = attendanceByGender("Male");
+         newValues["gender-female"] = attendanceByGender("Female");
+      } else if (category === 'age') {
+         newValues["age-under30"] = attendanceByAge("under30");
+         newValues["age-above30"] = attendanceByAge("above30");
+      } else if (category === 'disability') {
+         disabilityTypes.forEach(type => {
+            newValues[`disability-${type.toLowerCase()}`] = attendanceByDisability(type);
+         });
+      } else if (category === 'org') {
+         organizations.forEach(org => {
+            newValues[`org-${org}`] = attendanceByOrg(org);
+         });
+      }
+      setDisaggregationValues(newValues);
+   };
 
    const variance = actualValue - (activity.targetValue || 0);
 
@@ -999,8 +1289,8 @@ function ResultsSection({ activity, project }: { activity: any, project: any }) 
       data.push({ type: "GENDER", category: "Female", value: disaggregationValues["gender-female"] || 0 });
       
       // Age
-      data.push({ type: "AGE", category: "<30", value: disaggregationValues["age-under30"] || 0 });
-      data.push({ type: "AGE", category: ">30", value: disaggregationValues["age-above30"] || 0 });
+      data.push({ type: "AGE", category: "Under 30", value: disaggregationValues["age-under30"] || 0 });
+      data.push({ type: "AGE", category: "30+", value: disaggregationValues["age-above30"] || 0 });
       
       // Disability
       disabilityTypes.forEach(type => {
@@ -1063,16 +1353,70 @@ function ResultsSection({ activity, project }: { activity: any, project: any }) 
                               <span>Variance: {variance > 0 ? `+${variance}` : variance}</span>
                               {variance < 0 && <AlertCircle size={8} className="animate-pulse" />}
                            </div>
-                           {genderSum > 0 && genderSum !== actualValue && (
-                              <Button 
-                                 onClick={() => setActualValue(genderSum)}
-                                 variant="ghost" 
-                                 size="sm" 
-                                 className="absolute right-1 top-1/2 -translate-y-1/2 h-8 text-[9px] font-bold text-amber-600 hover:bg-amber-100"
-                              >
-                                 USE SUM ({genderSum})
-                              </Button>
-                           )}
+                           <div className="absolute right-1 top-1/2 -translate-y-1/2">
+                              {(genderSum > 0 || ageSum > 0 || disabilitySum > 0 || attendanceCount > 0) && (
+                                 <div className="relative">
+                                    <Button 
+                                       onClick={() => setIsPullMenuOpen(!isPullMenuOpen)}
+                                       variant="ghost" 
+                                       size="sm" 
+                                       className="h-8 text-[9px] font-black text-primary bg-primary/5 hover:bg-primary/10 px-3 rounded-lg border border-primary/20 flex items-center gap-1"
+                                    >
+                                       PULL FROM... <ChevronDown size={10} />
+                                    </Button>
+
+                                    {isPullMenuOpen && (
+                                       <>
+                                          <div className="fixed inset-0 z-40" onClick={() => setIsPullMenuOpen(false)} />
+                                          <div className="absolute right-0 top-9 z-50 bg-white border border-gray-100 rounded-xl shadow-2xl min-w-[200px] py-2 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                                             <div className="px-3 py-1.5 border-b border-gray-50 mb-1">
+                                                <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Select Source</span>
+                                             </div>
+                                             {genderSum > 0 && (
+                                                <button 
+                                                   onClick={() => { setActualValue(genderSum); setIsPullMenuOpen(false); }}
+                                                   className="w-full text-left px-4 py-2 text-[11px] font-bold text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors flex justify-between items-center"
+                                                >
+                                                   <span>Gender Sum</span>
+                                                   <span className="text-primary">{genderSum}</span>
+                                                </button>
+                                             )}
+                                             {ageSum > 0 && (
+                                                <button 
+                                                   onClick={() => { setActualValue(ageSum); setIsPullMenuOpen(false); }}
+                                                   className="w-full text-left px-4 py-2 text-[11px] font-bold text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors flex justify-between items-center"
+                                                >
+                                                   <span>Age Range Sum</span>
+                                                   <span className="text-primary">{ageSum}</span>
+                                                </button>
+                                             )}
+                                             {disabilitySum > 0 && (
+                                                <button 
+                                                   onClick={() => { setActualValue(disabilitySum); setIsPullMenuOpen(false); }}
+                                                   className="w-full text-left px-4 py-2 text-[11px] font-bold text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors flex justify-between items-center"
+                                                >
+                                                   <span>Disability Sum</span>
+                                                   <span className="text-primary">{disabilitySum}</span>
+                                                </button>
+                                             )}
+                                             {attendanceCount > 0 && (
+                                                <button 
+                                                   onClick={() => { setActualValue(attendanceCount); setIsPullMenuOpen(false); }}
+                                                   className="w-full text-left px-4 py-2 text-[11px] font-bold text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors flex justify-between items-center border-t border-gray-50 mt-1 pt-3"
+                                                >
+                                                   <div className="flex items-center gap-2">
+                                                      <Users size={12} />
+                                                      <span>Attendance Records</span>
+                                                   </div>
+                                                   <span className="text-primary">{attendanceCount}</span>
+                                                </button>
+                                             )}
+                                          </div>
+                                       </>
+                                    )}
+                                 </div>
+                              )}
+                           </div>
                         </div>
                         <Button 
                            onClick={handleSave} 
@@ -1242,7 +1586,19 @@ function ResultsSection({ activity, project }: { activity: any, project: any }) 
                          <AlertCircle size={14} className="text-primary" />
                          <Label className="text-[12px] font-bold text-gray-700">Disability</Label>
                       </div>
-                      {disabilitySum > 0 && disabilitySum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />}
+                      <div className="flex items-center gap-2">
+                        {attendanceCount > 0 && (
+                           <Button 
+                              onClick={() => handlePullAttendance('disability')}
+                              variant="ghost" 
+                              size="sm" 
+                              className="h-6 px-2 text-[8px] font-black uppercase text-primary bg-primary/5 hover:bg-primary/10 rounded-md border border-primary/10"
+                           >
+                              Pull from Attendance
+                           </Button>
+                        )}
+                        {disabilitySum > 0 && disabilitySum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />}
+                      </div>
                    </div>
                    <div className="space-y-2">
                       {disabilityTypes.map(type => (
@@ -1264,9 +1620,21 @@ function ResultsSection({ activity, project }: { activity: any, project: any }) 
 
                 {/* Organization Disaggregation */}
                 <div className="space-y-3 p-4 rounded-xl border border-gray-50 bg-gray-50/30">
-                   <div className="flex items-center gap-2 mb-1">
-                      <Globe size={14} className="text-primary" />
-                      <Label className="text-[12px] font-bold text-gray-700">Organization</Label>
+                   <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2">
+                         <Globe size={14} className="text-primary" />
+                         <Label className="text-[12px] font-bold text-gray-700">Organization</Label>
+                      </div>
+                      {attendanceCount > 0 && (
+                          <Button 
+                             onClick={() => handlePullAttendance('org')}
+                             variant="ghost" 
+                             size="sm" 
+                             className="h-6 px-2 text-[8px] font-black uppercase text-primary bg-primary/5 hover:bg-primary/10 rounded-md border border-primary/10"
+                          >
+                             Pull from Attendance
+                          </Button>
+                       )}
                    </div>
                    <div className="space-y-2">
                       {organizations.map((org: string) => (
