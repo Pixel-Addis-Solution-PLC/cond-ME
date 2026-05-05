@@ -9,15 +9,15 @@ import { z } from "zod";
 const recordSchema = z.object({
   no: z.number(),
   name: z.string().min(1),
-  gender: z.string().optional(),
-  age: z.number().optional(),
-  disabilityStatus: z.string().optional(),
-  responsibility: z.string().optional(),
-  email: z.string().optional(),
-  phone: z.string().optional(),
-  signature: z.string().optional(),
-  remark: z.string().optional(),
-  organization: z.string().optional(),
+  gender: z.string().nullable().optional(),
+  age: z.number().nullable().optional(),
+  disabilityStatus: z.string().nullable().optional(),
+  responsibility: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  signature: z.string().nullable().optional(),
+  remark: z.string().nullable().optional(),
+  organization: z.string().nullable().optional(),
 });
 
 export class AttendanceController {
