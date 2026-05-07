@@ -1207,7 +1207,12 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
       setActualValue(activity.actualValue || 0);
    }, [activity.actualValue]);
    const [disaggregationValues, setDisaggregationValues] = useState<Record<string, number>>({});
-   const [isPullMenuOpen, setIsPullMenuOpen] = useState(false);
+   const [validationErrors, setValidationErrors] = useState<{
+      gender: boolean;
+      age: boolean;
+      disability: boolean;
+      org: boolean;
+   }>({ gender: false, age: false, disability: false, org: false });
 
    useEffect(() => {
       if (activity.disaggregations && activity.disaggregations.length > 0) {
@@ -1321,8 +1326,32 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
    };
 
    const updateDisaggregation = (key: string, value: number) => {
-      setDisaggregationValues(prev => ({ ...prev, [key]: value }));
+      setDisaggregationValues(prev => {
+         const newValues = { ...prev, [key]: value };
+         
+         // Calculate new sums
+         const newGenderSum = (newValues["gender-male"] || 0) + (newValues["gender-female"] || 0);
+         const newAgeSum = (newValues["age-under30"] || 0) + (newValues["age-above30"] || 0);
+         const newDisabilitySum = disabilityTypes.reduce((sum, type) => 
+            sum + (newValues[`disability-${type.toLowerCase()}`] || 0), 0);
+         const newOrgSum = Object.keys(newValues)
+            .filter(k => k.startsWith("org-"))
+            .reduce((sum, k) => sum + (newValues[k] || 0), 0);
+         
+         // Update validation errors
+         setValidationErrors({
+            gender: newGenderSum > actualValue,
+            age: newAgeSum > actualValue,
+            disability: newDisabilitySum > actualValue,
+            org: newOrgSum > actualValue
+         });
+         
+         return newValues;
+      });
    };
+
+   // Check if any validation errors exist
+   const hasValidationErrors = Object.values(validationErrors).some(error => error);
 
    return (
       <div className="space-y-6 animate-fade-in">
@@ -1347,85 +1376,22 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                   <div className="space-y-2">
                      <Label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Actual Value</Label>
                      <div className="flex gap-2">
-                        <div className="relative flex-1">
-                           <Input 
-                              type="number" 
-                              value={actualValue} 
-                              onChange={e => setActualValue(Number(e.target.value))} 
-                              className="text-[20px] font-black text-primary h-11 border-primary/20 focus:border-primary pr-28 bg-primary/5"
-                           />
-                           <div className={cn(
-                              "absolute -bottom-6 left-0 flex items-center gap-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider transition-all",
-                              variance >= 0 ? "text-green-600 bg-green-50" : "text-red-600 bg-red-50"
-                           )}>
-                              <span>Variance: {variance > 0 ? `+${variance}` : variance}</span>
-                              {variance < 0 && <AlertCircle size={8} className="animate-pulse" />}
-                           </div>
-                           <div className="absolute right-1 top-1/2 -translate-y-1/2">
-                              {(genderSum > 0 || ageSum > 0 || disabilitySum > 0 || attendanceCount > 0) && (
-                                 <div className="relative">
-                                    <Button 
-                                       onClick={() => setIsPullMenuOpen(!isPullMenuOpen)}
-                                       variant="ghost" 
-                                       size="sm" 
-                                       className="h-8 text-[9px] font-black text-primary bg-primary/5 hover:bg-primary/10 px-3 rounded-lg border border-primary/20 flex items-center gap-1"
-                                    >
-                                       PULL FROM... <ChevronDown size={10} />
-                                    </Button>
-
-                                    {isPullMenuOpen && (
-                                       <>
-                                          <div className="fixed inset-0 z-40" onClick={() => setIsPullMenuOpen(false)} />
-                                          <div className="absolute right-0 top-9 z-50 bg-white border border-gray-100 rounded-xl shadow-2xl min-w-[200px] py-2 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-                                             <div className="px-3 py-1.5 border-b border-gray-50 mb-1">
-                                                <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Select Source</span>
-                                             </div>
-                                             {genderSum > 0 && (
-                                                <button 
-                                                   onClick={() => { setActualValue(genderSum); setIsPullMenuOpen(false); }}
-                                                   className="w-full text-left px-4 py-2 text-[11px] font-bold text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors flex justify-between items-center"
-                                                >
-                                                   <span>Gender Sum</span>
-                                                   <span className="text-primary">{genderSum}</span>
-                                                </button>
-                                             )}
-                                             {ageSum > 0 && (
-                                                <button 
-                                                   onClick={() => { setActualValue(ageSum); setIsPullMenuOpen(false); }}
-                                                   className="w-full text-left px-4 py-2 text-[11px] font-bold text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors flex justify-between items-center"
-                                                >
-                                                   <span>Age Range Sum</span>
-                                                   <span className="text-primary">{ageSum}</span>
-                                                </button>
-                                             )}
-                                             {disabilitySum > 0 && (
-                                                <button 
-                                                   onClick={() => { setActualValue(disabilitySum); setIsPullMenuOpen(false); }}
-                                                   className="w-full text-left px-4 py-2 text-[11px] font-bold text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors flex justify-between items-center"
-                                                >
-                                                   <span>Disability Sum</span>
-                                                   <span className="text-primary">{disabilitySum}</span>
-                                                </button>
-                                             )}
-                                             {attendanceCount > 0 && (
-                                                <button 
-                                                   onClick={() => { setActualValue(attendanceCount); setIsPullMenuOpen(false); }}
-                                                   className="w-full text-left px-4 py-2 text-[11px] font-bold text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors flex justify-between items-center border-t border-gray-50 mt-1 pt-3"
-                                                >
-                                                   <div className="flex items-center gap-2">
-                                                      <Users size={12} />
-                                                      <span>Attendance Records</span>
-                                                   </div>
-                                                   <span className="text-primary">{attendanceCount}</span>
-                                                </button>
-                                             )}
-                                          </div>
-                                       </>
-                                    )}
-                                 </div>
-                              )}
-                           </div>
-                        </div>
+                        <Input 
+                           type="number" 
+                           value={actualValue} 
+                           onChange={e => {
+                              const newValue = Number(e.target.value);
+                              setActualValue(newValue);
+                              // Re-validate all categories with new total
+                              setValidationErrors({
+                                 gender: genderSum > newValue,
+                                 age: ageSum > newValue,
+                                 disability: disabilitySum > newValue,
+                                 org: orgSum > newValue
+                              });
+                           }} 
+                           className="text-[20px] font-black text-primary h-11 border-primary/20 focus:border-primary bg-primary/5"
+                        />
                         <Button 
                            onClick={handleSave} 
                            className="h-11 px-6 bg-primary text-white font-bold rounded-xl shadow-md active:scale-95 transition-all" 
@@ -1433,6 +1399,13 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                         >
                            {updateNode.isPending ? <Loader2 className="animate-spin" size={18} /> : (updateNode.isSuccess ? "Saved!" : "Save")}
                         </Button>
+                     </div>
+                     <div className={cn(
+                        "flex items-center gap-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider transition-all",
+                        variance >= 0 ? "text-green-600 bg-green-50" : "text-red-600 bg-red-50"
+                     )}>
+                        <span>Variance: {variance > 0 ? `+${variance}` : variance}</span>
+                        {variance < 0 && <AlertCircle size={8} className="animate-pulse" />}
                      </div>
                   </div>
                </div>
@@ -1515,14 +1488,22 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                {/* Gender Disaggregation */}
                <div className={cn(
                   "space-y-3 p-4 rounded-xl border transition-all",
-                  genderSum > 0 && genderSum !== actualValue ? "border-amber-200 bg-amber-50/20" : "border-gray-50 bg-gray-50/30"
+                  validationErrors.gender 
+                     ? "border-red-300 bg-red-50/20" 
+                     : (genderSum > 0 && genderSum !== actualValue 
+                        ? "border-amber-200 bg-amber-50/20" 
+                        : "border-gray-50 bg-gray-50/30")
                )}>
                   <div className="flex items-center justify-between mb-1">
                      <div className="flex items-center gap-2">
                         <Users size={14} className="text-primary" />
                         <Label className="text-[12px] font-bold text-gray-700">Gender</Label>
                      </div>
-                     {genderSum > 0 && genderSum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />}
+                     {validationErrors.gender ? (
+                        <AlertCircle size={12} className="text-red-500 animate-pulse" />
+                     ) : (
+                        genderSum > 0 && genderSum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />
+                     )}
                   </div>
                   <div className="space-y-2">
                      <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
@@ -1546,21 +1527,37 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-gray-100/50">
                      <span className="text-[10px] font-bold text-gray-400 uppercase">Sum</span>
-                     <span className={cn("text-[13px] font-black", genderSum === actualValue ? "text-primary" : "text-amber-600")}>{genderSum}</span>
+                     <span className={cn("text-[13px] font-black", 
+                        validationErrors.gender ? "text-red-600" : (genderSum === actualValue ? "text-primary" : "text-amber-600")
+                     )}>{genderSum}</span>
                   </div>
+                  {validationErrors.gender && (
+                     <div className="text-[10px] font-bold text-red-600 flex items-center gap-1">
+                        <AlertCircle size={10} />
+                        Sum exceeds Total Actual Value
+                     </div>
+                  )}
                </div>
 
                {/* Age Disaggregation */}
                <div className={cn(
                   "space-y-3 p-4 rounded-xl border transition-all",
-                  ageSum > 0 && ageSum !== actualValue ? "border-amber-200 bg-amber-50/20" : "border-gray-50 bg-gray-50/30"
+                  validationErrors.age 
+                     ? "border-red-300 bg-red-50/20" 
+                     : (ageSum > 0 && ageSum !== actualValue 
+                        ? "border-amber-200 bg-amber-50/20" 
+                        : "border-gray-50 bg-gray-50/30")
                )}>
                   <div className="flex items-center justify-between mb-1">
                      <div className="flex items-center gap-2">
                         <Calendar size={14} className="text-primary" />
                         <Label className="text-[12px] font-bold text-gray-700">Age Range</Label>
                      </div>
-                     {ageSum > 0 && ageSum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />}
+                     {validationErrors.age ? (
+                        <AlertCircle size={12} className="text-red-500 animate-pulse" />
+                     ) : (
+                        ageSum > 0 && ageSum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />
+                     )}
                   </div>
                   <div className="space-y-2">
                      <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100">
@@ -1584,14 +1581,26 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-gray-100/50">
                      <span className="text-[10px] font-bold text-gray-400 uppercase">Sum</span>
-                     <span className={cn("text-[13px] font-black", ageSum === actualValue ? "text-primary" : "text-amber-600")}>{ageSum}</span>
+                     <span className={cn("text-[13px] font-black", 
+                        validationErrors.age ? "text-red-600" : (ageSum === actualValue ? "text-primary" : "text-amber-600")
+                     )}>{ageSum}</span>
                   </div>
+                  {validationErrors.age && (
+                     <div className="text-[10px] font-bold text-red-600 flex items-center gap-1">
+                        <AlertCircle size={10} />
+                        Sum exceeds Total Actual Value
+                     </div>
+                  )}
                </div>
 
                 {/* Disability Disaggregation */}
                 <div className={cn(
                    "space-y-3 p-4 rounded-xl border transition-all",
-                   disabilitySum > 0 && disabilitySum !== actualValue ? "border-amber-200 bg-amber-50/20" : "border-gray-50 bg-gray-50/30"
+                   validationErrors.disability 
+                      ? "border-red-300 bg-red-50/20" 
+                      : (disabilitySum > 0 && disabilitySum !== actualValue 
+                         ? "border-amber-200 bg-amber-50/20" 
+                         : "border-gray-50 bg-gray-50/30")
                 )}>
                    <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2">
@@ -1609,7 +1618,11 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                               Pull from Attendance
                            </Button>
                         )}
-                        {disabilitySum > 0 && disabilitySum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />}
+                        {validationErrors.disability ? (
+                           <AlertCircle size={12} className="text-red-500 animate-pulse" />
+                        ) : (
+                           disabilitySum > 0 && disabilitySum !== actualValue && <AlertCircle size={12} className="text-amber-500 animate-pulse" />
+                        )}
                       </div>
                    </div>
                    <div className="space-y-2">
@@ -1626,8 +1639,16 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                       ))}
                       <div className="flex items-center justify-between pt-2 border-t border-gray-100/50">
                          <span className="text-[10px] font-bold text-gray-400 uppercase">Sum</span>
-                         <span className={cn("text-[13px] font-black", disabilitySum === actualValue ? "text-primary" : "text-amber-600")}>{disabilitySum}</span>
+                         <span className={cn("text-[13px] font-black", 
+                            validationErrors.disability ? "text-red-600" : (disabilitySum === actualValue ? "text-primary" : "text-amber-600")
+                         )}>{disabilitySum}</span>
                       </div>
+                      {validationErrors.disability && (
+                         <div className="text-[10px] font-bold text-red-600 flex items-center gap-1">
+                            <AlertCircle size={10} />
+                            Sum exceeds Total Actual Value
+                         </div>
+                      )}
                    </div>
                 </div>
 
@@ -1724,10 +1745,21 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
             <div className="mt-6 pt-4 border-t border-gray-50 flex items-center justify-end">
                 <Button 
                    onClick={handleUpdateDisaggregations}
-                   disabled={saveDisaggregations.isPending}
-                   className="bg-primary px-8 h-11 text-white font-bold rounded-xl shadow-lg shadow-primary/20"
+                   disabled={saveDisaggregations.isPending || hasValidationErrors}
+                   className={cn(
+                      "px-8 h-11 font-bold rounded-xl shadow-lg transition-all",
+                      hasValidationErrors 
+                         ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
+                         : "bg-primary text-white shadow-primary/20"
+                   )}
                 >
-                   {saveDisaggregations.isPending ? <Loader2 className="animate-spin" size={16} /> : (saveDisaggregations.isSuccess ? "Breakdowns Saved!" : "Save All Breakdowns")}
+                   {hasValidationErrors 
+                      ? "Fix Validation Errors" 
+                      : (saveDisaggregations.isPending 
+                         ? <Loader2 className="animate-spin" size={16} /> 
+                         : (saveDisaggregations.isSuccess ? "Breakdowns Saved!" : "Save All Breakdowns")
+                      )
+                   }
                 </Button>
             </div>
          </div>
