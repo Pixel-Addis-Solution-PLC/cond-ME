@@ -1,4 +1,9 @@
 import "reflect-metadata";
+import * as dotenv from "dotenv";
+
+// Load environment variables FIRST
+dotenv.config();
+
 import { DataSource } from "typeorm";
 import { Project } from "./entities/Project";
 import { LogframeNode } from "./entities/LogframeNode";
@@ -15,9 +20,6 @@ import { Report } from "./entities/Report";
 import { Attachment } from "./entities/Attachment";
 import { AttendanceRecord } from "./entities/AttendanceRecord";
 import { ActivityDisaggregation } from "./entities/ActivityDisaggregation";
-import * as dotenv from "dotenv";
-
-dotenv.config();
 
 export const AppDataSource = new DataSource({
   type: "mysql",
