@@ -73,8 +73,12 @@ export function useDeleteProject() {
     mutationFn: async (id: string) => {
       await api.delete(`/projects/${id}`);
     },
-    onSuccess: () => {
+    onSuccess: (_void, deletedId) => {
+      queryClient.removeQueries({ queryKey: ["projects", deletedId] });
+      queryClient.removeQueries({ queryKey: ["logframe", deletedId] });
+      queryClient.removeQueries({ queryKey: ["indicators", deletedId] });
       queryClient.invalidateQueries({ queryKey: ["projects"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard", "projects"] });
     },
   });
 }

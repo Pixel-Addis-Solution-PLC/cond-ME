@@ -1,25 +1,17 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   Search,
-  Filter,
-  ArrowUpRight,
   BarChart3,
-  Calendar,
-  DollarSign,
-  GitFork,
   Loader2,
   AlertCircle,
-  Truck,
-  Eye,
   Trash2,
-  Layout,
   Pencil
 } from "lucide-react";
 import { cn, formatCurrency, formatDate } from "../lib/utils";
 import { useProjects, useDeleteProject } from "../hooks/useProjects";
-import { Button, buttonVariants } from "../components/ui/button";
+import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Badge } from "../components/ui/badge";
 import {
@@ -32,8 +24,8 @@ import {
 } from "../components/ui/table";
 import AddProjectDrawer from "../components/projects/AddProjectDrawer";
 import PermissionGate from "../components/auth/PermissionGate";
-
-const STATUS_OPTIONS = ["Active", "In Design", "Archived"];
+import { useToast } from "../hooks/use-toast";
+import type { Project } from "../types";
 
 function StatusBadge({ status }: { status: string }) {
   const variants: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
@@ -64,9 +56,10 @@ function ProgressBar({ value }: { value: number }) {
 
 export default function Projects() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [projectToEdit, setProjectToEdit] = useState<any>(null);
+  const [projectToEdit, setProjectToEdit] = useState<Project | null>(null);
 
   const { data: projects, isLoading, isError, error } = useProjects();
   const deleteProject = useDeleteProject();
@@ -89,7 +82,10 @@ export default function Projects() {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-3 text-red-500">
         <AlertCircle size={32} />
-        <p className="text-sm font-medium">Failed to load projects: {(error as any)?.message}</p>
+        <p className="text-sm font-medium">
+          Failed to load projects:{" "}
+          {error instanceof Error ? error.message : String(error ?? "Unknown error")}
+        </p>
         <button 
           onClick={() => window.location.reload()}
           className="mt-2 text-xs font-semibold bg-red-50 px-4 py-2 rounded-lg hover:bg-red-100"
@@ -232,7 +228,15 @@ export default function Projects() {
                         onClick={(e) => {
                           e.stopPropagation();
                           if (confirm(`Delete project "${p.title}"?`)) {
-                             deleteProject.mutate(p.id);
+                             deleteProject.mutate(p.id, {
+                               onError: (err: unknown) => {
+                                 const description =
+                                   err && typeof err === "object" && "message" in err
+                                     ? String((err as { message: unknown }).message)
+                                     : undefined;
+                                 toast({ title: "Failed to delete", description, variant: "destructive" });
+                               },
+                             });
                           }
                         }}
                         className="h-7 w-7 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50"

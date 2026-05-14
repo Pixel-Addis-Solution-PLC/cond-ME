@@ -1,13 +1,13 @@
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { X, Plus, Trash2, Loader2 } from "lucide-react";
+import { X, Plus, Trash2, Loader2, AlertCircle } from "lucide-react";
 import { useProject, useUpdateProject } from "../hooks/useProjects";
 import { useToast } from "../hooks/use-toast";
 
 export default function ProjectResponsible() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
-  const { data: project } = useProject(id);
+  const { data: project, isLoading, isError } = useProject(id);
   const updateProject = useUpdateProject();
 
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -18,6 +18,27 @@ export default function ProjectResponsible() {
       setItems(project.metadata.responsibles);
     }
   }, [project]);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col h-full -m-6 bg-[#f8f9fa] items-center justify-center gap-3 py-32">
+        <Loader2 className="text-primary animate-spin" size={32} />
+        <p className="text-sm text-gray-500 font-medium">Loading…</p>
+      </div>
+    );
+  }
+
+  if (isError || !project) {
+    return (
+      <div className="flex flex-col h-full -m-6 bg-[#f8f9fa] items-center justify-center gap-3 py-32 text-red-500 px-6 text-center">
+        <AlertCircle size={32} />
+        <h2 className="text-xl font-bold text-gray-800">Project not found</h2>
+        <Link to="/projects" className="text-sm font-semibold text-primary hover:underline">
+          Back to projects
+        </Link>
+      </div>
+    );
+  }
 
   async function handleSave() {
     const filtered = items.filter(i => i.trim());

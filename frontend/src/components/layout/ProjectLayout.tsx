@@ -80,7 +80,13 @@ export default function ProjectLayout({ projectId, children }: ProjectLayoutProp
       if (confirm(`Delete project "${project.title}"? This cannot be undone.`)) {
         deleteProject.mutate(projectId, {
           onSuccess: () => { toast({ title: "Project deleted" }); navigate("/projects"); },
-          onError: () => toast({ title: "Failed to delete", variant: "destructive" }),
+          onError: (err: unknown) => {
+            const description =
+              err && typeof err === "object" && "message" in err
+                ? String((err as { message: unknown }).message)
+                : undefined;
+            toast({ title: "Failed to delete", description, variant: "destructive" });
+          },
         });
       }
     }},
@@ -185,12 +191,12 @@ export default function ProjectLayout({ projectId, children }: ProjectLayoutProp
                      </span>
                    </div>
                  </div>
-                 {project.division && (
+                 {project.divisions && project.divisions.length > 0 && (
                  <div className="space-y-1.5">
                    <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Division unit</Label>
                    <div className="text-[13px] font-bold text-gray-800 flex items-center gap-2">
                      <Briefcase size={13} className="text-gray-300" />
-                     {project.division}
+                     {project.divisions.join(", ")}
                    </div>
                  </div>
                  )}
@@ -213,12 +219,12 @@ export default function ProjectLayout({ projectId, children }: ProjectLayoutProp
                    </div>
                  </div>
                  )}
-                 {project.implementingPartners?.length > 0 && (
+                 {(project.implementingPartners?.length ?? 0) > 0 && (
                  <div className="space-y-2">
                    <Label className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Implementing partners</Label>
                    <div className="text-[13px] font-semibold text-gray-700 flex items-center gap-2">
                      <Users size={13} className="text-gray-300" />
-                     {project.implementingPartners.join(", ")}
+                     {(project.implementingPartners ?? []).join(", ")}
                    </div>
                  </div>
                  )}

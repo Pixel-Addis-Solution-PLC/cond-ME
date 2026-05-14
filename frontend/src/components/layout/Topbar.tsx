@@ -28,8 +28,8 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 import { useLogframeNode } from "../../hooks/useLogframe";
 
 function ProjectCrumb({ segment }: { segment: string }) {
-  const { data: project } = useProject(segment);
-  return <span>{project?.title || "Project"}</span>;
+  const { data: project, isError } = useProject(segment);
+  return <span>{isError ? "Project" : (project?.title || "Project")}</span>;
 }
 
 function ActivityCrumb({ segment }: { segment: string }) {

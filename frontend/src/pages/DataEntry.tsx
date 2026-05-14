@@ -28,8 +28,8 @@ export type PeriodFrequency = "Once" | "Monthly" | "Quarterly" | "Yearly";
 
 export default function DataEntry() {
   const { id } = useParams<{ id: string }>();
-  const { data: project, isLoading: projectLoading } = useProject(id);
-  const { data: indicators, isLoading: indicatorsLoading, isError, error } = useIndicators(id);
+  const { data: project, isLoading: projectLoading, isError: projectError } = useProject(id);
+  const { data: indicators, isLoading: indicatorsLoading, isError: indicatorsError, error } = useIndicators(id);
   const calculateMutation = useCalculateIndicators();
   const { toast } = useToast();
 
@@ -66,7 +66,7 @@ export default function DataEntry() {
     );
   }
 
-  if (isError || !project) {
+  if (projectError || indicatorsError || !project) {
     return (
       <div className="flex flex-col items-center gap-4 text-red-500 max-w-md text-center py-32 mx-auto">
         <AlertCircle size={48} />

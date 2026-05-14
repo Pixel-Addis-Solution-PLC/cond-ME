@@ -81,7 +81,7 @@ export default function ActivityDetail() {
   const { id, activityId } = useParams<{ id: string, activityId: string }>();
   const navigate = useNavigate();
   const { data: activity, isLoading, isError } = useLogframeNode(activityId);
-  const { data: project } = useProject(id);
+  const { data: project, isLoading: projectLoading, isError: projectError } = useProject(id);
   const toggleFavorite = useToggleActivityFavorite();
   const updateNode = useUpdateLogframeNode();
   const { data: attachments } = useAttachments(activityId ? { nodeId: activityId } : undefined);
@@ -130,11 +130,26 @@ export default function ActivityDetail() {
   const disabilityTypes = ["Visual", "Mental", "Physical", "Hearing", "Speech/Other"];
   const { data: attendanceRecords } = useAttendanceRecords(activityId || "");
 
-  if (isLoading) {
+  if (projectLoading || isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-3">
         <Loader2 className="text-primary animate-spin" size={32} />
         <p className="text-sm text-gray-500 font-medium">Loading activity details...</p>
+      </div>
+    );
+  }
+
+  if (projectError || !project) {
+    return (
+      <div className="flex flex-col items-center justify-center py-32 gap-3 text-red-500">
+        <AlertCircle size={32} />
+        <h2 className="text-2xl font-bold text-gray-800">Project not found</h2>
+        <Link
+          to="/projects"
+          className="inline-flex items-center justify-center h-11 px-6 rounded-xl border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 transition-colors"
+        >
+          Back to projects
+        </Link>
       </div>
     );
   }
@@ -572,7 +587,11 @@ export default function ActivityDetail() {
                                        <span className="text-[13px] font-bold text-gray-700 truncate block max-w-[300px]">
                                           {file.name}
                                        </span>
-                                       {file.type === "FILE" && <span className="text-[10px] text-gray-400 font-bold font-mono">{(file.size / 1024 / 1024).toFixed(2)} MB</span>}
+                                       {file.type === "FILE" && typeof file.size === "number" && (
+                                          <span className="text-[10px] text-gray-400 font-bold font-mono">
+                                             {(file.size / 1024 / 1024).toFixed(2)} MB
+                                          </span>
+                                       )}
                                     </div>
                                  </TableCell>
                                  <TableCell className="px-6 py-4 text-[12px] text-gray-500 font-medium whitespace-nowrap">
@@ -1236,16 +1255,22 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
       }
    }, [activity.disaggregations]);
    
-   const organizations = project?.metadata?.projectLists?.find((l: any) => 
+   const organizations: string[] = (project?.metadata?.projectLists?.find((l: { title: string; items?: unknown }) =>
       l.title.toLowerCase().includes("organization") || l.title.toLowerCase().includes("partner")
-   )?.items || [];
+   )?.items as string[] | undefined) ?? [];
 
    const disabilityTypes = ["Visual", "Mental", "Physical", "Hearing", "Speech/Other", "None (No disability)"];
 
    const genderSum = (disaggregationValues["gender-male"] || 0) + (disaggregationValues["gender-female"] || 0);
    const ageSum = (disaggregationValues["age-under30"] || 0) + (disaggregationValues["age-above30"] || 0);
-   const disabilitySum = disabilityTypes.reduce((sum, type) => sum + (disaggregationValues[`disability-${type.toLowerCase()}`] || 0), 0);
-   const orgSum = organizations.reduce((sum, org) => sum + (disaggregationValues[`org-${org}`] || 0), 0);
+   const disabilitySum = disabilityTypes.reduce(
+      (sum: number, type: string) => sum + (disaggregationValues[`disability-${type.toLowerCase()}`] || 0),
+      0
+   );
+   const orgSum = organizations.reduce(
+      (sum: number, org: string) => sum + (disaggregationValues[`org-${org}`] || 0),
+      0
+   );
 
    // Attendance data for pulling
    const attendanceCount = attendanceRecords.length;
@@ -1270,7 +1295,7 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
             newValues[`disability-${type.toLowerCase()}`] = attendanceByDisability(type);
          });
       } else if (category === 'org') {
-         organizations.forEach(org => {
+         organizations.forEach((org: string) => {
             newValues[`org-${org}`] = attendanceByOrg(org);
          });
       }

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   MessageSquare,
   Edit2,
@@ -64,6 +64,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function ActivityTable({ activities, projectId, onEdit, onDelete, onCopy, onChat, onToggleFavorite }: ActivityTableProps) {
+  const navigate = useNavigate();
   // Fetch users for assignee names
   const { data: users } = useUsers();
   const [selectedTitle, setSelectedTitle] = useState<string | null>(null);
@@ -103,7 +104,7 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
             activities.map((activity) => (
               <TableRow 
                 key={activity.id} 
-                onClick={() => window.location.href = `/projects/${projectId}/activities/${activity.id}`}
+                onClick={() => navigate(`/projects/${projectId}/activities/${activity.id}`)}
                 className="group hover:bg-gray-50/30 transition-all cursor-pointer"
               >
                 <TableCell className="px-6 py-4 pl-12 relative min-w-[300px]">
@@ -122,6 +123,7 @@ export default function ActivityTable({ activities, projectId, onEdit, onDelete,
                     <div className="relative group/title">
                       <Link 
                         to={`/projects/${projectId}/activities/${activity.id}`}
+                        onClick={(e) => e.stopPropagation()}
                         className="text-[13px] font-bold text-gray-800 tracking-tight hover:text-primary transition-colors line-clamp-1 block"
                       >
                         {activity.title}

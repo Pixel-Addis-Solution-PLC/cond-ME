@@ -90,8 +90,8 @@ export default function Logframe() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: projects, isLoading: projectsLoading } = useProjects();
-  const { data: project, isLoading: projectLoading } = useProject(id);
-  const { data: tree, isLoading: treeLoading, isError, error } = useLogframeTree(id);
+  const { data: project, isLoading: projectLoading, isError: projectError } = useProject(id);
+  const { data: tree, isLoading: treeLoading, isError: treeError } = useLogframeTree(id);
   const { toast } = useToast();
   const deleteProject = useDeleteProject();
   const { data: systemLists } = useSystemLists();
@@ -228,7 +228,13 @@ export default function Logframe() {
                           if (confirm(`Delete "${p.title}"?`)) {
                             deleteProject.mutate(p.id, {
                               onSuccess: () => toast({ title: `"${p.title}" deleted` }),
-                              onError: () => toast({ title: "Failed to delete", variant: "destructive" }),
+                              onError: (err: unknown) => {
+                                const description =
+                                  err && typeof err === "object" && "message" in err
+                                    ? String((err as { message: unknown }).message)
+                                    : undefined;
+                                toast({ title: "Failed to delete", description, variant: "destructive" });
+                              },
                             });
                           }
                         }}
@@ -260,7 +266,7 @@ export default function Logframe() {
   }
 
   // ── Error ──────────────────────────────────────────────────────────────────
-  if (isError || !project) {
+  if (projectError || treeError || !project) {
     return (
       <ProjectLayout projectId={id!}>
         <div className="flex flex-col items-center gap-4 text-red-500 py-32">
