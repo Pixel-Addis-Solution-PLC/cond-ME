@@ -69,7 +69,7 @@ export default function AddNodeDrawer({
   const [longitude, setLongitude] = useState("");
   const [selectedActivityTypes, setSelectedActivityTypes] = useState("");
   const [selectedResponsibles, setSelectedResponsibles] = useState("");
-  const [unitOfMeasurement, setUnitOfMeasurement] = useState<"NUMBER" | "PERCENTAGE" | "EVENT" | undefined>(undefined);
+  const [unitOfMeasurement, setUnitOfMeasurement] = useState<"NUMBER" | "PERCENTAGE" | "EVENT">("NUMBER");
   const [targetValue, setTargetValue] = useState("");
   const [actualPerformance, setActualPerformance] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -137,7 +137,7 @@ export default function AddNodeDrawer({
       setLongitude(meta.longitude || "");
       setSelectedActivityTypes(meta.activityTypes?.[0] || "");
       setSelectedResponsibles(meta.responsibles?.[0] || "");
-      setUnitOfMeasurement((node.unit as any) || undefined);
+      setUnitOfMeasurement((node.unit as "NUMBER" | "PERCENTAGE" | "EVENT" | undefined) || "NUMBER");
       setTargetValue(node.targetValue?.toString() || "");
       setActualPerformance(node.actualValue?.toString() || "");
       setSelectedFiles([]);
@@ -148,7 +148,7 @@ export default function AddNodeDrawer({
       setLocationEntries([]); setExpandedRegions(new Set());
       setLatitude(""); setLongitude("");
       setSelectedActivityTypes(""); setSelectedResponsibles("");
-      setUnitOfMeasurement(undefined); setTargetValue(""); setActualPerformance("");
+      setUnitOfMeasurement("NUMBER");
       setSelectedFiles([]);
     }
   }, [node, parent, isOpen]);
@@ -425,7 +425,7 @@ export default function AddNodeDrawer({
               <div className="grid grid-cols-2 gap-4">
                 <section className="space-y-1.5">
                   <Label className="text-sm font-medium text-gray-700">Measuring Unit <span className="text-red-500">*</span></Label>
-                  <Select value={unitOfMeasurement || ""} onValueChange={v => setUnitOfMeasurement(v as any)}>
+                  <Select value={unitOfMeasurement} onValueChange={(v) => setUnitOfMeasurement(v as "NUMBER" | "PERCENTAGE" | "EVENT")}>
                     <SelectTrigger className="h-10 border border-gray-300 rounded text-sm bg-white focus:border-primary focus-visible:ring-0">
                       <SelectValue placeholder="Select unit..." />
                     </SelectTrigger>

@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { AppDataSource } from "../data-source";
-import { LogframeNode, LogframeNodeType } from "../entities/LogframeNode";
+import { LogframeNode, LogframeNodeType, MeasuringUnit } from "../entities/LogframeNode";
 import { ActivityDisaggregation } from "../entities/ActivityDisaggregation";
 import { Indicator, IndicatorDataType, IndicatorDirection } from "../entities/Indicator";
 import { z } from "zod";
@@ -16,6 +16,10 @@ const nodeSchema = z.object({
   title: z.string().min(1, "Title is required"),
   order: z.number().optional().default(0),
   metadata: z.record(z.string(), z.any()).optional().default({}),
+  /** Activity measuring unit / target — must be accepted on create (was stripped by Zod before). */
+  unit: z.nativeEnum(MeasuringUnit).optional().nullable(),
+  targetValue: z.coerce.number().optional().nullable(),
+  actualValue: z.coerce.number().optional().nullable(),
 });
 
 export class LogframeController {
