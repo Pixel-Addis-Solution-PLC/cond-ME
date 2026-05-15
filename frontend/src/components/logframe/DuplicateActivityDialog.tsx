@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Copy, Check, Loader2, AlertTriangle, X } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Copy, Loader2, AlertTriangle } from "lucide-react";
 import { useDuplicateLogframeNode } from "../../hooks/useLogframe";
-import { cn } from "../../lib/utils";
+import { getApiErrorMessage } from "../../lib/utils";
+import { useToast } from "../../hooks/use-toast";
 
 // Shadcn UI
 import {
@@ -36,6 +37,7 @@ export default function DuplicateActivityDialog({
   projectId,
   activity,
 }: DuplicateActivityDialogProps) {
+  const { toast } = useToast();
   const [title, setTitle] = useState(`${activity.title} (Copy)`);
   const [code, setCode] = useState(activity.code || "");
   const [description, setDescription] = useState(activity.metadata?.description || "");
@@ -53,6 +55,13 @@ export default function DuplicateActivityDialog({
 
   const duplicateNode = useDuplicateLogframeNode(projectId);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setTitle(`${activity.title} (Copy)`);
+    setCode(activity.code || "");
+    setDescription(activity.metadata?.description || "");
+  }, [isOpen, activity.id, activity.title, activity.code, activity.metadata?.description]);
+
   const toggleItem = (item: string) => {
     setIncludeItems((prev) =>
       prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]
@@ -60,16 +69,30 @@ export default function DuplicateActivityDialog({
   };
 
   const handleDuplicate = () => {
-    duplicateNode.mutate({
-      id: activity.id,
-      title,
-      code,
-      includeItems,
-    }, {
-      onSuccess: () => {
-        onClose();
+    duplicateNode.mutate(
+      {
+        id: activity.id,
+        title: title.trim(),
+        code: code.trim() || undefined,
+        includeItems,
+      },
+      {
+        onSuccess: () => {
+          toast({
+            title: "Activity duplicated",
+            description: `"${title.trim()}" was added to the logframe.`,
+          });
+          onClose();
+        },
+        onError: (err: unknown) => {
+          toast({
+            variant: "destructive",
+            title: "Duplicate failed",
+            description: getApiErrorMessage(err, "Could not duplicate this activity."),
+          });
+        },
       }
-    });
+    );
   };
 
   const itemsToDuplicate = [
@@ -113,7 +136,7 @@ export default function DuplicateActivityDialog({
                <div className="grid grid-cols-3 gap-6">
                   <div className="col-span-1 space-y-3">
                      <Label className="text-[11px] font-bold text-gray-400 flex items-center gap-1.5">
-                        New code <span className="text-red-400 font-bold">*</span>
+                        New code <span className="text-gray-400 font-medium">(optional)</span>
                      </Label>
                      <Input 
                         value={code}
@@ -188,7 +211,7 @@ export default function DuplicateActivityDialog({
         <DialogFooter className="p-8 bg-gray-50/50 border-t border-gray-100 sm:justify-center">
             <Button
               onClick={handleDuplicate}
-              disabled={!code || !title || duplicateNode.isPending}
+              disabled={!title.trim() || duplicateNode.isPending}
               className="w-full max-w-[300px] h-14 bg-primary text-white text-[12px] font-bold rounded-2xl shadow-xl shadow-primary/20 hover:bg-primary/90 hover:shadow-2xl transition-all disabled:opacity-50 active:scale-[0.98] flex items-center gap-3 overflow-hidden group"
             >
               {duplicateNode.isPending ? (

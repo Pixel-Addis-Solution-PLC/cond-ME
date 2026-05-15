@@ -31,10 +31,12 @@ export function useCreateIndicator() {
       const { data } = await api.post("/indicators", indicator);
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["indicators"] });
-      queryClient.invalidateQueries({ queryKey: ["logframe"] });
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["indicators"] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+        queryClient.invalidateQueries({ queryKey: ["projects"] }),
+      ]);
     },
   });
 }
@@ -46,9 +48,11 @@ export function useUpdateIndicator() {
       const { data: result } = await api.put(`/indicators/${id}`, data);
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["indicators"] });
-      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["indicators"] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+      ]);
     },
   });
 }
@@ -59,10 +63,12 @@ export function useDeleteIndicator() {
     mutationFn: async (id: string) => {
       await api.delete(`/indicators/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["indicators"] });
-      queryClient.invalidateQueries({ queryKey: ["logframe"] });
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["indicators"] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+        queryClient.invalidateQueries({ queryKey: ["projects"] }),
+      ]);
     },
   });
 }
@@ -74,9 +80,11 @@ export function useAddIndicatorComment() {
       const { data } = await api.post(`/indicators/${id}/comments`, { text, author });
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["indicators"] });
-      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["indicators"] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+      ]);
     },
   });
 }
@@ -88,10 +96,12 @@ export function useAddIndicatorResult() {
       const { data } = await api.post("/indicators/results", result);
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["indicators"] });
-      queryClient.invalidateQueries({ queryKey: ["indicator"] });
-      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["indicators"] }),
+        queryClient.invalidateQueries({ queryKey: ["indicator"] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+      ]);
     },
   });
 }
@@ -102,10 +112,12 @@ export function useDeleteIndicatorResult() {
     mutationFn: async (id: string) => {
       await api.delete(`/indicators/results/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["indicators"] });
-      queryClient.invalidateQueries({ queryKey: ["indicator"] });
-      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["indicators"] }),
+        queryClient.invalidateQueries({ queryKey: ["indicator"] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+      ]);
     },
   });
 }
@@ -117,10 +129,12 @@ export function useUpdateIndicatorResult() {
       const { data: result } = await api.put(`/indicators/results/${id}`, data);
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["indicators"] });
-      queryClient.invalidateQueries({ queryKey: ["indicator"] });
-      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["indicators"] }),
+        queryClient.invalidateQueries({ queryKey: ["indicator"] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+      ]);
     },
   });
 }
@@ -133,9 +147,11 @@ export function useCalculateIndicators() {
       const { data } = await api.post(`/indicators/project/${projectId}/calculate`);
       return data;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["indicators", variables.projectId] });
-      queryClient.invalidateQueries({ queryKey: ["logframe"] });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["indicators", variables.projectId] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+      ]);
     },
   });
 }

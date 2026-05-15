@@ -37,6 +37,12 @@ const recordSchema = z.object({
 export class AttendanceController {
   private recordRepo = AppDataSource.getRepository(AttendanceRecord);
 
+  /** Prevent CDNs/proxies/browsers from caching GET attendance (stale [] after PUT is a common symptom). */
+  private noStoreJson(res: Response) {
+    res.setHeader("Cache-Control", "private, no-store, no-cache, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+  }
+
   async getRecordsByNode(req: Request, res: Response) {
     try {
       const nodeId = req.params.nodeId as string;
@@ -44,6 +50,7 @@ export class AttendanceController {
         where: { nodeId: nodeId as any },
         order: { no: "ASC" },
       });
+      this.noStoreJson(res);
       return res.json(records);
     } catch (e) {
       return res.status(500).json({ message: "Internal server error" });
@@ -55,10 +62,14 @@ export class AttendanceController {
       const nodeId = req.params.nodeId as string;
       const rows = z.array(recordSchema).parse(req.body);
 
-      // Simple bulk upsert: delete existing and re-insert
-      await this.recordRepo.delete({ nodeId: nodeId as any });
-      const records = rows.map((r) => this.recordRepo.create({ ...r, nodeId } as any));
-      const result = await this.recordRepo.save(records as any[]);
+      // One transaction: delete + insert commit together (no partial empty state if insert fails).
+      const result = await AppDataSource.transaction(async (manager) => {
+        const repo = manager.getRepository(AttendanceRecord);
+        await repo.delete({ nodeId: nodeId as any });
+        const records = rows.map((r) => repo.create({ ...r, nodeId } as any));
+        return repo.save(records as any[]);
+      });
+      this.noStoreJson(res);
       return res.json(result);
     } catch (e) {
       if (e instanceof z.ZodError) return res.status(400).json({ message: "Validation error", errors: e.issues });

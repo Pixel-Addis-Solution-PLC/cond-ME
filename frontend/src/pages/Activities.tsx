@@ -3,9 +3,10 @@ import { Loader2, AlertCircle, Plus, Search, X, BarChart3, List, ChevronDown } f
 import { useProject } from "../hooks/useProjects";
 import { useLogframeTree } from "../hooks/useLogframe";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useCreateLogframeNode, useDeleteLogframeNode, useToggleActivityFavorite } from "../hooks/useLogframe";
+import { useDeleteLogframeNode, useToggleActivityFavorite } from "../hooks/useLogframe";
 import AddNodeDrawer from "../components/logframe/AddNodeDrawer";
 import LogframeCommentDrawer from "../components/logframe/LogframeCommentDrawer";
+import DuplicateActivityDialog from "../components/logframe/DuplicateActivityDialog";
 import ActivityTable from "../components/activities/ActivityTable";
 import { LogframeNodeType } from "../types";
 import { buttonVariants } from "../components/ui/button";
@@ -132,8 +133,9 @@ export default function Activities() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  const [duplicateActivity, setDuplicateActivity] = useState<any | null>(null);
+
   const deleteNode = useDeleteLogframeNode(id!);
-  const createNode = useCreateLogframeNode();
   const toggleFavorite = useToggleActivityFavorite();
   const { toast } = useToast();
 
@@ -224,8 +226,7 @@ export default function Activities() {
     });
   };
   const handleCopy = (activity: any) => {
-    const { id: _, ...nodeData } = activity;
-    createNode.mutate({ ...nodeData, title: `${activity.title} (Copy)`, projectId: id! });
+    setDuplicateActivity(activity);
   };
   const handleChat = (activity: any) => { setSelectedChatNode(activity); setIsChatOpen(true); };
 
@@ -324,6 +325,21 @@ export default function Activities() {
         nodeId={selectedChatNode?.id || ""}
         nodeTitle={selectedChatNode?.title || ""}
       />
+
+      {duplicateActivity ? (
+        <DuplicateActivityDialog
+          key={duplicateActivity.id}
+          isOpen
+          onClose={() => setDuplicateActivity(null)}
+          projectId={id!}
+          activity={{
+            id: duplicateActivity.id,
+            title: duplicateActivity.title,
+            code: duplicateActivity.code,
+            metadata: duplicateActivity.metadata,
+          }}
+        />
+      ) : null}
       </div>
     </ProjectLayout>
   );

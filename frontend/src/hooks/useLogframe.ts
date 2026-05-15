@@ -2,6 +2,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "../lib/api";
 import type { LogframeNode } from "../types";
 
+function removeNodeByIdFromTree(nodes: LogframeNode[], removeId: string): LogframeNode[] {
+  return nodes
+    .filter((n) => n.id !== removeId)
+    .map((n) => ({
+      ...n,
+      children: n.children?.length ? removeNodeByIdFromTree(n.children, removeId) : [],
+    }));
+}
+
 export function useLogframeTree(projectId?: string) {
   return useQuery<LogframeNode[]>({
     queryKey: ["logframe", projectId],
@@ -20,8 +29,8 @@ export function useCreateLogframeNode() {
       const { data } = await api.post("/logframe", node);
       return data;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", variables.projectId] });
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ["logframe", variables.projectId] });
     },
   });
 }
@@ -33,9 +42,11 @@ export function useUpdateLogframeNode() {
       const { data: result } = await api.put(`/logframe/${id}`, data);
       return result;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", data.projectId] });
-      queryClient.invalidateQueries({ queryKey: ["logframe", "node", data.id] });
+    onSuccess: async (data) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["logframe", data.projectId] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe", "node", data.id] }),
+      ]);
     },
   });
 }
@@ -46,8 +57,13 @@ export function useDeleteLogframeNode(projectId: string) {
     mutationFn: async (id: string) => {
       await api.delete(`/logframe/${id}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
+    retry: false,
+    onSuccess: async (_void, deletedId) => {
+      queryClient.removeQueries({ queryKey: ["logframe", "node", deletedId] });
+      queryClient.setQueryData<LogframeNode[]>(["logframe", projectId], (old) =>
+        Array.isArray(old) ? removeNodeByIdFromTree(old, deletedId) : old,
+      );
+      await queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
     },
   });
 }
@@ -59,8 +75,8 @@ export function useDuplicateLogframeNode(projectId: string) {
       const { data } = await api.post(`/logframe/${id}/duplicate`, { title, code, includeItems });
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
     },
   });
 }
@@ -83,8 +99,8 @@ export function useAddLogframeComment() {
       const { data } = await api.post(`/logframe/${nodeId}/comments`, { content, author });
       return data;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", "comments", variables.nodeId] });
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ["logframe", "comments", variables.nodeId] });
     },
   });
 }
@@ -96,8 +112,8 @@ export function useReorderLogframeNode(projectId: string) {
       const { data: result } = await api.put("/logframe/reorder", data);
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["logframe", projectId] });
     },
   });
 }
@@ -139,9 +155,11 @@ export function useToggleActivityFavorite() {
       if (context?.previousTree) queryClient.setQueryData(["logframe", node.projectId], context.previousTree);
       if (context?.previousNode) queryClient.setQueryData(["logframe", "node", node.id], context.previousNode);
     },
-    onSettled: (data, error, node) => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", node.projectId] });
-      queryClient.invalidateQueries({ queryKey: ["logframe", "node", node.id] });
+    onSettled: async (_data, _error, node) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["logframe", node.projectId] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe", "node", node.id] }),
+      ]);
     },
   });
 }
@@ -164,8 +182,8 @@ export function useSaveDisaggregations() {
       const { data } = await api.post(`/logframe/${nodeId}/disaggregations`, { disaggregations });
       return data;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["logframe", "node", variables.nodeId] });
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ["logframe", "node", variables.nodeId] });
     },
   });
 }

@@ -30,8 +30,8 @@ export function useCreateProject() {
       const { data } = await api.post("/projects", newProject);
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
   });
 }
@@ -43,8 +43,8 @@ export function useUpdateProject() {
       const { data: result } = await api.put(`/projects/${id}`, data);
       return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
   });
 }
@@ -60,9 +60,11 @@ export function useToggleProjectFavorite() {
       });
       return data;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
-      queryClient.invalidateQueries({ queryKey: ["projects", data.id || data.project?.id] });
+    onSuccess: async (data) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["projects"] }),
+        queryClient.invalidateQueries({ queryKey: ["projects", data.id || data.project?.id] }),
+      ]);
     },
   });
 }
@@ -73,12 +75,14 @@ export function useDeleteProject() {
     mutationFn: async (id: string) => {
       await api.delete(`/projects/${id}`);
     },
-    onSuccess: (_void, deletedId) => {
+    onSuccess: async (_void, deletedId) => {
       queryClient.removeQueries({ queryKey: ["projects", deletedId] });
       queryClient.removeQueries({ queryKey: ["logframe", deletedId] });
       queryClient.removeQueries({ queryKey: ["indicators", deletedId] });
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard", "projects"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["projects"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard", "projects"] }),
+      ]);
     },
   });
 }

@@ -26,7 +26,9 @@ export function useUploadFile() {
       });
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["attachments"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["attachments"] });
+    },
   });
 }
 
@@ -37,7 +39,9 @@ export function useCreateLink() {
       const { data } = await api.post("/attachments/link", payload);
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["attachments"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["attachments"] });
+    },
   });
 }
 
@@ -47,6 +51,8 @@ export function useDeleteAttachment() {
     mutationFn: async (id: string) => {
       await api.delete(`/attachments/${id}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["attachments"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["attachments"] });
+    },
   });
 }

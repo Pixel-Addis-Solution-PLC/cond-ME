@@ -27,6 +27,12 @@ export class LogframeController {
   private indicatorRepository = AppDataSource.getRepository(Indicator);
   private disaggregationRepository = AppDataSource.getRepository(ActivityDisaggregation);
 
+  /** Avoid stale trees/nodes after creates or deletes (proxies/CDNs may cache GET). */
+  private noStoreJson(res: Response) {
+    res.setHeader("Cache-Control", "private, no-store, no-cache, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+  }
+
   async getOne(req: Request, res: Response) {
     try {
       const id = req.params.id as string;
@@ -36,6 +42,7 @@ export class LogframeController {
       });
       
       if (!node) return res.status(404).json({ message: "Node not found" });
+      this.noStoreJson(res);
       return res.json(node);
     } catch (error) {
       console.error("Error fetching logframe node:", error);
@@ -63,6 +70,7 @@ export class LogframeController {
       };
 
       const tree = buildTree(null);
+      this.noStoreJson(res);
       return res.json(tree);
     } catch (error) {
       console.error("Error fetching logframe tree:", error);
@@ -315,18 +323,19 @@ export class LogframeController {
     try {
       const id = req.params.id as string;
       const { title, code, includeItems } = req.body;
-      
+      const items = Array.isArray(includeItems) ? includeItems : [];
+
       const sourceNode = await this.nodeRepository.findOneBy({ id });
       if (!sourceNode) return res.status(404).json({ message: "Source node not found" });
 
       const metadata: Record<string, any> = {};
       if (sourceNode.metadata) {
-        if (includeItems.includes("Assignee")) metadata.assignee = sourceNode.metadata.assignee;
-        if (includeItems.includes("Locations")) metadata.locations = sourceNode.metadata.locations;
-        if (includeItems.includes("Coordinates")) metadata.coordinates = sourceNode.metadata.coordinates;
-        if (includeItems.includes("Activity Types")) metadata.activityTypes = sourceNode.metadata.activityTypes;
-        if (includeItems.includes("Responsible(s)")) metadata.responsible = sourceNode.metadata.responsible;
-        if (includeItems.includes("Status and statuses history")) metadata.status = sourceNode.metadata.status;
+        if (items.includes("Assignee")) metadata.assignee = sourceNode.metadata.assignee;
+        if (items.includes("Locations")) metadata.locations = sourceNode.metadata.locations;
+        if (items.includes("Coordinates")) metadata.coordinates = sourceNode.metadata.coordinates;
+        if (items.includes("Activity Types")) metadata.activityTypes = sourceNode.metadata.activityTypes;
+        if (items.includes("Responsible(s)")) metadata.responsible = sourceNode.metadata.responsible;
+        if (items.includes("Status and statuses history")) metadata.status = sourceNode.metadata.status;
       }
 
       const newNode = this.nodeRepository.create({
@@ -460,7 +469,11 @@ export class LogframeController {
   async delete(req: Request, res: Response) {
     try {
       const id = req.params.id as string;
-      await this.nodeRepository.delete(id);
+      const result = await this.nodeRepository.delete({ id });
+      if (!result.affected) {
+        return res.status(404).json({ message: "Node not found" });
+      }
+      this.noStoreJson(res);
       return res.status(204).send();
     } catch (error) {
       console.error("Error deleting logframe node:", error);

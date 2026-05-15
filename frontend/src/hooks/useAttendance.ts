@@ -16,6 +16,7 @@ export function useAttendanceRecords(nodeId: string) {
 export function useSaveAttendanceRecords() {
   const qc = useQueryClient();
   return useMutation({
+    retry: false,
     mutationFn: async ({ nodeId, records }: { nodeId: string; records: AttendanceRecord[] }) => {
       const { data } = await api.put(`/attendance/node/${nodeId}/records`, records);
       return data as AttendanceRecord[];
@@ -25,8 +26,10 @@ export function useSaveAttendanceRecords() {
       const next = Array.isArray(data)
         ? [...data].sort((a, b) => (a.no ?? 0) - (b.no ?? 0))
         : [];
+      // PUT already returns the canonical list. Do not invalidate+refetch GET here:
+      // a refetch can return [] (e.g. cached/stale GET) and overwrite this cache, which
+      // then resets AttendanceSection draft via the records → draft sync effect.
       qc.setQueryData(key, next);
-      void qc.invalidateQueries({ queryKey: key });
     },
   });
 }

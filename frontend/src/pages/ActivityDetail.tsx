@@ -69,6 +69,7 @@ import {
   TabsTrigger,
 } from "../components/ui/tabs";
 import { useAttendanceRecords, useSaveAttendanceRecords } from "../hooks/useAttendance";
+import type { AttendanceRecord } from "../types";
 import { Badge } from "../components/ui/badge";
 import { Progress } from "../components/ui/progress";
 import {
@@ -929,6 +930,37 @@ function AttendanceSection({
    const uploadFile = useUploadFile();
    const fileInputRef = useRef<HTMLInputElement>(null);
    const scanInputRef = useRef<HTMLInputElement>(null);
+   const latestActivityIdRef = useRef(activityId);
+   latestActivityIdRef.current = activityId;
+   const saveInFlightRef = useRef(false);
+
+   /** One attendance save at a time; ignore result if user navigated to another activity. */
+   const saveAttendanceLocked = useCallback(
+      async (payload: AttendanceRecord[], startedForActivityId: string) => {
+         if (saveInFlightRef.current) {
+            toast({
+               variant: "destructive",
+               title: "Save in progress",
+               description: "Please wait for the current save to finish before starting another.",
+            });
+            return null;
+         }
+         saveInFlightRef.current = true;
+         try {
+            const saved = await saveRecords.mutateAsync({
+               nodeId: startedForActivityId,
+               records: payload as any,
+            });
+            if (latestActivityIdRef.current !== startedForActivityId) {
+               return null;
+            }
+            return saved as AttendanceRecord[];
+         } finally {
+            saveInFlightRef.current = false;
+         }
+      },
+      [saveRecords, toast],
+   );
 
    const organizations = project?.metadata?.projectLists?.find((l: any) =>
       l.title.toLowerCase().includes("organization") || l.title.toLowerCase().includes("partner")
@@ -936,6 +968,11 @@ function AttendanceSection({
 
    const [draft, setDraft] = useState<any[]>(() => cloneAttendanceRows(records));
    const [dirty, setDirty] = useState(false);
+   const draftRef = useRef(draft);
+
+   useEffect(() => {
+      draftRef.current = draft;
+   }, [draft]);
 
    useEffect(() => {
       onAttendanceDirtyChange(dirty);
@@ -978,10 +1015,8 @@ function AttendanceSection({
    const handleSaveAttendance = async () => {
       try {
          const payload = draft.map((r, i) => stripRowForSave(r, i));
-         const saved = await saveRecords.mutateAsync({
-            nodeId: activityId,
-            records: payload as any,
-         });
+         const saved = await saveAttendanceLocked(payload as AttendanceRecord[], activityId);
+         if (!saved) return;
          setDraft(cloneAttendanceRows(saved as any[]));
          setDirty(false);
          toast({
@@ -1006,8 +1041,9 @@ function AttendanceSection({
       setDirty(true);
    };
 
-   const handleAddParticipant = () => {
-      setDraft((prev) => {
+   const handleAddParticipant = async () => {
+      try {
+         const prev = draftRef.current;
          const newRecord = {
             no: prev.length + 1,
             name: "New Participant",
@@ -1021,22 +1057,47 @@ function AttendanceSection({
             signature: undefined,
             remark: undefined,
          };
-         return [...prev, newRecord];
-      });
-      setDirty(true);
+         const merged = [...prev, newRecord];
+         const payload = merged.map((r, i) => stripRowForSave(r, i));
+         const saved = await saveAttendanceLocked(payload as AttendanceRecord[], activityId);
+         if (!saved) return;
+         setDraft(cloneAttendanceRows(saved as any[]));
+         setDirty(false);
+         toast({
+            title: "Participant added",
+            description: "The new row was saved to the server.",
+         });
+      } catch (err) {
+         toast({
+            variant: "destructive",
+            title: "Could not add participant",
+            description: getApiErrorMessage(err, "Save failed."),
+         });
+      }
    };
 
-   const handleDelete = (idx: number) => {
-      if (
-         !confirm(
-            "Remove this participant row from the table? This is not saved to the server until you click Save changes."
-         )
-      )
-         return;
-      setDraft((prev) =>
-         prev.filter((_, i) => i !== idx).map((r, i) => ({ ...r, no: i + 1 }))
-      );
-      setDirty(true);
+   const handleDelete = async (idx: number) => {
+      if (saveRecords.isPending) return;
+      if (!confirm("Remove this participant from the server? This cannot be undone.")) return;
+      try {
+         const prev = draftRef.current;
+         const filtered = prev.filter((_, i) => i !== idx);
+         const payload = filtered.map((r, i) => stripRowForSave(r, i));
+         const saved = await saveAttendanceLocked(payload as AttendanceRecord[], activityId);
+         if (!saved) return;
+         setDraft(cloneAttendanceRows(saved as any[]));
+         setDirty(false);
+         toast({
+            title: "Participant removed",
+            description: "That row was deleted on the server.",
+         });
+      } catch (err) {
+         toast({
+            variant: "destructive",
+            title: "Delete failed",
+            description: getApiErrorMessage(err, "Could not delete the participant."),
+         });
+      }
    };
 
    const handleBulkUpload = () => {
@@ -1081,7 +1142,7 @@ function AttendanceSection({
                      </>
                   ) : (
                      <>
-                        Total {draft.length} participant row{draft.length === 1 ? "" : "s"} saved for this activity. Edits stay local until you click Save changes. Bulk upload merges file rows into the table; use .xlsx, .xls, or .csv with a header row (Name, Gender, Age, …).
+                        Total {draft.length} participant row{draft.length === 1 ? "" : "s"} on the server. Bulk upload saves new rows immediately. Use .xlsx, .xls, or .csv with a header row (Name, Gender, Age, …). Editing cells below stays local until you click Save changes.
                      </>
                   )}
                </p>
@@ -1101,6 +1162,17 @@ function AttendanceSection({
                         e.target.value = "";
                      };
 
+                     if (saveRecords.isPending) {
+                        toast({
+                           variant: "destructive",
+                           title: "Save in progress",
+                           description: "Wait for the current save to finish, then try the import again.",
+                        });
+                        reset();
+                        return;
+                     }
+
+                     const startedForActivity = activityId;
                      const lower = file.name.toLowerCase();
                      const isCsv = lower.endsWith(".csv");
                      const isExcel = lower.endsWith(".xlsx") || lower.endsWith(".xls");
@@ -1116,62 +1188,70 @@ function AttendanceSection({
 
                      const reader = new FileReader();
                      reader.onload = () => {
-                        try {
-                           const buf = reader.result as ArrayBuffer;
-                           const parsed = isExcel
-                              ? parseAttendanceExcelBuffer(buf)
-                              : parseAttendanceCsvText(decodeTextWithBom(buf));
+                        void (async () => {
+                           try {
+                              const buf = reader.result as ArrayBuffer;
+                              const parsed = isExcel
+                                 ? parseAttendanceExcelBuffer(buf)
+                                 : parseAttendanceCsvText(decodeTextWithBom(buf));
 
-                           if (!parsed.ok) {
-                              toast({
-                                 variant: "destructive",
-                                 title:
-                                    parsed.reason === "empty"
-                                       ? "Empty file"
-                                       : parsed.reason === "no_header"
-                                         ? "Missing header row"
-                                         : "No participant rows",
-                                 description: parsed.message,
+                              if (!parsed.ok) {
+                                 toast({
+                                    variant: "destructive",
+                                    title:
+                                       parsed.reason === "empty"
+                                          ? "Empty file"
+                                          : parsed.reason === "no_header"
+                                            ? "Missing header row"
+                                            : "No participant rows",
+                                    description: parsed.message,
+                                 });
+                                 return;
+                              }
+
+                              const stripForApi = (r: any) => ({
+                                 no: 0,
+                                 name: r.name,
+                                 gender: r.gender,
+                                 age: r.age,
+                                 disabilityStatus: r.disabilityStatus,
+                                 organization: r.organization,
+                                 responsibility: r.responsibility,
+                                 email: r.email,
+                                 phone: r.phone,
+                                 signature: r.signature,
+                                 remark: r.remark,
                               });
-                              return;
-                           }
 
-                           const stripForApi = (r: any) => ({
-                              no: 0,
-                              name: r.name,
-                              gender: r.gender,
-                              age: r.age,
-                              disabilityStatus: r.disabilityStatus,
-                              organization: r.organization,
-                              responsibility: r.responsibility,
-                              email: r.email,
-                              phone: r.phone,
-                              signature: r.signature,
-                              remark: r.remark,
-                           });
-
-                           setDraft((prev) => {
-                              const prevStripped = prev.map(stripForApi);
+                              const base = draftRef.current;
+                              const prevStripped = base.map(stripForApi);
                               const imported = parsed.rows.map(stripForApi);
-                              return [...prevStripped, ...imported].map((r, i) => ({
+                              const merged = [...prevStripped, ...imported].map((r, i) => ({
                                  ...r,
                                  no: i + 1,
                               }));
-                           });
-                           setDirty(true);
-                           toast({
-                              title: "Import ready",
-                              description: `Merged ${parsed.rows.length} row(s) from the file. Click Save changes to save to the server.`,
-                           });
-                        } catch (err) {
-                           toast({
-                              variant: "destructive",
-                              title: "Import failed",
-                              description: getApiErrorMessage(err, "Could not process the file."),
-                           });
-                        } finally {
-                           reset();
-                        }
+                              const payload = merged.map((r, i) => stripRowForSave(r, i));
+                              const saved = await saveAttendanceLocked(payload as AttendanceRecord[], startedForActivity);
+                              if (!saved) return;
+                              setDraft(cloneAttendanceRows(saved as any[]));
+                              setDirty(false);
+                              toast({
+                                 title: "Import complete",
+                                 description: `Saved ${imported.length} row(s) from the file. Total participants: ${saved.length}.`,
+                              });
+                           } catch (err) {
+                              toast({
+                                 variant: "destructive",
+                                 title: "Import failed",
+                                 description: getApiErrorMessage(
+                                    err,
+                                    "Could not process or save the file."
+                                 ),
+                              });
+                           } finally {
+                              reset();
+                           }
+                        })();
                      };
                      reader.onerror = () => {
                         toast({
@@ -1359,7 +1439,7 @@ function AttendanceSection({
                                  type="button"
                                  onClick={() => handleDelete(idx)}
                                  className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                 title="Remove row (save to update server)"
+                                 title="Delete participant (saved immediately)"
                               >
                                  <Trash2 size={14} />
                               </button>
@@ -1375,7 +1455,7 @@ function AttendanceSection({
                                  <Users size={24} />
                               </div>
                               <p className="text-gray-400 italic text-[14px]">No participants in the table yet.</p>
-                              <Button type="button" onClick={handleAddParticipant} variant="link" className="text-primary !font-black text-[15px] h-auto py-2">
+                              <Button type="button" onClick={handleAddParticipant} disabled={saveRecords.isPending} variant="link" className="text-primary !font-black text-[15px] h-auto py-2">
                                  Add the first participant
                               </Button>
                            </div>

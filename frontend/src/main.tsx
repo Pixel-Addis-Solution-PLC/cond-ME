@@ -8,7 +8,8 @@ import "./index.css";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 5,
+      /** Keep 0 so lists refetch after mutations; long stale times made screens feel "stuck" until a full refresh. */
+      staleTime: 0,
       retry: 1,
     },
   },
