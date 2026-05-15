@@ -32,7 +32,7 @@ export default function ReportViewer({ report, data, options = {} }: ReportViewe
 
     // Handle Objects (Relations)
     if (typeof val === 'object') {
-       return val.title || val.name || val.id || JSON.stringify(val);
+       return val.title || val.name || val.id || "—";
     }
 
     // Handle ID columns (look for relation siblings)

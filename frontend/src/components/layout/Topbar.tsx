@@ -1,4 +1,5 @@
 import { useLocation, Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Bell, ChevronRight, HelpCircle, ArrowLeft, LogOut, UserCircle } from "lucide-react";
 import {
   DropdownMenu,
@@ -40,6 +41,7 @@ function ActivityCrumb({ segment }: { segment: string }) {
 export default function Topbar({ isCollapsed = false }: { isCollapsed?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [profileOpen, setProfileOpen] = useState(false);
 
   const segments = location.pathname.split("/").filter(Boolean);
@@ -140,7 +142,11 @@ export default function Topbar({ isCollapsed = false }: { isCollapsed?: boolean 
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onClick={() => { localStorage.removeItem("user"); navigate("/login"); }}
+                    onClick={() => {
+                      localStorage.removeItem("user");
+                      queryClient.clear();
+                      navigate("/login");
+                    }}
                     className="text-red-500 focus:text-red-500 focus:bg-red-50 cursor-pointer gap-2"
                   >
                     <LogOut size={14} /> Logout

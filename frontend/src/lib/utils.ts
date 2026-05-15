@@ -34,3 +34,24 @@ export function formatDate(date: string | Date) {
     return "";
   }
 }
+
+/** Message from API errors (axios interceptor sets `message` from response body). */
+export function getApiErrorMessage(err: unknown, fallback = "Request failed"): string {
+  if (err && typeof err === "object" && "message" in err) {
+    const m = (err as { message: unknown }).message;
+    if (typeof m === "string" && m.trim()) return m;
+  }
+  return fallback;
+}
+
+/** Decode CSV/text from Excel: UTF-8 (with or without BOM) or UTF-16 LE/BE. */
+export function decodeTextWithBom(buffer: ArrayBuffer): string {
+  const u8 = new Uint8Array(buffer);
+  if (u8.length >= 2 && u8[0] === 0xff && u8[1] === 0xfe) {
+    return new TextDecoder("utf-16le").decode(buffer);
+  }
+  if (u8.length >= 2 && u8[0] === 0xfe && u8[1] === 0xff) {
+    return new TextDecoder("utf-16be").decode(buffer);
+  }
+  return new TextDecoder("utf-8").decode(buffer);
+}

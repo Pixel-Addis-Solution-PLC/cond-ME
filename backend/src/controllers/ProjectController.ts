@@ -158,12 +158,25 @@ export class ProjectController {
 
   async delete(req: Request, res: Response) {
     try {
-      const result = await this.projectRepository.delete(req.params.id);
-      if (result.affected === 0) {
+      const id = req.params.id as string;
+      const project = await this.projectRepository.findOneBy({ id });
+      if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
+      // Hard delete from DB (no soft-delete). Related rows with ON DELETE CASCADE
+      // (e.g. logframe_nodes, attachments) are removed by the database.
+      await this.projectRepository.remove(project);
       return res.status(204).send();
-    } catch (error) {
+    } catch (error: unknown) {
+      const err = error as { code?: string; errno?: number; message?: string };
+      // MySQL: ER_ROW_IS_REFERENCED_2 — FK blocks delete when CASCADE is missing on a child table
+      if (err.errno === 1451 || err.code === "ER_ROW_IS_REFERENCED_2") {
+        console.error("Project delete blocked by foreign key:", err.message);
+        return res.status(409).json({
+          message:
+            "Cannot delete this project while other records still reference it. Check database foreign keys and migrations.",
+        });
+      }
       console.error("Error deleting project:", error);
       return res.status(500).json({ message: "Internal server error" });
     }

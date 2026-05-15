@@ -11,6 +11,8 @@ import { LogframeNodeType } from "../types";
 import { buttonVariants } from "../components/ui/button";
 import { cn } from "../lib/utils";
 import ProjectLayout from "../components/layout/ProjectLayout";
+import { useToast } from "../hooks/use-toast";
+import { getApiErrorMessage } from "../lib/utils";
 
 // ── Gantt helpers ─────────────────────────────────────────────────────────────
 const MONTHS = ["J","F","M","A","M","J","J","A","S","O","N","D"];
@@ -133,6 +135,7 @@ export default function Activities() {
   const deleteNode = useDeleteLogframeNode(id!);
   const createNode = useCreateLogframeNode();
   const toggleFavorite = useToggleActivityFavorite();
+  const { toast } = useToast();
 
   // Build year periods from project dates
   const yearPeriods = useMemo(() => {
@@ -206,7 +209,19 @@ export default function Activities() {
   const handleEdit = (activity: any) => { setSelectedNode(activity); setIsAddOpen(true); };
   const handleClose = () => { setIsAddOpen(false); setSelectedNode(null); };
   const handleDelete = (nodeId: string, title: string) => {
-    if (confirm(`Delete "${title}"?`)) deleteNode.mutate(nodeId);
+    if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
+    deleteNode.mutate(nodeId, {
+      onSuccess: () => {
+        toast({ title: "Activity deleted", description: `"${title}" was removed.` });
+      },
+      onError: (err: unknown) => {
+        toast({
+          title: "Failed to delete activity",
+          description: getApiErrorMessage(err),
+          variant: "destructive",
+        });
+      },
+    });
   };
   const handleCopy = (activity: any) => {
     const { id: _, ...nodeData } = activity;

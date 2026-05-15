@@ -28,11 +28,13 @@ import { useProject } from "../hooks/useProjects";
 import LogframeCommentDrawer from "../components/logframe/LogframeCommentDrawer";
 import AddNodeDrawer from "../components/logframe/AddNodeDrawer";
 import { useState, useRef, useEffect } from "react";
-import { formatDate, cn } from "../lib/utils";
+import { formatDate, cn, getApiErrorMessage, decodeTextWithBom } from "../lib/utils";
+import { parseAttendanceCsvText, parseAttendanceExcelBuffer, downloadAttendanceExcelTemplate } from "../lib/attendanceCsvImport";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
 import { Input } from "../components/ui/input";
 import { useAttachments, useUploadFile, useCreateLink, useDeleteAttachment } from "../hooks/useAttachments";
+import { useToast } from "../hooks/use-toast";
 import { getAttachmentUrl } from "../lib/api";
 import {
   Table,
@@ -80,6 +82,7 @@ import {
 export default function ActivityDetail() {
   const { id, activityId } = useParams<{ id: string, activityId: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { data: activity, isLoading, isError } = useLogframeNode(activityId);
   const { data: project, isLoading: projectLoading, isError: projectError } = useProject(id);
   const toggleFavorite = useToggleActivityFavorite();
@@ -210,10 +213,20 @@ export default function ActivityDetail() {
     }
   };
 
-  const handleDeleteResource = (id: string) => {
-     if (confirm("Are you sure you want to delete this resource?")) {
-       deleteAttachment.mutate(id);
-     }
+  const handleDeleteResource = (resourceId: string) => {
+    if (!confirm("Are you sure you want to delete this resource? This cannot be undone.")) return;
+    deleteAttachment.mutate(resourceId, {
+      onSuccess: () => {
+        toast({ title: "Resource deleted" });
+      },
+      onError: (err: unknown) => {
+        toast({
+          title: "Failed to delete resource",
+          description: getApiErrorMessage(err),
+          variant: "destructive",
+        });
+      },
+    });
   };
 
   const handleOpenWorkPlan = (type: "planned" | "actual") => {
@@ -268,19 +281,19 @@ export default function ActivityDetail() {
         <div className="flex items-center gap-5">
            <button 
              onClick={() => navigate(`/projects/${id}/activities`)}
-             className="text-gray-400 hover:text-primary transition-all duration-200 hover:scale-110 active:scale-95"
+             className="p-2.5 rounded-xl text-gray-400 hover:text-primary hover:bg-gray-50 transition-all duration-200 hover:scale-105 active:scale-95"
              title="Back to Activities"
            >
-              <ArrowLeft size={20} strokeWidth={2} />
+              <ArrowLeft size={22} strokeWidth={2.25} />
            </button>
            <button 
              onClick={() => toggleFavorite.mutate(activity)}
              className={cn(
-               "transition-all duration-200 hover:scale-110 active:scale-95",
-               isFavorite ? "text-yellow-400" : "text-gray-300 hover:text-yellow-400/60"
+               "p-2.5 rounded-xl transition-all duration-200 hover:scale-105 active:scale-95",
+               isFavorite ? "text-yellow-400 bg-yellow-50/50" : "text-gray-300 hover:text-yellow-400/60 hover:bg-gray-50"
              )}
            >
-              <Star size={20} fill={isFavorite ? "currentColor" : "none"} strokeWidth={isFavorite ? 2 : 1.5} />
+              <Star size={22} fill={isFavorite ? "currentColor" : "none"} strokeWidth={isFavorite ? 2 : 1.5} />
            </button>
            
            <div className="flex items-center gap-3">
@@ -291,10 +304,11 @@ export default function ActivityDetail() {
                  {activity.title}
               </h1>
               <button 
+                type="button"
                 onClick={() => setIsEditDrawerOpen(true)}
-                className="p-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all ml-2"
+                className="p-2.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all ml-2"
               >
-                 <Pencil size={14} />
+                 <Pencil size={16} strokeWidth={2.25} />
               </button>
            </div>
         </div>
@@ -304,7 +318,7 @@ export default function ActivityDetail() {
               value={activity.metadata?.status || "Not Started"} 
               onValueChange={handleStatusChange}
             >
-              <SelectTrigger className="h-10 w-40 border-gray-100 bg-gray-50 text-[11px] font-black uppercase tracking-widest focus:ring-0 shadow-none">
+              <SelectTrigger className="h-12 w-44 border-gray-100 bg-gray-50 text-[12px] font-black uppercase tracking-widest focus:ring-0 shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-[#2d2d2d] text-white border-none shadow-2xl">
@@ -317,9 +331,9 @@ export default function ActivityDetail() {
 
             <div 
               onClick={() => setIsChatOpen(true)}
-              className="h-10 w-10 flex items-center justify-center bg-primary text-white rounded-sm shadow-md cursor-pointer hover:bg-primary/90 transition-all group"
+              className="h-12 w-12 flex items-center justify-center bg-primary text-white rounded-md shadow-md cursor-pointer hover:bg-primary/90 transition-all group"
             >
-               <MessageSquare size={18} className="group-hover:scale-110 transition-transform" />
+               <MessageSquare size={20} className="group-hover:scale-110 transition-transform" strokeWidth={2.25} />
             </div>
         </div>
       </div>
@@ -327,11 +341,11 @@ export default function ActivityDetail() {
       <div className="max-w-7xl mx-auto w-full px-8 py-2 space-y-6">
             <main className="space-y-6">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-               <TabsList className="bg-white border-b border-gray-100 w-full justify-start rounded-none h-12 p-0 gap-8 mb-2">
-                  <TabsTrigger value="overview" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Overview</TabsTrigger>
-                  <TabsTrigger value="attendance" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Attendance</TabsTrigger>
-                  <TabsTrigger value="files" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Files</TabsTrigger>
-                  <TabsTrigger value="results" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[13px] font-bold text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Results & Disaggregation</TabsTrigger>
+               <TabsList className="bg-white border-b border-gray-100 w-full justify-start rounded-none h-14 p-0 gap-8 mb-2">
+                  <TabsTrigger value="overview" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[14px] font-black text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Overview</TabsTrigger>
+                  <TabsTrigger value="attendance" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[14px] font-black text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Attendance</TabsTrigger>
+                  <TabsTrigger value="files" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[14px] font-black text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Files</TabsTrigger>
+                  <TabsTrigger value="results" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full px-0 text-[14px] font-black text-gray-400 data-[state=active]:text-primary bg-transparent shadow-none">Results & Disaggregation</TabsTrigger>
                </TabsList>
 
                <TabsContent value="overview" className="pt-4 space-y-8 border-none outline-none">
@@ -533,16 +547,16 @@ export default function ActivityDetail() {
                            <Button 
                              onClick={() => setIsLinkOpen(true)}
                              variant="outline" 
-                             className="h-9 px-6 rounded-full border-primary text-primary font-black text-[11px] hover:bg-primary/5 uppercase tracking-wider"
+                             className="h-12 px-8 rounded-full border-2 border-primary text-primary !font-black text-[13px] hover:bg-primary/5 uppercase tracking-wider shadow-sm"
                            >
-                             <LinkIcon size={14} className="mr-2" /> Add a link
+                             <LinkIcon size={18} className="mr-2 shrink-0" strokeWidth={2.25} /> Add a link
                            </Button>
                            <Button 
                              onClick={() => setIsUploadOpen(true)}
                              variant="outline" 
-                             className="h-9 px-6 rounded-full border-primary text-primary font-black text-[11px] hover:bg-primary/5 uppercase tracking-wider"
+                             className="h-12 px-8 rounded-full border-2 border-primary text-primary !font-black text-[13px] hover:bg-primary/5 uppercase tracking-wider shadow-sm"
                            >
-                             <Upload size={14} className="mr-2" /> Upload
+                             <Upload size={18} className="mr-2 shrink-0" strokeWidth={2.25} /> Upload
                            </Button>
                         </div>
                      </div>
@@ -683,13 +697,13 @@ export default function ActivityDetail() {
                 />
              </div>
              <div className="flex justify-end gap-3 pt-4">
-                <Button variant="ghost" onClick={() => setIsLinkOpen(false)} className="rounded-xl px-6 h-11 text-gray-500 font-bold">Cancel</Button>
+                <Button variant="ghost" onClick={() => setIsLinkOpen(false)} className="rounded-xl px-8 h-12 text-gray-600 !font-black text-[14px]">Cancel</Button>
                 <Button 
                   onClick={handleSaveLink} 
                   disabled={createLink.isPending}
-                  className="rounded-xl px-8 h-11 bg-primary hover:bg-primary/90 text-white font-bold shadow-lg shadow-primary/20"
+                  className="rounded-xl px-10 h-12 bg-primary hover:bg-primary/90 text-white !font-black text-[14px] shadow-lg shadow-primary/20"
                 >
-                  {createLink.isPending ? <Loader2 className="animate-spin" size={18} /> : "Save Link"}
+                  {createLink.isPending ? <Loader2 className="animate-spin" size={20} /> : "Save Link"}
                 </Button>
              </div>
           </div>
@@ -748,13 +762,13 @@ export default function ActivityDetail() {
                 )}
              </div>
              <div className="flex justify-end gap-3 pt-4">
-                <Button variant="ghost" onClick={() => setIsUploadOpen(false)} className="rounded-xl px-6 h-11 text-gray-500 font-bold">Cancel</Button>
+                <Button variant="ghost" onClick={() => setIsUploadOpen(false)} className="rounded-xl px-8 h-12 text-gray-600 !font-black text-[14px]">Cancel</Button>
                 <Button 
                   onClick={onUploadClick} 
                   disabled={!selectedFile || uploadFile.isPending}
-                  className="rounded-xl px-8 h-11 bg-primary hover:bg-primary/90 text-white font-bold shadow-lg shadow-primary/20"
+                  className="rounded-xl px-10 h-12 bg-primary hover:bg-primary/90 text-white !font-black text-[14px] shadow-lg shadow-primary/20"
                 >
-                  {uploadFile.isPending ? <Loader2 className="animate-spin" size={18} /> : "Upload File"}
+                  {uploadFile.isPending ? <Loader2 className="animate-spin" size={20} /> : "Upload File"}
                 </Button>
              </div>
           </div>
@@ -820,9 +834,9 @@ export default function ActivityDetail() {
                       <Button 
                         onClick={() => setDateRanges([...dateRanges, { startDate: "", endDate: "" }])}
                         variant="outline" 
-                        className="h-9 px-4 rounded-full border-2 border-cyan-400/30 text-primary font-black text-[10px] hover:bg-primary/5 uppercase tracking-widest gap-2"
+                        className="h-11 px-6 rounded-full border-2 border-cyan-400/30 text-primary !font-black text-[12px] hover:bg-primary/5 uppercase tracking-widest gap-2 shadow-sm"
                       >
-                         Add Dates <Plus size={14} strokeWidth={3} />
+                         Add Dates <Plus size={18} strokeWidth={3} />
                       </Button>
                    </div>
                 </div>
@@ -832,7 +846,7 @@ export default function ActivityDetail() {
           <div className="p-8 border-t border-gray-100 flex justify-center sticky bottom-0 bg-white z-10 shrink-0">
              <Button 
                onClick={handleSaveTimeline}
-               className="h-10 px-12 rounded-full border-2 border-cyan-400/30 text-primary bg-white hover:bg-primary/5 font-black uppercase tracking-widest text-[11px]"
+               className="h-12 px-14 rounded-full border-2 border-cyan-400/30 text-primary bg-white hover:bg-primary/5 !font-black uppercase tracking-widest text-[13px] shadow-sm"
              >
                 Save
              </Button>
@@ -856,6 +870,7 @@ export default function ActivityDetail() {
 }
 
 function AttendanceSection({ activityId, records, project, attachments }: { activityId: string, records: any[], project: any, attachments: any[] }) {
+   const { toast } = useToast();
    const saveRecords = useSaveAttendanceRecords();
    const uploadFile = useUploadFile();
    const deleteAttachment = useDeleteAttachment();
@@ -929,129 +944,169 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
        fileInputRef.current?.click();
     };
 
-    const downloadTemplate = () => {
-       const headers = ["Name", "Gender", "Age", "Organization", "DisabilityStatus", "Responsibility", "Email", "Phone"];
-       const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n" + 
-          "John Doe,Male,30,Partner Org,None,Trainee,john@example.com,+123456789";
-       const encodedUri = encodeURI(csvContent);
-       const link = document.createElement("a");
-       link.setAttribute("href", encodedUri);
-       link.setAttribute("download", "attendance_template.csv");
-       document.body.appendChild(link);
-       link.click();
-       document.body.removeChild(link);
-    };
-
     const handleDelete = async (idx: number) => {
-       const newRecords = records.filter((_, i) => i !== idx);
-       // Re-index and strip to schema-only fields
-       const reIndexed = newRecords.map((r, i) => ({
-          no: i + 1,
-          name: r.name,
-          gender: r.gender,
-          age: r.age,
-          disabilityStatus: r.disabilityStatus,
-          organization: r.organization,
-          responsibility: r.responsibility,
-                  email: r.email,
-          phone: r.phone,
-          signature: r.signature,
-          remark: r.remark,
-       }));
-       await saveRecords.mutateAsync({ nodeId: activityId, records: reIndexed as any });
+       if (!confirm("Remove this participant from the list? This cannot be undone.")) return;
+       try {
+          const newRecords = records.filter((_, i) => i !== idx);
+          const reIndexed = newRecords.map((r, i) => ({
+             no: i + 1,
+             name: r.name,
+             gender: r.gender,
+             age: r.age,
+             disabilityStatus: r.disabilityStatus,
+             organization: r.organization,
+             responsibility: r.responsibility,
+             email: r.email,
+             phone: r.phone,
+             signature: r.signature,
+             remark: r.remark,
+          }));
+          await saveRecords.mutateAsync({ nodeId: activityId, records: reIndexed as any });
+          toast({
+             title: "Participant removed",
+             description: "That row was deleted from attendance.",
+          });
+       } catch (err) {
+          toast({
+             variant: "destructive",
+             title: "Delete failed",
+             description: getApiErrorMessage(err, "Could not delete the participant."),
+          });
+       }
     };
 
     const handleScanUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
        const file = e.target.files?.[0];
        if (!file) return;
-       const today = new Date().toISOString().split('T')[0];
-       await uploadFile.mutateAsync({ 
-          file, 
-          projectId: project?.id, 
-          nodeId: activityId,
-          title: "Attendance Doc"
-       });
-       alert("Scanned document attached successfully.");
+       try {
+          await uploadFile.mutateAsync({
+             file,
+             projectId: project?.id,
+             nodeId: activityId,
+             title: "Attendance Doc",
+          });
+          toast({
+             title: "Attachment added",
+             description: "Scanned document was attached to this activity.",
+          });
+       } catch (err) {
+          toast({
+             variant: "destructive",
+             title: "Upload failed",
+             description: getApiErrorMessage(err, "Could not attach the file."),
+          });
+       } finally {
+          e.target.value = "";
+       }
     };
 
    return (
       <div className="space-y-6 animate-in fade-in duration-500">
-         <div className="flex items-center justify-between border-b border-gray-100 pb-6">
-            <div>
+         <div className="flex flex-col gap-6 border-b border-gray-100 pb-6 xl:flex-row xl:items-start xl:justify-between xl:gap-10">
+            <div className="min-w-0 max-w-3xl flex-1">
                <h2 className="text-[24px] font-light text-primary/60 tracking-tight">Participant Attendance</h2>
-               <p className="text-[12px] text-gray-400 font-medium mt-1">Total {records?.length || 0} participants recorded for this activity</p>
+               <p className="text-[12px] text-gray-400 font-medium mt-1">
+                  Total {records?.length || 0} participants recorded for this activity. Bulk upload adds participants from your file to this list (existing rows stay). Use .xlsx, .xls, or .csv; first row must be headers (Name, Gender, Age, …), then one participant per row.
+               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex w-full min-w-0 shrink-0 justify-start xl:w-auto xl:justify-end">
+               <div className="inline-flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-sm [scrollbar-width:thin]">
                <input 
                   type="file" 
                   ref={fileInputRef} 
                   className="hidden" 
-                  accept=".csv,.xlsx" 
+                  accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" 
                   onChange={async (e) => {
                      const file = e.target.files?.[0];
-                     console.log("File selected for bulk upload:", file);
                      if (!file) return;
+
+                     const reset = () => {
+                        e.target.value = "";
+                     };
+
+                     const lower = file.name.toLowerCase();
+                     const isCsv = lower.endsWith(".csv");
+                     const isExcel = lower.endsWith(".xlsx") || lower.endsWith(".xls");
+                     if (!isCsv && !isExcel) {
+                        toast({
+                           variant: "destructive",
+                           title: "Unsupported file",
+                           description: "Upload a CSV (.csv) or Excel workbook (.xlsx or .xls). The first sheet must start with the header row.",
+                        });
+                        reset();
+                        return;
+                     }
 
                      const reader = new FileReader();
                      reader.onload = async (event) => {
                         try {
-                           const content = event.target?.result as string;
-                           console.log("File content read:", content.substring(0, 100) + "...");
-                           const lines = content.split("\n");
-                           if (lines.length < 2) {
-                              alert("File is empty or has no data lines.");
+                           const buf = event.target?.result as ArrayBuffer;
+                           const parsed = isExcel
+                              ? parseAttendanceExcelBuffer(buf)
+                              : parseAttendanceCsvText(decodeTextWithBom(buf));
+
+                           if (!parsed.ok) {
+                              toast({
+                                 variant: "destructive",
+                                 title:
+                                    parsed.reason === "empty"
+                                       ? "Empty file"
+                                       : parsed.reason === "no_header"
+                                         ? "Missing header row"
+                                         : "No participant rows",
+                                 description: parsed.message,
+                              });
                               return;
                            }
 
-                           const headers = lines[0].split(",").map(h => h.trim());
-                           console.log("Parsed headers:", headers);
-                           
-                           const newRecords = lines.slice(1).filter(line => line.trim()).map((line, i) => {
-                              const values = line.split(",").map(v => v.trim());
-                              const record: any = { no: (records?.length || 0) + i + 1 };
-                              headers.forEach((header, index) => {
-                                 // Handle various casing for headers
-                                 const key = header.charAt(0).toLowerCase() + header.slice(1).replace(/\s/g, "");
-                                 record[key] = values[index] || "";
-                                 
-                                 // Special mapping for common variants
-                                 if (header.toLowerCase() === "disabilitystatus") record.disabilityStatus = values[index];
-                                 if (header.toLowerCase() === "organization") record.organization = values[index];
-                              });
-                              
-                              // Ensure numeric fields are numbers
-                              if (record.age) record.age = Number(record.age);
-                              
-                              return record;
+                           const stripForApi = (r: any) => ({
+                              no: 0,
+                              name: r.name,
+                              gender: r.gender,
+                              age: r.age,
+                              disabilityStatus: r.disabilityStatus,
+                              organization: r.organization,
+                              responsibility: r.responsibility,
+                              email: r.email,
+                              phone: r.phone,
+                              signature: r.signature,
+                              remark: r.remark,
                            });
 
-                           console.log("Mapped records:", newRecords);
+                           const prev = (records || []).map(stripForApi);
+                           const imported = parsed.rows.map(stripForApi);
+                           const allRecords = [...prev, ...imported].map((r, i) => ({
+                              ...r,
+                              no: i + 1,
+                           }));
 
-                           if (newRecords.length > 0) {
-                              const allRecords = [...(records || []), ...newRecords].map((r, i) => ({
-                                 ...r,
-                                 no: i + 1
-                              }));
-                              console.log("Final payload to save:", allRecords);
-                              await saveRecords.mutateAsync({
-                                 nodeId: activityId,
-                                 records: allRecords as any
-                              });
-                              alert(`Successfully imported ${newRecords.length} participants.`);
-                           }
+                           await saveRecords.mutateAsync({
+                              nodeId: activityId,
+                              records: allRecords as any,
+                           });
+                           toast({
+                              title: "Import complete",
+                              description: `Added ${imported.length} participant row(s). Total saved: ${allRecords.length}.`,
+                           });
                         } catch (err) {
-                           console.error("Bulk upload processing error:", err);
-                           alert("Error processing file. Check console for details.");
+                           toast({
+                              variant: "destructive",
+                              title: "Import failed",
+                              description: getApiErrorMessage(err, "Could not process or save the file."),
+                           });
                         } finally {
-                           // Reset input
-                           e.target.value = "";
+                           reset();
                         }
                      };
-                     reader.onerror = (err) => {
-                        console.error("FileReader error:", err);
-                        alert("Error reading file.");
+                     reader.onerror = () => {
+                        toast({
+                           variant: "destructive",
+                           title: "Read error",
+                           description: "Could not read the selected file.",
+                        });
+                        reset();
                      };
-                     reader.readAsText(file);
+                     reader.readAsArrayBuffer(file);
                   }} 
                />
                <input 
@@ -1061,22 +1116,29 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                   accept=".pdf,image/*" 
                   onChange={handleScanUpload} 
                />
-               <Button onClick={downloadTemplate} variant="ghost" className="text-[11px] font-black text-gray-400 hover:text-primary uppercase tracking-wider">
-                  <Download size={14} className="mr-2" /> Template
+               <Button
+                  type="button"
+                  onClick={downloadAttendanceExcelTemplate}
+                  variant="outline"
+                  className="h-11 shrink-0 rounded-lg border-2 border-primary bg-white px-5 text-primary shadow-sm transition-all hover:bg-primary/10 !font-black text-[13px] uppercase tracking-wide"
+               >
+                  <Download size={18} className="mr-2 shrink-0" strokeWidth={2.5} /> Excel template
                </Button>
                <Button 
+                  type="button"
                   onClick={() => scanInputRef.current?.click()}
                   variant="outline" 
-                  className="rounded-full h-10 px-6 border-dashed border-2 border-gray-200 text-gray-500 font-bold hover:border-primary hover:text-primary text-[12px] transition-all flex items-center gap-2"
+                  className="h-11 shrink-0 rounded-lg border-2 border-primary/35 bg-white px-5 text-primary !font-black shadow-sm transition-all hover:border-primary hover:bg-primary/5 text-[13px] flex items-center gap-2"
                >
-                  <Upload size={16} /> Attach Scan
+                  <Upload size={18} strokeWidth={2.5} /> Attach Scan
                </Button>
-               <Button onClick={handleBulkUpload} variant="outline" className="rounded-full h-10 px-6 border-primary text-primary font-bold hover:bg-primary/5 text-[12px]">
-                  <Upload size={16} className="mr-2" /> Bulk Upload
+               <Button type="button" onClick={handleBulkUpload} variant="outline" className="h-11 shrink-0 rounded-lg border-2 border-primary px-5 text-primary !font-black shadow-sm transition-all hover:bg-primary/5 text-[13px]">
+                  <Upload size={18} className="mr-2 shrink-0" strokeWidth={2.5} /> Bulk Upload
                </Button>
-               <Button onClick={handleAddParticipant} className="rounded-full h-10 px-6 bg-primary text-white font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 text-[12px]">
-                  <Plus size={18} className="mr-2" /> Add Participant
+               <Button type="button" onClick={handleAddParticipant} className="h-11 shrink-0 rounded-lg border-2 border-transparent px-7 bg-primary text-white !font-black shadow-md shadow-primary/20 transition-all hover:bg-primary/90 text-[13px]">
+                  <Plus size={18} className="mr-2 shrink-0" strokeWidth={2.5} /> Add Participant
                </Button>
+               </div>
             </div>
          </div>
 
@@ -1103,7 +1165,7 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                            <Input 
                               value={record.name} 
                               onChange={e => updateRecord(idx, "name", e.target.value)}
-                              className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 text-[13px] font-medium"
+                              className="min-w-[11rem] border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 text-[13px] font-medium"
                            />
                         </TableCell>
                         <TableCell>
@@ -1204,7 +1266,9 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                                  <Users size={24} />
                               </div>
                               <p className="text-gray-400 italic text-[14px]">No participants recorded yet.</p>
-                              <Button onClick={handleAddParticipant} variant="link" className="text-primary font-bold">Add the first participant</Button>
+                              <Button type="button" onClick={handleAddParticipant} variant="link" className="text-primary !font-black text-[15px] h-auto py-2">
+                                 Add the first participant
+                              </Button>
                            </div>
                         </TableCell>
                      </TableRow>
@@ -1415,14 +1479,15 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                                  org: orgSum > newValue
                               });
                            }} 
-                           className="text-[20px] font-black text-primary h-11 border-primary/20 focus:border-primary bg-primary/5"
+                           className="text-[20px] font-black text-primary h-12 border-primary/20 focus:border-primary bg-primary/5"
                         />
                         <Button 
+                           type="button"
                            onClick={handleSave} 
-                           className="h-11 px-6 bg-primary text-white font-bold rounded-xl shadow-md active:scale-95 transition-all" 
+                           className="h-12 min-w-[5.5rem] px-8 bg-primary text-white !font-black rounded-xl text-[14px] shadow-md active:scale-95 transition-all" 
                            disabled={updateNode.isPending}
                         >
-                           {updateNode.isPending ? <Loader2 className="animate-spin" size={18} /> : (updateNode.isSuccess ? "Saved!" : "Save")}
+                           {updateNode.isPending ? <Loader2 className="animate-spin" size={20} /> : (updateNode.isSuccess ? "Saved!" : "Save")}
                         </Button>
                      </div>
                      <div className={cn(
@@ -1635,10 +1700,10 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                       <div className="flex items-center gap-2">
                         {attendanceCount > 0 && (
                            <Button 
+                              type="button"
                               onClick={() => handlePullAttendance('disability')}
-                              variant="ghost" 
-                              size="sm" 
-                              className="h-6 px-2 text-[8px] font-black uppercase text-primary bg-primary/5 hover:bg-primary/10 rounded-md border border-primary/10"
+                              variant="outline" 
+                              className="h-10 px-3 text-[10px] !font-black uppercase text-primary bg-primary/5 hover:bg-primary/10 rounded-lg border-2 border-primary/20 shadow-sm"
                            >
                               Pull from Attendance
                            </Button>
@@ -1686,10 +1751,10 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                       </div>
                       {attendanceCount > 0 && (
                           <Button 
+                             type="button"
                              onClick={() => handlePullAttendance('org')}
-                             variant="ghost" 
-                             size="sm" 
-                             className="h-6 px-2 text-[8px] font-black uppercase text-primary bg-primary/5 hover:bg-primary/10 rounded-md border border-primary/10"
+                             variant="outline" 
+                             className="h-10 px-3 text-[10px] !font-black uppercase text-primary bg-primary/5 hover:bg-primary/10 rounded-lg border-2 border-primary/20 shadow-sm"
                           >
                              Pull from Attendance
                           </Button>
@@ -1741,9 +1806,10 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                                 }}
                              />
                              <Button 
+                                type="button"
                                 size="sm" 
                                 variant="outline" 
-                                className="h-8 px-2"
+                                className="h-11 w-11 shrink-0 border-2 border-primary/30 !font-black text-primary hover:bg-primary/5"
                                 onClick={(e) => {
                                    const input = (e.currentTarget.previousSibling as HTMLInputElement);
                                    const val = input.value.trim();
@@ -1753,7 +1819,7 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                                    }
                                 }}
                              >
-                                <Plus size={14} />
+                                <Plus size={18} strokeWidth={2.5} />
                              </Button>
                           </div>
                        </div>
@@ -1769,10 +1835,11 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
             
             <div className="mt-6 pt-4 border-t border-gray-50 flex items-center justify-end">
                 <Button 
+                   type="button"
                    onClick={handleUpdateDisaggregations}
                    disabled={saveDisaggregations.isPending || hasValidationErrors}
                    className={cn(
-                      "px-8 h-11 font-bold rounded-xl shadow-lg transition-all",
+                      "px-10 h-12 !font-black text-[14px] rounded-xl shadow-lg transition-all",
                       hasValidationErrors 
                          ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
                          : "bg-primary text-white shadow-primary/20"
@@ -1781,7 +1848,7 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                    {hasValidationErrors 
                       ? "Fix Validation Errors" 
                       : (saveDisaggregations.isPending 
-                         ? <Loader2 className="animate-spin" size={16} /> 
+                         ? <Loader2 className="animate-spin" size={20} /> 
                          : (saveDisaggregations.isSuccess ? "Breakdowns Saved!" : "Save All Breakdowns")
                       )
                    }

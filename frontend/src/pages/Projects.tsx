@@ -9,7 +9,7 @@ import {
   Trash2,
   Pencil
 } from "lucide-react";
-import { cn, formatCurrency, formatDate } from "../lib/utils";
+import { cn, formatCurrency, formatDate, getApiErrorMessage } from "../lib/utils";
 import { useProjects, useDeleteProject } from "../hooks/useProjects";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -227,14 +227,20 @@ export default function Projects() {
                         size="icon"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (confirm(`Delete project "${p.title}"?`)) {
+                          if (confirm(`Delete project "${p.title}"? This cannot be undone.`)) {
                              deleteProject.mutate(p.id, {
+                               onSuccess: () => {
+                                 toast({
+                                   title: "Project deleted",
+                                   description: `"${p.title}" was removed.`,
+                                 });
+                               },
                                onError: (err: unknown) => {
-                                 const description =
-                                   err && typeof err === "object" && "message" in err
-                                     ? String((err as { message: unknown }).message)
-                                     : undefined;
-                                 toast({ title: "Failed to delete", description, variant: "destructive" });
+                                 toast({
+                                   title: "Failed to delete project",
+                                   description: getApiErrorMessage(err),
+                                   variant: "destructive",
+                                 });
                                },
                              });
                           }

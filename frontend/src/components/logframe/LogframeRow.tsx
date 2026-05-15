@@ -21,7 +21,7 @@ import {
   ArrowUpRight,
   ChevronRight as ChevronRightIcon
 } from "lucide-react";
-import { cn } from "../../lib/utils";
+import { cn, getApiErrorMessage } from "../../lib/utils";
 import type { LogframeNode, Indicator } from "../../types";
 import { LogframeNodeType } from "../../types";
 import LevelBadge from "./LevelBadge";
@@ -48,6 +48,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import PermissionGate from "../auth/PermissionGate";
+import { useToast } from "../../hooks/use-toast";
 
 interface LogframeRowProps {
   element: LogframeNode;
@@ -67,6 +68,7 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
   const [vizDialogOpen, setVizDialogOpen] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState<Indicator | null>(null);
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const deleteNode = useDeleteLogframeNode(projectId);
   const deleteIndicator = useDeleteIndicator();
@@ -205,9 +207,27 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
                   variant="ghost" 
                   size="icon-sm" 
                   onClick={() => {
-                    if (confirm(`Are you sure you want to delete this ${element.type.toLowerCase()}? This will also delete all its children and indicators.`)) {
-                      deleteNode.mutate(element.id);
-                    }
+                    if (
+                      !confirm(
+                        `Are you sure you want to delete this ${element.type.toLowerCase()}? This will also delete all its children and indicators. This cannot be undone.`
+                      )
+                    )
+                      return;
+                    deleteNode.mutate(element.id, {
+                      onSuccess: () => {
+                        toast({
+                          title: "Deleted",
+                          description: `"${element.title}" was removed.`,
+                        });
+                      },
+                      onError: (err: unknown) => {
+                        toast({
+                          title: "Failed to delete",
+                          description: getApiErrorMessage(err),
+                          variant: "destructive",
+                        });
+                      },
+                    });
                   }} 
                   className="h-8 w-8 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all"
                 >
@@ -228,10 +248,20 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
               indicator={indicator}
               depth={depth + 1}
               onEdit={(ind) => { setEditingIndicator(ind); setIndicatorDrawerOpen(true); }}
-              onDelete={(id) => { 
-                if (confirm("Are you sure you want to delete this indicator?")) {
-                  deleteIndicator.mutate(id);
-                }
+              onDelete={(indId) => {
+                if (!confirm("Are you sure you want to delete this indicator? This cannot be undone.")) return;
+                deleteIndicator.mutate(indId, {
+                  onSuccess: () => {
+                    toast({ title: "Indicator deleted" });
+                  },
+                  onError: (err: unknown) => {
+                    toast({
+                      title: "Failed to delete indicator",
+                      description: getApiErrorMessage(err),
+                      variant: "destructive",
+                    });
+                  },
+                });
               }}
               onAnalyze={(ind) => { setVizDialogOpen(true); }}
               onComment={(ind) => { setCommentDrawerOpen(true); }}

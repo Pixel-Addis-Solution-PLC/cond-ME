@@ -6,18 +6,32 @@ import { Project } from "../entities/Project";
 import { SystemListItem } from "../entities/SystemListItem";
 import { z } from "zod";
 
+const optStr = z.preprocess((v) => {
+  if (v === null || v === undefined) return undefined;
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  if (typeof v === "string") {
+    const t = v.trim();
+    return t === "" ? undefined : t;
+  }
+  return String(v).trim() === "" ? undefined : String(v).trim();
+}, z.string().nullable().optional());
+
 const recordSchema = z.object({
-  no: z.number(),
-  name: z.string().min(1),
-  gender: z.string().nullable().optional(),
-  age: z.number().nullable().optional(),
-  disabilityStatus: z.string().nullable().optional(),
-  responsibility: z.string().nullable().optional(),
-  email: z.string().nullable().optional(),
-  phone: z.string().nullable().optional(),
-  signature: z.string().nullable().optional(),
-  remark: z.string().nullable().optional(),
-  organization: z.string().nullable().optional(),
+  no: z.coerce.number().int(),
+  name: z.preprocess((v) => String(v ?? "").trim(), z.string().min(1)),
+  gender: optStr,
+  age: z.preprocess((v) => {
+    if (v === null || v === undefined || v === "") return undefined;
+    const n = typeof v === "number" ? v : Number(v);
+    return Number.isFinite(n) ? n : undefined;
+  }, z.number().nullable().optional()),
+  disabilityStatus: optStr,
+  responsibility: optStr,
+  email: optStr,
+  phone: optStr,
+  signature: optStr,
+  remark: optStr,
+  organization: optStr,
 });
 
 export class AttendanceController {

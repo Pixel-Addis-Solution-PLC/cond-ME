@@ -4,7 +4,7 @@ import LogframeTree from "../components/logframe/LogframeTree";
 import { useProject, useProjects, useDeleteProject } from "../hooks/useProjects";
 import { useLogframeTree } from "../hooks/useLogframe";
 import ProjectLayout from "../components/layout/ProjectLayout";
-import { cn, formatDate } from "../lib/utils";
+import { cn, formatDate, getApiErrorMessage } from "../lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "../hooks/useAuth";
 import PermissionGate from "../components/auth/PermissionGate";
@@ -225,16 +225,19 @@ export default function Logframe() {
                         className="p-1.5 text-gray-500 hover:text-red-500 transition-colors"
                         title="Delete"
                         onClick={() => {
-                          if (confirm(`Delete "${p.title}"?`)) {
+                          if (confirm(`Delete "${p.title}"? This cannot be undone.`)) {
                             deleteProject.mutate(p.id, {
-                              onSuccess: () => toast({ title: `"${p.title}" deleted` }),
-                              onError: (err: unknown) => {
-                                const description =
-                                  err && typeof err === "object" && "message" in err
-                                    ? String((err as { message: unknown }).message)
-                                    : undefined;
-                                toast({ title: "Failed to delete", description, variant: "destructive" });
-                              },
+                              onSuccess: () =>
+                                toast({
+                                  title: "Project deleted",
+                                  description: `"${p.title}" was removed.`,
+                                }),
+                              onError: (err: unknown) =>
+                                toast({
+                                  title: "Failed to delete project",
+                                  description: getApiErrorMessage(err),
+                                  variant: "destructive",
+                                }),
                             });
                           }
                         }}

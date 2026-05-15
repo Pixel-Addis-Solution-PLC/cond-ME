@@ -20,24 +20,43 @@ import path from "path";
 
 const app = express();
 
-// CORS configuration - MUST be before all routes
-const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',').map(o => o.trim()) || ['http://localhost:5173'];
-console.log('CORS Allowed Origins:', allowedOrigins);
-console.log('Environment ALLOWED_ORIGINS:', process.env.ALLOWED_ORIGINS);
+// CORS: env ALLOWED_ORIGINS=comma-separated list. Defaults cover common Vite dev ports (5173/5174, etc.).
+const defaultDevOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174",
+];
+const allowedOrigins =
+  process.env.ALLOWED_ORIGINS?.split(",")
+    .map((o) => o.trim())
+    .filter(Boolean) || defaultDevOrigins;
+console.log("CORS Allowed Origins:", allowedOrigins);
+console.log("Environment ALLOWED_ORIGINS:", process.env.ALLOWED_ORIGINS);
+
+const localhostDevOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const corsOptions = {
   origin: function (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
-    console.log('CORS Request from origin:', origin);
+    console.log("CORS Request from origin:", origin);
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
-    
+
     if (allowedOrigins.indexOf(origin) !== -1) {
-      console.log('Origin allowed:', origin);
+      console.log("Origin allowed:", origin);
       callback(null, true);
-    } else {
-      console.log('Origin blocked:', origin);
-      callback(new Error('Not allowed by CORS'));
+      return;
     }
+
+    // In development, allow any localhost / 127.0.0.1 port (Vite may pick 5175, 5176, …)
+    if (process.env.NODE_ENV !== "production" && localhostDevOrigin.test(origin)) {
+      console.log("Origin allowed (dev localhost):", origin);
+      callback(null, true);
+      return;
+    }
+
+    console.log("Origin blocked:", origin);
+    callback(new Error("Not allowed by CORS"));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],

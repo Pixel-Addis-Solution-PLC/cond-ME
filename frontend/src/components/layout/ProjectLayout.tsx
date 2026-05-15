@@ -6,8 +6,7 @@ import {
   Files, CalendarDays, Copy, Trash2, ArrowLeft
 } from "lucide-react";
 import { useProject, useToggleProjectFavorite, useDeleteProject } from "../../hooks/useProjects";
-import { formatDate, formatCurrency } from "../../lib/utils";
-import { cn } from "../../lib/utils";
+import { formatDate, formatCurrency, cn, getApiErrorMessage } from "../../lib/utils";
 import { Label } from "../ui/label";
 import AddProjectDrawer from "../projects/AddProjectDrawer";
 import { useToast } from "../../hooks/use-toast";
@@ -79,13 +78,19 @@ export default function ProjectLayout({ projectId, children }: ProjectLayoutProp
     { label: "Delete", icon: Trash2, danger: true, action: () => {
       if (confirm(`Delete project "${project.title}"? This cannot be undone.`)) {
         deleteProject.mutate(projectId, {
-          onSuccess: () => { toast({ title: "Project deleted" }); navigate("/projects"); },
+          onSuccess: () => {
+            toast({
+              title: "Project deleted",
+              description: `"${project.title}" was removed.`,
+            });
+            navigate("/projects");
+          },
           onError: (err: unknown) => {
-            const description =
-              err && typeof err === "object" && "message" in err
-                ? String((err as { message: unknown }).message)
-                : undefined;
-            toast({ title: "Failed to delete", description, variant: "destructive" });
+            toast({
+              title: "Failed to delete project",
+              description: getApiErrorMessage(err),
+              variant: "destructive",
+            });
           },
         });
       }

@@ -15,6 +15,7 @@ import { IndicatorResult } from "./entities/IndicatorResult";
 import { FormRecord } from "./entities/FormRecord";
 import { Report } from "./entities/Report";
 import { AttendanceRecord } from "./entities/AttendanceRecord";
+import { ActivityDisaggregation } from "./entities/ActivityDisaggregation";
 
 dotenv.config();
 
@@ -35,6 +36,7 @@ const SeedDataSource = new DataSource({
     FormDefinition, FormRecord,
     Report, Attachment,
     AttendanceRecord,
+    ActivityDisaggregation,
   ],
 });
 

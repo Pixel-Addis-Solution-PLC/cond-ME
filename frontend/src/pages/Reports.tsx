@@ -8,7 +8,7 @@ import {
   Users, Globe, Calendar, AlertCircle, Building2,
   ChevronRight, Filter, Download, Loader2,
   TrendingUp, Activity, Search, X,
-  FileJson, Table as TableIcon, Printer, ChevronDown
+  Table as TableIcon, Printer, ChevronDown
 } from "lucide-react";
 import { useAggregateReports } from "../hooks/useAggregateReports";
 import { useProjects } from "../hooks/useProjects";
@@ -16,6 +16,7 @@ import { useLogframeTree } from "../hooks/useLogframe";
 import { cn } from "../lib/utils";
 import { Button } from "../components/ui/button";
 import { openPrintReport } from "../lib/printReport";
+import * as XLSX from "xlsx";
 
 const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
 
@@ -38,19 +39,24 @@ function exportCSV(stats: any, label: string) {
   URL.revokeObjectURL(url);
 }
 
-function exportJSON(stats: any, label: string) {
-  const payload = { scope: label, generatedAt: new Date().toISOString(), ...stats };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `report_${label.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function printReport() {
-  window.print();
+function exportExcel(stats: any, label: string) {
+  const safe = (s: string) => String(s).replace(/"/g, '""');
+  const rows: (string | number)[][] = [
+    ["Category", "Sub-category", "Count"],
+    ...Object.entries(stats.gender as Record<string, number>).map(([k, v]) => ["Gender", k, v]),
+    ...Object.entries(stats.age as Record<string, number>).map(([k, v]) => ["Age", k, v]),
+    ...Object.entries(stats.disability as Record<string, number>).map(([k, v]) => ["Disability", k, v]),
+    ...Object.entries(stats.organization as Record<string, number>).map(([k, v]) => ["Organization", k, v]),
+    [],
+    ["Summary", "Total reach", stats.total],
+    ["", "Scope", safe(label)],
+    ["", "Generated", new Date().toISOString().split("T")[0]],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Report");
+  const fname = `report_${label.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`;
+  XLSX.writeFile(wb, fname);
 }
 
 // ── Stat card ─────────────────────────────────────────────────────────────────
@@ -239,7 +245,7 @@ export default function Reports() {
                   <div className="absolute right-0 top-full mt-2 w-52 bg-[#2d2d2d] rounded-xl shadow-2xl z-50 py-1.5 overflow-hidden">
                     {[
                       { icon: TableIcon, label: "Export as CSV", action: () => { exportCSV(stats, scopeLabel); setExportOpen(false); } },
-                      { icon: FileJson, label: "Export as JSON", action: () => { exportJSON(stats, scopeLabel); setExportOpen(false); } },
+                      { icon: TableIcon, label: "Export as Excel", action: () => { exportExcel(stats, scopeLabel); setExportOpen(false); } },
                       { icon: Printer, label: "Print / Save PDF", action: () => { setExportOpen(false); if (stats) openPrintReport(stats, scopeLabel); } },
                     ].map(item => (
                       <button
