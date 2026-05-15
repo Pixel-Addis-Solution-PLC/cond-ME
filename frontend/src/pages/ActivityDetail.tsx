@@ -27,7 +27,7 @@ import { useAggregateReports } from "../hooks/useAggregateReports";
 import { useProject } from "../hooks/useProjects";
 import LogframeCommentDrawer from "../components/logframe/LogframeCommentDrawer";
 import AddNodeDrawer from "../components/logframe/AddNodeDrawer";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback, type MutableRefObject } from "react";
 import { formatDate, cn, getApiErrorMessage, decodeTextWithBom } from "../lib/utils";
 import { parseAttendanceCsvText, parseAttendanceExcelBuffer, downloadAttendanceExcelTemplate } from "../lib/attendanceCsvImport";
 import { Button } from "../components/ui/button";
@@ -126,7 +126,43 @@ export default function ActivityDetail() {
   // Use URL params for tab persistence
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "overview";
+  const [attendanceDirty, setAttendanceDirty] = useState(false);
+  const discardAttendanceDraftRef = useRef<(() => void) | null>(null);
+
+  const confirmLeaveIfAttendanceDirty = () => {
+    if (!attendanceDirty) return true;
+    return window.confirm(
+      "You have unsaved attendance changes. Leave and discard those changes?"
+    );
+  };
+
+  const handleBackToActivities = () => {
+    if (!confirmLeaveIfAttendanceDirty()) return;
+    discardAttendanceDraftRef.current?.();
+    navigate(`/projects/${id}/activities`);
+  };
+
+  useEffect(() => {
+    if (!attendanceDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [attendanceDirty]);
+
   const handleTabChange = (value: string) => {
+    if (activeTab === "attendance" && value !== "attendance" && attendanceDirty) {
+      if (
+        !window.confirm(
+          "You have unsaved attendance changes. Switch tabs and discard those changes?"
+        )
+      ) {
+        return;
+      }
+      discardAttendanceDraftRef.current?.();
+    }
     setSearchParams({ tab: value });
   };
 
@@ -280,7 +316,7 @@ export default function ActivityDetail() {
       <div className="bg-white border-b border-gray-100 px-8 py-3 shrink-0 flex items-center justify-between shadow-sm z-20">
         <div className="flex items-center gap-5">
            <button 
-             onClick={() => navigate(`/projects/${id}/activities`)}
+             onClick={handleBackToActivities}
              className="p-2.5 rounded-xl text-gray-400 hover:text-primary hover:bg-gray-50 transition-all duration-200 hover:scale-105 active:scale-95"
              title="Back to Activities"
            >
@@ -655,7 +691,8 @@ export default function ActivityDetail() {
                      activityId={activityId!} 
                      records={attendanceRecords || []} 
                      project={project}
-                     attachments={attachments || []}
+                     onAttendanceDirtyChange={setAttendanceDirty}
+                     discardAttendanceDraftRef={discardAttendanceDraftRef}
                   />
                </TabsContent>
 
@@ -869,136 +906,167 @@ export default function ActivityDetail() {
   );
 }
 
-function AttendanceSection({ activityId, records, project, attachments }: { activityId: string, records: any[], project: any, attachments: any[] }) {
+function cloneAttendanceRows(rows: any[] | null | undefined) {
+   if (!rows?.length) return [];
+   return rows.map((r) => ({ ...r }));
+}
+
+function AttendanceSection({
+   activityId,
+   records,
+   project,
+   onAttendanceDirtyChange,
+   discardAttendanceDraftRef,
+}: {
+   activityId: string;
+   records: any[];
+   project: any;
+   onAttendanceDirtyChange: (dirty: boolean) => void;
+   discardAttendanceDraftRef: MutableRefObject<(() => void) | null>;
+}) {
    const { toast } = useToast();
    const saveRecords = useSaveAttendanceRecords();
    const uploadFile = useUploadFile();
-   const deleteAttachment = useDeleteAttachment();
    const fileInputRef = useRef<HTMLInputElement>(null);
    const scanInputRef = useRef<HTMLInputElement>(null);
 
-   const scanFiles = (attachments || []).filter(f => 
-      f.name.startsWith("Attendance Scan") || 
-      f.name.startsWith("Attendance Doc")
-   );
-
-   const organizations = project?.metadata?.projectLists?.find((l: any) => 
+   const organizations = project?.metadata?.projectLists?.find((l: any) =>
       l.title.toLowerCase().includes("organization") || l.title.toLowerCase().includes("partner")
    )?.items || [];
 
-   const handleAddParticipant = async () => {
-      const newRecord = {
-         no: (records?.length || 0) + 1,
-         name: "New Participant",
-         gender: "Male",
-         age: 25,
-         disabilityStatus: "None",
-         organization: organizations[0] || "",
-         responsibility: "",
-         email: "",
-         phone: "",
+   const [draft, setDraft] = useState<any[]>(() => cloneAttendanceRows(records));
+   const [dirty, setDirty] = useState(false);
+
+   useEffect(() => {
+      onAttendanceDirtyChange(dirty);
+   }, [dirty, onAttendanceDirtyChange]);
+
+   useEffect(() => {
+      setDirty(false);
+   }, [activityId]);
+
+   useEffect(() => {
+      if (!dirty) setDraft(cloneAttendanceRows(records));
+   }, [records, dirty]);
+
+   const discardDraft = useCallback(() => {
+      setDraft(cloneAttendanceRows(records));
+      setDirty(false);
+   }, [records]);
+
+   useEffect(() => {
+      discardAttendanceDraftRef.current = discardDraft;
+      return () => {
+         discardAttendanceDraftRef.current = null;
       };
-      const allRecords = [...(records || []).map((r, i) => ({
-         no: i + 1,
-         name: r.name,
-         gender: r.gender,
-         age: r.age,
-         disabilityStatus: r.disabilityStatus,
-         organization: r.organization,
-         responsibility: r.responsibility,
-         email: r.email,
-         phone: r.phone,
-         signature: r.signature,
-         remark: r.remark,
-      })), newRecord];
-      await saveRecords.mutateAsync({
-         nodeId: activityId,
-         records: allRecords as any
-      });
+   }, [discardAttendanceDraftRef, discardDraft]);
+
+   const stripRowForSave = (r: any, index: number) => ({
+      no: index + 1,
+      name: r.name,
+      gender: r.gender,
+      age: r.age,
+      disabilityStatus: r.disabilityStatus,
+      organization: r.organization,
+      responsibility: r.responsibility,
+      email: r.email,
+      phone: r.phone,
+      signature: r.signature,
+      remark: r.remark,
+   });
+
+   const handleSaveAttendance = async () => {
+      try {
+         const payload = draft.map((r, i) => stripRowForSave(r, i));
+         const saved = await saveRecords.mutateAsync({
+            nodeId: activityId,
+            records: payload as any,
+         });
+         setDraft(cloneAttendanceRows(saved as any[]));
+         setDirty(false);
+         toast({
+            title: "Attendance saved",
+            description: `${payload.length} participant row(s) saved to the server.`,
+         });
+      } catch (err) {
+         toast({
+            variant: "destructive",
+            title: "Save failed",
+            description: getApiErrorMessage(err, "Could not save attendance."),
+         });
+      }
    };
 
-   const updateRecord = async (index: number, field: string, value: any) => {
-      const newRecords = [...(records || [])];
-      newRecords[index] = { ...newRecords[index], [field]: value };
-      // Strip to schema-only fields before sending
-      const stripped = newRecords.map((r, i) => ({
-         no: i + 1,
-         name: r.name,
-         gender: r.gender,
-         age: r.age,
-         disabilityStatus: r.disabilityStatus,
-         organization: r.organization,
-         responsibility: r.responsibility,
-         email: r.email,
-         phone: r.phone,
-         signature: r.signature,
-         remark: r.remark,
-      }));
-      await saveRecords.mutateAsync({
-         nodeId: activityId,
-         records: stripped as any
+   const updateDraftField = (index: number, field: string, value: any) => {
+      setDraft((prev) => {
+         const next = [...prev];
+         next[index] = { ...next[index], [field]: value };
+         return next;
       });
+      setDirty(true);
    };
 
-    const handleBulkUpload = () => {
-       fileInputRef.current?.click();
-    };
+   const handleAddParticipant = () => {
+      setDraft((prev) => {
+         const newRecord = {
+            no: prev.length + 1,
+            name: "New Participant",
+            gender: "Male",
+            age: 25,
+            disabilityStatus: "None",
+            organization: organizations[0] || "",
+            responsibility: "",
+            email: "",
+            phone: "",
+            signature: undefined,
+            remark: undefined,
+         };
+         return [...prev, newRecord];
+      });
+      setDirty(true);
+   };
 
-    const handleDelete = async (idx: number) => {
-       if (!confirm("Remove this participant from the list? This cannot be undone.")) return;
-       try {
-          const newRecords = records.filter((_, i) => i !== idx);
-          const reIndexed = newRecords.map((r, i) => ({
-             no: i + 1,
-             name: r.name,
-             gender: r.gender,
-             age: r.age,
-             disabilityStatus: r.disabilityStatus,
-             organization: r.organization,
-             responsibility: r.responsibility,
-             email: r.email,
-             phone: r.phone,
-             signature: r.signature,
-             remark: r.remark,
-          }));
-          await saveRecords.mutateAsync({ nodeId: activityId, records: reIndexed as any });
-          toast({
-             title: "Participant removed",
-             description: "That row was deleted from attendance.",
-          });
-       } catch (err) {
-          toast({
-             variant: "destructive",
-             title: "Delete failed",
-             description: getApiErrorMessage(err, "Could not delete the participant."),
-          });
-       }
-    };
+   const handleDelete = (idx: number) => {
+      if (
+         !confirm(
+            "Remove this participant row from the table? This is not saved to the server until you click Save changes."
+         )
+      )
+         return;
+      setDraft((prev) =>
+         prev.filter((_, i) => i !== idx).map((r, i) => ({ ...r, no: i + 1 }))
+      );
+      setDirty(true);
+   };
 
-    const handleScanUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-       const file = e.target.files?.[0];
-       if (!file) return;
-       try {
-          await uploadFile.mutateAsync({
-             file,
-             projectId: project?.id,
-             nodeId: activityId,
-             title: "Attendance Doc",
-          });
-          toast({
-             title: "Attachment added",
-             description: "Scanned document was attached to this activity.",
-          });
-       } catch (err) {
-          toast({
-             variant: "destructive",
-             title: "Upload failed",
-             description: getApiErrorMessage(err, "Could not attach the file."),
-          });
-       } finally {
-          e.target.value = "";
-       }
-    };
+   const handleBulkUpload = () => {
+      fileInputRef.current?.click();
+   };
+
+   const handleScanUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+         await uploadFile.mutateAsync({
+            file,
+            projectId: project?.id,
+            nodeId: activityId,
+            title: "Attendance Doc",
+         });
+         toast({
+            title: "Attachment added",
+            description: "Scanned document was attached to this activity.",
+         });
+      } catch (err) {
+         toast({
+            variant: "destructive",
+            title: "Upload failed",
+            description: getApiErrorMessage(err, "Could not attach the file."),
+         });
+      } finally {
+         e.target.value = "";
+      }
+   };
 
    return (
       <div className="space-y-6 animate-in fade-in duration-500">
@@ -1006,7 +1074,16 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
             <div className="min-w-0 max-w-3xl flex-1">
                <h2 className="text-[24px] font-light text-primary/60 tracking-tight">Participant Attendance</h2>
                <p className="text-[12px] text-gray-400 font-medium mt-1">
-                  Total {records?.length || 0} participants recorded for this activity. Bulk upload adds participants from your file to this list (existing rows stay). Use .xlsx, .xls, or .csv; first row must be headers (Name, Gender, Age, …), then one participant per row.
+                  {dirty ? (
+                     <>
+                        <span className="font-bold text-amber-700">You have unsaved edits.</span> Table shows your working copy ({draft.length} row
+                        {draft.length === 1 ? "" : "s"}). Click <span className="font-bold text-gray-700">Save changes</span> to write them to the server, or Discard to reload from the last saved list.
+                     </>
+                  ) : (
+                     <>
+                        Total {draft.length} participant row{draft.length === 1 ? "" : "s"} saved for this activity. Edits stay local until you click Save changes. Bulk upload merges file rows into the table; use .xlsx, .xls, or .csv with a header row (Name, Gender, Age, …).
+                     </>
+                  )}
                </p>
             </div>
             <div className="flex w-full min-w-0 shrink-0 justify-start xl:w-auto xl:justify-end">
@@ -1038,9 +1115,9 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                      }
 
                      const reader = new FileReader();
-                     reader.onload = async (event) => {
+                     reader.onload = () => {
                         try {
-                           const buf = event.target?.result as ArrayBuffer;
+                           const buf = reader.result as ArrayBuffer;
                            const parsed = isExcel
                               ? parseAttendanceExcelBuffer(buf)
                               : parseAttendanceCsvText(decodeTextWithBom(buf));
@@ -1073,26 +1150,24 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                               remark: r.remark,
                            });
 
-                           const prev = (records || []).map(stripForApi);
-                           const imported = parsed.rows.map(stripForApi);
-                           const allRecords = [...prev, ...imported].map((r, i) => ({
-                              ...r,
-                              no: i + 1,
-                           }));
-
-                           await saveRecords.mutateAsync({
-                              nodeId: activityId,
-                              records: allRecords as any,
+                           setDraft((prev) => {
+                              const prevStripped = prev.map(stripForApi);
+                              const imported = parsed.rows.map(stripForApi);
+                              return [...prevStripped, ...imported].map((r, i) => ({
+                                 ...r,
+                                 no: i + 1,
+                              }));
                            });
+                           setDirty(true);
                            toast({
-                              title: "Import complete",
-                              description: `Added ${imported.length} participant row(s). Total saved: ${allRecords.length}.`,
+                              title: "Import ready",
+                              description: `Merged ${parsed.rows.length} row(s) from the file. Click Save changes to save to the server.`,
                            });
                         } catch (err) {
                            toast({
                               variant: "destructive",
                               title: "Import failed",
-                              description: getApiErrorMessage(err, "Could not process or save the file."),
+                              description: getApiErrorMessage(err, "Could not process the file."),
                            });
                         } finally {
                            reset();
@@ -1142,6 +1217,39 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
             </div>
          </div>
 
+         {dirty && (
+            <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+               <p className="text-[13px] font-bold text-amber-950">
+                  Unsaved attendance changes — save now or discard to reload the last saved list.
+               </p>
+               <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                     type="button"
+                     variant="outline"
+                     className="!font-black"
+                     onClick={discardDraft}
+                  >
+                     Discard
+                  </Button>
+                  <Button
+                     type="button"
+                     className="!font-black"
+                     onClick={handleSaveAttendance}
+                     disabled={saveRecords.isPending}
+                  >
+                     {saveRecords.isPending ? (
+                        <>
+                           <Loader2 className="mr-2 animate-spin" size={16} />
+                           Saving…
+                        </>
+                     ) : (
+                        "Save changes"
+                     )}
+                  </Button>
+               </div>
+            </div>
+         )}
+
          <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
             <Table>
                <TableHeader>
@@ -1158,20 +1266,20 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                   </TableRow>
                </TableHeader>
                <TableBody>
-                  {(records || []).map((record: any, idx: number) => (
-                     <TableRow key={idx} className="group hover:bg-gray-50/30 transition-colors">
+                  {draft.map((record: any, idx: number) => (
+                     <TableRow key={record.id ?? `row-${idx}`} className="group hover:bg-gray-50/30 transition-colors">
                         <TableCell className="text-center font-bold text-gray-400 text-[12px]">{record.no}</TableCell>
                         <TableCell>
                            <Input 
                               value={record.name} 
-                              onChange={e => updateRecord(idx, "name", e.target.value)}
+                              onChange={(e) => updateDraftField(idx, "name", e.target.value)}
                               className="min-w-[11rem] border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 text-[13px] font-medium"
                            />
                         </TableCell>
                         <TableCell>
                            <select 
                               value={record.gender} 
-                              onChange={e => updateRecord(idx, "gender", e.target.value)}
+                              onChange={(e) => updateDraftField(idx, "gender", e.target.value)}
                               className="bg-transparent text-[13px] font-medium outline-none cursor-pointer"
                            >
                               <option value="Male">Male</option>
@@ -1182,7 +1290,7 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                            <Input 
                               type="number"
                               value={record.age} 
-                              onChange={e => updateRecord(idx, "age", Number(e.target.value))}
+                              onChange={(e) => updateDraftField(idx, "age", Number(e.target.value))}
                               className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 w-16 text-[13px] font-medium"
                            />
                         </TableCell>
@@ -1190,7 +1298,7 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                            {organizations.length > 0 ? (
                               <select 
                                  value={record.organization} 
-                                 onChange={e => updateRecord(idx, "organization", e.target.value)}
+                                 onChange={(e) => updateDraftField(idx, "organization", e.target.value)}
                                  className="bg-transparent text-[13px] font-medium outline-none cursor-pointer w-full"
                               >
                                  <option value="">Select Organization</option>
@@ -1201,7 +1309,7 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                            ) : (
                               <Input 
                                  value={record.organization} 
-                                 onChange={e => updateRecord(idx, "organization", e.target.value)}
+                                 onChange={(e) => updateDraftField(idx, "organization", e.target.value)}
                                  className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 text-[13px]"
                                  placeholder="Organization"
                               />
@@ -1210,7 +1318,7 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                         <TableCell>
                            <select 
                               value={record.disabilityStatus} 
-                              onChange={e => updateRecord(idx, "disabilityStatus", e.target.value)}
+                              onChange={(e) => updateDraftField(idx, "disabilityStatus", e.target.value)}
                               className="bg-transparent text-[13px] font-medium outline-none cursor-pointer"
                            >
                               <option value="None">None</option>
@@ -1224,7 +1332,7 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                         <TableCell>
                            <Input 
                               value={record.responsibility} 
-                              onChange={e => updateRecord(idx, "responsibility", e.target.value)}
+                              onChange={(e) => updateDraftField(idx, "responsibility", e.target.value)}
                               className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-8 text-[13px]"
                               placeholder="e.g. Trainee"
                            />
@@ -1233,13 +1341,13 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                            <div className="space-y-1">
                               <Input 
                                  value={record.email} 
-                                 onChange={e => updateRecord(idx, "email", e.target.value)}
+                                 onChange={(e) => updateDraftField(idx, "email", e.target.value)}
                                  className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-7 text-[11px]"
                                  placeholder="Email"
                               />
                               <Input 
                                  value={record.phone} 
-                                 onChange={e => updateRecord(idx, "phone", e.target.value)}
+                                 onChange={(e) => updateDraftField(idx, "phone", e.target.value)}
                                  className="border-transparent bg-transparent hover:border-gray-200 focus:bg-white h-7 text-[11px]"
                                  placeholder="Phone"
                               />
@@ -1248,9 +1356,10 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                         <TableCell>
                            <div className="flex items-center justify-end">
                               <button 
+                                 type="button"
                                  onClick={() => handleDelete(idx)}
                                  className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                 title="Delete Participant"
+                                 title="Remove row (save to update server)"
                               >
                                  <Trash2 size={14} />
                               </button>
@@ -1258,14 +1367,14 @@ function AttendanceSection({ activityId, records, project, attachments }: { acti
                         </TableCell>
                      </TableRow>
                   ))}
-                  {(records || []).length === 0 && (
+                  {draft.length === 0 && (
                      <TableRow>
                         <TableCell colSpan={8} className="p-32 text-center">
                            <div className="flex flex-col items-center gap-3">
                               <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
                                  <Users size={24} />
                               </div>
-                              <p className="text-gray-400 italic text-[14px]">No participants recorded yet.</p>
+                              <p className="text-gray-400 italic text-[14px]">No participants in the table yet.</p>
                               <Button type="button" onClick={handleAddParticipant} variant="link" className="text-primary !font-black text-[15px] h-auto py-2">
                                  Add the first participant
                               </Button>

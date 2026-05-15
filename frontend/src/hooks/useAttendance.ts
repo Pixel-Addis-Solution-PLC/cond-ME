@@ -18,10 +18,15 @@ export function useSaveAttendanceRecords() {
   return useMutation({
     mutationFn: async ({ nodeId, records }: { nodeId: string; records: AttendanceRecord[] }) => {
       const { data } = await api.put(`/attendance/node/${nodeId}/records`, records);
-      return data;
+      return data as AttendanceRecord[];
     },
-    onSuccess: (_, v) => {
-      qc.invalidateQueries({ queryKey: ["attendance-records", { nodeId: v.nodeId }] });
+    onSuccess: (data, variables) => {
+      const key = ["attendance-records", { nodeId: variables.nodeId }] as const;
+      const next = Array.isArray(data)
+        ? [...data].sort((a, b) => (a.no ?? 0) - (b.no ?? 0))
+        : [];
+      qc.setQueryData(key, next);
+      void qc.invalidateQueries({ queryKey: key });
     },
   });
 }
