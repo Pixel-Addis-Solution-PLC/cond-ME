@@ -51,41 +51,41 @@ function GanttChart({ activities, year }: { activities: any[]; year: number }) {
         <h2 className="text-sm font-bold text-primary">Activity implementation</h2>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-gray-100">
-              <th className="text-left px-4 py-2 text-gray-500 font-semibold w-48 min-w-[180px]">Activity</th>
-              <th className="text-center px-2 py-2 text-gray-400 font-semibold" colSpan={12}>Implementation</th>
-            </tr>
-            <tr className="border-b border-gray-100 bg-gray-50/30">
-              <th className="px-4 py-1.5"></th>
+        <Table className="w-full text-xs">
+          <TableHeader>
+            <TableRow className="border-b border-gray-100 hover:bg-transparent bg-transparent">
+              <TableHead className="text-left px-4 py-2 text-gray-500 font-semibold w-48 min-w-[180px]">Activity</TableHead>
+              <TableHead className="text-center px-2 py-2 text-gray-400 font-semibold" colSpan={12}>Implementation</TableHead>
+            </TableRow>
+            <TableRow className="border-b border-gray-100 bg-gray-50/30 hover:bg-gray-50/30">
+              <TableHead className="px-4 py-1.5 h-auto"></TableHead>
               {months.map(m => (
-                <th key={m.month} className="text-center text-[10px] text-gray-400 font-medium w-[calc((100%-180px)/12)] min-w-[28px]">
+                <TableHead key={m.month} className="text-center text-[10px] text-gray-400 font-medium w-[calc((100%-180px)/12)] min-w-[28px] h-auto p-0">
                   {m.label}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50">
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-gray-50">
             {activities.length === 0 ? (
-              <tr>
-                <td colSpan={13} className="px-4 py-10 text-center text-gray-400 italic text-sm">
+              <TableRow>
+                <TableCell colSpan={13} className="px-4 py-10 text-center text-gray-400 italic text-sm">
                   No activities found for this period.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : activities.map(activity => {
               const bar = getBar(activity);
               return (
-                <tr key={activity.id} className="hover:bg-gray-50/40 transition-colors">
-                  <td className="px-4 py-2 text-gray-700 font-medium truncate max-w-[180px]">
+                <TableRow key={activity.id} className="hover:bg-gray-50/40 transition-colors">
+                  <TableCell className="px-4 py-2 text-gray-700 font-medium truncate max-w-[180px]">
                     {activity.code} {activity.title}
-                  </td>
+                  </TableCell>
                   {months.map(m => {
                     const inBar = bar && m.month >= bar.startMonth && m.month <= bar.endMonth;
                     const isStart = bar && m.month === bar.startMonth;
                     const isEnd = bar && m.month === bar.endMonth;
                     return (
-                      <td key={m.month} className="py-2 px-0.5">
+                      <TableCell key={m.month} className="py-2 px-0.5">
                         {inBar ? (
                           <div className={cn(
                             "h-5 bg-primary/80",
@@ -95,14 +95,14 @@ function GanttChart({ activities, year }: { activities: any[]; year: number }) {
                         ) : (
                           <div className="h-5" />
                         )}
-                      </td>
+                      </TableCell>
                     );
                   })}
-                </tr>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

@@ -4,10 +4,7 @@ import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import { 
   PlusCircle, 
-  ChevronRight, 
   ChevronDown, 
-  MoreVertical, 
-  Edit2, 
   Trash2, 
   GripVertical, 
   MessageSquare,
@@ -18,8 +15,7 @@ import {
   Target,
   Pencil,
   Star,
-  ArrowUpRight,
-  ChevronRight as ChevronRightIcon
+  ChevronRight
 } from "lucide-react";
 import { cn, getApiErrorMessage } from "../../lib/utils";
 import type { LogframeNode, Indicator } from "../../types";
@@ -197,11 +193,45 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
            </PermissionGate>
 
            <div className="flex items-center gap-1">
+             <PermissionGate permission="logframe.view">
+               <Button variant="ghost" size="icon-sm" onClick={() => setCommentDrawerOpen(true)} className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all">
+                  <MessageSquare size={14} />
+               </Button>
+             </PermissionGate>
              <PermissionGate permission="logframe.edit">
                <Button variant="ghost" size="icon-sm" onClick={() => { setDrawerMode("edit"); setNodeDrawerOpen(true); }} className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all">
                   <Pencil size={14} />
                </Button>
              </PermissionGate>
+             {element.type === LogframeNodeType.ACTIVITY && (
+               <>
+                 <PermissionGate permission="logframe.edit">
+                   <Button 
+                     variant="ghost" 
+                     size="icon-sm" 
+                     onClick={() => toggleFavorite.mutate(element)} 
+                     className={cn(
+                       "h-8 w-8 rounded-lg transition-all",
+                       element.metadata?.isFavorite ? "text-yellow-400 hover:text-yellow-500 hover:bg-yellow-50" : "text-gray-400 hover:text-yellow-400 hover:bg-yellow-50"
+                     )}
+                     title={element.metadata?.isFavorite ? "Remove from favorites" : "Add to favorites"}
+                   >
+                     <Star size={14} fill={element.metadata?.isFavorite ? "currentColor" : "none"} />
+                   </Button>
+                 </PermissionGate>
+                 <PermissionGate permission="logframe.create">
+                   <Button 
+                     variant="ghost" 
+                     size="icon-sm" 
+                     onClick={() => setDuplicateDialogOpen(true)} 
+                     className="h-8 w-8 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/5 transition-all"
+                     title="Duplicate activity"
+                   >
+                     <Copy size={14} />
+                   </Button>
+                 </PermissionGate>
+               </>
+             )}
              <PermissionGate permission="logframe.delete">
                <Button 
                   variant="ghost" 
@@ -309,6 +339,12 @@ export default function LogframeRow({ element, depth, projectId, allNodes = [] }
         onClose={() => setCommentDrawerOpen(false)} 
         nodeId={element.id} 
         nodeTitle={element.title} 
+      />
+      <DuplicateActivityDialog 
+        isOpen={duplicateDialogOpen} 
+        onClose={() => setDuplicateDialogOpen(false)} 
+        projectId={projectId} 
+        activity={element} 
       />
       <DataVisualizationDialog 
         isOpen={vizDialogOpen} 

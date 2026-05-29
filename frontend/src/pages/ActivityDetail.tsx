@@ -1499,7 +1499,10 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                 const key = (category.includes("under") || category.includes("<")) ? "under30" : "above30";
                 initialValues[`age-${key}`] = val;
              } else if (type === "disability") {
-                initialValues[`disability-${category}`] = val;
+                const key = category === "none" || category.startsWith("none (")
+                  ? "none (no disability)"
+                  : category;
+                initialValues[`disability-${key}`] = val;
              } else if (type === "organization") {
                 initialValues[`org-${d.category}`] = val;
              }
@@ -1533,7 +1536,15 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
       if (type === "under30") return attendanceRecords.filter((r: any) => r.age < 30).length;
       return attendanceRecords.filter((r: any) => r.age >= 30).length;
    };
-   const attendanceByDisability = (type: string) => attendanceRecords.filter((r: any) => r.disabilityStatus === type).length;
+   const attendanceByDisability = (type: string) => {
+      if (type === "None (No disability)") {
+         return attendanceRecords.filter((r: any) => {
+            const d = (r.disabilityStatus ?? "").trim().toLowerCase();
+            return d === "none" || d.startsWith("none (");
+         }).length;
+      }
+      return attendanceRecords.filter((r: any) => r.disabilityStatus === type).length;
+   };
 
    const handlePullAttendance = (category: 'gender' | 'age' | 'disability' | 'org') => {
       const newValues = { ...disaggregationValues };
@@ -1580,11 +1591,12 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
       
       // Age
       data.push({ type: "AGE", category: "Under 30", value: disaggregationValues["age-under30"] || 0 });
-      data.push({ type: "AGE", category: "30+", value: disaggregationValues["age-above30"] || 0 });
+      data.push({ type: "AGE", category: "30 and Above", value: disaggregationValues["age-above30"] || 0 });
       
       // Disability
       disabilityTypes.forEach(type => {
-         data.push({ type: "DISABILITY", category: type, value: disaggregationValues[`disability-${type.toLowerCase()}`] || 0 });
+         const category = type === "None (No disability)" ? "None" : type;
+         data.push({ type: "DISABILITY", category, value: disaggregationValues[`disability-${type.toLowerCase()}`] || 0 });
       });
       
       // Organization - Save all keys starting with org- (both predefined and custom)

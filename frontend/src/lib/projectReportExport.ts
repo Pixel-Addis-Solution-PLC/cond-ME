@@ -1,9 +1,10 @@
 import * as XLSX from "xlsx";
-import api, { freshGetConfig } from "./api";
+import api from "./api";
 
 export type AggregateReportStats = {
   gender: Record<string, number>;
   age: Record<string, number>;
+  disability?: Record<string, number>;
   total?: number;
 };
 
@@ -30,22 +31,20 @@ export type ProjectReportRow = {
   female: number;
   ageUnder30: number;
   age30Plus: number;
+  pwd: number;
 };
-
-async function fetchActivityStats(
-  projectId: string,
-  nodeId: string,
-): Promise<AggregateReportStats> {
-  const { data } = await api.get<AggregateReportStats>("/attendance/reports", {
-    ...freshGetConfig(),
-    params: { projectId, nodeId },
-  });
-  return data;
-}
 
 function num(v: unknown): number {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? n : 0;
+}
+
+function pwdCount(disability?: Record<string, number>): number {
+  if (!disability) return 0;
+  return Object.entries(disability).reduce(
+    (sum, [name, value]) => (name === "None" ? sum : sum + num(value)),
+    0,
+  );
 }
 
 export function buildProjectReportRows(
@@ -79,6 +78,7 @@ export function buildProjectReportRows(
       female: num(female),
       ageUnder30: num(ageUnder30),
       age30Plus: num(age30Plus),
+      pwd: pwdCount(stats?.disability),
     };
   });
 }
@@ -88,11 +88,12 @@ export function buildProjectReportWorkbook(
   projectTitle: string,
   rows: ProjectReportRow[],
 ): XLSX.WorkBook {
+  const colCount = 13;
   const aoa: (string | number)[][] = [];
 
-  // Row 2 (Excel): project title across B–L
+  // Row 2 (Excel): project title across B–M
   const titleRow: (string | number)[] = ["", projectTitle];
-  while (titleRow.length < 12) titleRow.push("");
+  while (titleRow.length < colCount) titleRow.push("");
   aoa.push(titleRow);
 
   // Row 3–4: two-line header (labels match client template)
@@ -109,8 +110,9 @@ export function buildProjectReportWorkbook(
     "",
     "Age",
     "",
+    "Disability",
   ]);
-  aoa.push(["", "", "", "", "", "", "", "", "M", "F", "<30", ">30"]);
+  aoa.push(["", "", "", "", "", "", "", "", "M", "F", "<30", ">30", "PWD"]);
 
   for (const r of rows) {
     aoa.push([
@@ -126,13 +128,14 @@ export function buildProjectReportWorkbook(
       r.female,
       r.ageUnder30,
       r.age30Plus,
+      r.pwd,
     ]);
   }
 
   const ws = XLSX.utils.aoa_to_sheet(aoa);
 
   ws["!merges"] = [
-    { s: { r: 0, c: 1 }, e: { r: 0, c: 11 } },
+    { s: { r: 0, c: 1 }, e: { r: 0, c: colCount - 1 } },
     { s: { r: 1, c: 0 }, e: { r: 2, c: 0 } },
     { s: { r: 1, c: 1 }, e: { r: 2, c: 1 } },
     { s: { r: 1, c: 2 }, e: { r: 2, c: 2 } },
@@ -143,6 +146,7 @@ export function buildProjectReportWorkbook(
     { s: { r: 1, c: 7 }, e: { r: 2, c: 7 } },
     { s: { r: 1, c: 8 }, e: { r: 1, c: 9 } },
     { s: { r: 1, c: 10 }, e: { r: 1, c: 11 } },
+    { s: { r: 1, c: 12 }, e: { r: 2, c: 12 } },
   ];
 
   ws["!cols"] = [
@@ -158,6 +162,7 @@ export function buildProjectReportWorkbook(
     { wch: 6 },
     { wch: 6 },
     { wch: 6 },
+    { wch: 8 },
   ];
 
   const wb = XLSX.utils.book_new();
@@ -175,8 +180,9 @@ export async function exportProjectReportExcel(
       try {
         const stats = await fetchActivityStats(projectId, act.id);
         return [act.id, stats] as const;
-      } catch {
-        return [act.id, { gender: {}, age: {} }] as const;
+      } catch (err) {
+        console.error(`Failed to fetch stats for activity ${act.id}:`, err);
+        return [act.id, { gender: {}, age: {}, disability: {} }] as const;
       }
     }),
   );
@@ -186,4 +192,15 @@ export async function exportProjectReportExcel(
   const safeName = projectTitle.replace(/[^\w\-]+/g, "_").slice(0, 60);
   const date = new Date().toISOString().split("T")[0];
   XLSX.writeFile(wb, `project_report_${safeName}_${date}.xlsx`);
+}
+
+async function fetchActivityStats(
+  projectId: string,
+  nodeId: string,
+): Promise<AggregateReportStats> {
+  const { data } = await api.get<AggregateReportStats>("/attendance/reports", {
+    params: { projectId, nodeId, _: Date.now() },
+    headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
+  });
+  return data;
 }

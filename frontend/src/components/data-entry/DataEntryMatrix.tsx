@@ -241,7 +241,7 @@ export default function DataEntryMatrix({
                     </TableRow>
                   )}
                   <TableRow className="group hover:bg-gray-50/30 transition-colors h-16">
-                    <TableCell className="px-6 py-2 sticky left-0 z-10 bg-white group-hover:bg-gray-50/30 border-r border-gray-100 shadow-[2px_0_5px_rgba(0,0,0,0.02)]">
+                    <TableCell className="px-6 py-2 sticky left-0 z-10 bg-white group-hover:bg-gray-50/30 shadow-[2px_0_5px_rgba(0,0,0,0.02)]">
                       <div className={cn(
                         "flex items-center gap-2 text-[12px] font-bold text-gray-700",
                         depth > 1 ? "pl-6" : ""
@@ -395,7 +395,7 @@ export default function DataEntryMatrix({
 
                         return (
                         <TableRow key={cIdx} className="bg-gray-50/20 text-[11px] h-10 border-b border-gray-50 hover:bg-gray-50/40">
-                          <TableCell className="px-6 py-1 pl-14 sticky left-0 z-10 bg-inherit border-r border-gray-100">
+                          <TableCell className="px-6 py-1 pl-14 sticky left-0 z-10 bg-inherit">
                             <span className="text-gray-500 font-medium italic">{label}</span>
                           </TableCell>
                           {columnSettings.showBaseline && <TableCell colSpan={2}></TableCell>}
