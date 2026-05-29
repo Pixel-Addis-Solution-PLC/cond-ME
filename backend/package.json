@@ -11,6 +11,7 @@
     "reseed": "ts-node src/reseed.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+    "setup:prod": "node run-setup.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -18,12 +19,15 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@types/nodemailer": "^8.0.0",
     "cors": "^2.8.6",
     "csv-parser": "^3.2.0",
     "dotenv": "^17.4.0",
     "express": "^5.2.1",
     "multer": "^2.1.1",
     "mysql2": "^3.20.0",
+    "node-cron": "^4.2.1",
+    "nodemailer": "^8.0.10",
     "reflect-metadata": "^0.2.2",
     "typeorm": "^0.3.28",
     "uuid": "^13.0.0",
@@ -34,6 +38,7 @@
     "@types/express": "^5.0.6",
     "@types/multer": "^2.1.0",
     "@types/node": "^25.5.2",
+    "@types/node-cron": "^3.0.11",
     "@types/uuid": "^10.0.0",
     "ts-node-dev": "^2.0.0",
     "typescript": "^6.0.2"

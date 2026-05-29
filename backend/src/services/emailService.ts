@@ -1,0 +1,179 @@
+import nodemailer from "nodemailer";
+
+// ── Transporter ────────────────────────────────────────────────────────────────
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || "eportal.cond-net.org",
+  port: parseInt(process.env.SMTP_PORT || "465", 10),
+  secure: true, // SSL on port 465
+  auth: {
+    user: process.env.SMTP_USER || "info@eportal.cond-net.org",
+    pass: process.env.SMTP_PASS,
+  },
+  tls: {
+    rejectUnauthorized: false, // allow self-signed certs on cPanel servers
+  },
+});
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+export interface DeadlineEmailOptions {
+  to: string;
+  recipientName: string;
+  activityTitle: string;
+  activityCode: string;
+  projectTitle: string;
+  endDate: string;
+  daysLeft: number;
+}
+
+// ── HTML Template ──────────────────────────────────────────────────────────────
+function buildEmailHtml(opts: DeadlineEmailOptions): string {
+  const urgencyColor =
+    opts.daysLeft === 1 ? "#ef4444" : opts.daysLeft === 3 ? "#f97316" : "#3b82f6";
+  const urgencyLabel =
+    opts.daysLeft === 1 ? "URGENT – 1 Day Left" :
+    opts.daysLeft === 3 ? "3 Days Remaining" :
+    "5 Days Remaining";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity Deadline Reminder</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+
+          <!-- Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%);padding:32px 40px;text-align:center;">
+              <p style="margin:0;color:rgba(255,255,255,0.7);font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:600;">Condalto Portal</p>
+              <h1 style="margin:8px 0 0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:-0.5px;">Activity Deadline Reminder</h1>
+            </td>
+          </tr>
+
+          <!-- Urgency Badge -->
+          <tr>
+            <td style="padding:0 40px;">
+              <div style="margin-top:-18px;display:inline-block;">
+                <span style="background:${urgencyColor};color:#fff;font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:6px 18px;border-radius:30px;box-shadow:0 2px 8px rgba(0,0,0,0.15);">
+                  ${urgencyLabel}
+                </span>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px 40px;">
+              <p style="margin:0 0 16px;color:#374151;font-size:15px;line-height:1.6;">
+                Dear <strong>${opts.recipientName}</strong>,
+              </p>
+              <p style="margin:0 0 24px;color:#6b7280;font-size:14px;line-height:1.7;">
+                This is a reminder that the following activity is approaching its end date.
+                Please review the progress and take any necessary action before the deadline.
+              </p>
+
+              <!-- Activity Card -->
+              <table width="100%" cellpadding="0" cellspacing="0"
+                style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+                <tr>
+                  <td style="padding:20px 24px;border-bottom:1px solid #e2e8f0;">
+                    <p style="margin:0 0 4px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#9ca3af;">Activity</p>
+                    <p style="margin:0;font-size:16px;font-weight:700;color:#111827;">
+                      ${opts.activityCode ? `<span style="background:#eff6ff;color:#2563eb;font-size:11px;font-weight:800;padding:2px 8px;border-radius:4px;margin-right:8px;">${opts.activityCode}</span>` : ""}
+                      ${opts.activityTitle}
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:16px 24px;border-bottom:1px solid #e2e8f0;">
+                    <p style="margin:0 0 4px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#9ca3af;">Project</p>
+                    <p style="margin:0;font-size:14px;font-weight:600;color:#374151;">${opts.projectTitle}</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:16px 24px;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td width="50%">
+                          <p style="margin:0 0 4px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#9ca3af;">End Date</p>
+                          <p style="margin:0;font-size:14px;font-weight:600;color:#374151;">📅 ${opts.endDate}</p>
+                        </td>
+                        <td width="50%" align="right">
+                          <p style="margin:0 0 4px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#9ca3af;">Days Remaining</p>
+                          <p style="margin:0;font-size:28px;font-weight:900;color:${urgencyColor};line-height:1;">${opts.daysLeft}</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:28px 0 0;color:#6b7280;font-size:13px;line-height:1.6;">
+                Please log in to the portal to review the activity status and ensure timely completion.
+              </p>
+            </td>
+          </tr>
+
+          <!-- CTA -->
+          <tr>
+            <td style="padding:0 40px 32px;" align="center">
+              <a href="https://eportal.cond-net.org"
+                style="display:inline-block;background:#2563eb;color:#ffffff;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:14px 36px;border-radius:8px;text-decoration:none;box-shadow:0 4px 12px rgba(37,99,235,0.3);">
+                Open Portal →
+              </a>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 40px;text-align:center;">
+              <p style="margin:0;color:#9ca3af;font-size:11px;">
+                This is an automated notification from <strong>Condalto ePortal</strong>.<br/>
+                © ${new Date().getFullYear()} COND-NET. All rights reserved.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+// ── Public API ─────────────────────────────────────────────────────────────────
+export async function sendActivityDeadlineEmail(opts: DeadlineEmailOptions): Promise<void> {
+  const subjectMap: Record<number, string> = {
+    1: `⚠️ URGENT: Activity "${opts.activityTitle}" ends TOMORROW`,
+    3: `🔔 Reminder: Activity "${opts.activityTitle}" ends in 3 days`,
+    5: `📅 Notice: Activity "${opts.activityTitle}" ends in 5 days`,
+  };
+
+  const subject = subjectMap[opts.daysLeft] ||
+    `Activity "${opts.activityTitle}" deadline in ${opts.daysLeft} days`;
+
+  await transporter.sendMail({
+    from: `"Condalto Portal" <${process.env.SMTP_FROM || "info@eportal.cond-net.org"}>`,
+    to: opts.to,
+    subject,
+    html: buildEmailHtml(opts),
+  });
+}
+
+/** Verify SMTP connection – call on startup for early warning of misconfiguration */
+export async function verifySmtpConnection(): Promise<boolean> {
+  try {
+    await transporter.verify();
+    console.log("✅ SMTP connection verified successfully");
+    return true;
+  } catch (err) {
+    console.error("❌ SMTP connection failed:", err);
+    return false;
+  }
+}
