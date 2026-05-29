@@ -34,6 +34,29 @@ const recordSchema = z.object({
   organization: optStr,
 });
 
+function normalizeGender(raw?: string | null): "Male" | "Female" | null {
+  const u = (raw ?? "").trim().toUpperCase();
+  if (u === "MALE" || u === "M" || u === "MAN") return "Male";
+  if (u === "FEMALE" || u === "F" || u === "WOMAN") return "Female";
+  return null;
+}
+
+function normalizeAgeCategory(raw?: string | null): "Under 30" | "30 and Above" | null {
+  const c = (raw ?? "").trim();
+  if (c === "Under 30" || c === "<30" || c.toLowerCase().includes("under")) return "Under 30";
+  if (c === "30 and Above" || c === ">30" || c === "30+" || c.toLowerCase().includes("above")) return "30 and Above";
+  return null;
+}
+
+function normalizeDisabilityCategory(raw?: string | null): string | null {
+  const c = (raw ?? "").trim();
+  if (!c) return null;
+  if (c.toLowerCase().startsWith("none")) return "None";
+  const known = ["Visual", "Mental", "Physical", "Hearing", "Speech/Other"];
+  const match = known.find((k) => k.toLowerCase() === c.toLowerCase() || c.toLowerCase().startsWith(k.toLowerCase()));
+  return match ?? c;
+}
+
 export class AttendanceController {
   private recordRepo = AppDataSource.getRepository(AttendanceRecord);
 
@@ -158,13 +181,14 @@ export class AttendanceController {
         const cat = d.category;
 
         if (type === "GENDER") {
-          if (cat?.toUpperCase() === "MALE") stats.gender.Male += val;
-          else if (cat?.toUpperCase() === "FEMALE") stats.gender.Female += val;
+          const g = normalizeGender(cat);
+          if (g) stats.gender[g] += val;
         } else if (type === "AGE") {
-          if (cat === "Under 30" || cat === "<30") stats.age["Under 30"] += val;
-          else if (cat === "30 and Above" || cat === ">30") stats.age["30 and Above"] += val;
+          const ageCat = normalizeAgeCategory(cat);
+          if (ageCat) stats.age[ageCat] += val;
         } else if (type === "DISABILITY") {
-          if ((stats.disability as any)[cat] !== undefined) (stats.disability as any)[cat] += val;
+          const disCat = normalizeDisabilityCategory(cat);
+          if (disCat && (stats.disability as any)[disCat] !== undefined) (stats.disability as any)[disCat] += val;
         } else if (type === "ORGANIZATION" && cat) {
           stats.organization[cat] = (stats.organization[cat] || 0) + val;
         }
@@ -193,10 +217,15 @@ export class AttendanceController {
       // Recalculate total reach from disaggregations
       const totalGender = stats.gender.Male + stats.gender.Female;
       const totalAge = stats.age["Under 30"] + stats.age["30 and Above"];
+      const totalDisability = Object.values(stats.disability).reduce((a, b) => a + (b as number), 0);
       const totalOrg = Object.values(stats.organization).reduce((a, b) => a + (b as number), 0);
-      stats.total = Math.max(totalGender, totalAge, totalOrg, records.length);
+      stats.total = Math.max(totalGender, totalAge, totalDisability, totalOrg, records.length);
 
-      // 2. Process Attendance Records (for Organization and Activity Type fallback)
+      // 2. Process Attendance Records (fallback when disaggregations are missing or zero)
+      const useAttendanceForGender = totalGender === 0;
+      const useAttendanceForAge = totalAge === 0;
+      const useAttendanceForDisability = totalDisability === 0;
+
       records.forEach((r, idx) => {
         // Organization (not in disaggregations)
         if (r.organization) {
@@ -219,16 +248,27 @@ export class AttendanceController {
            }
         }
         
-        // If no disaggregations, use attendance records for gender/age/disability
-        if (disaggregations.length === 0) {
-           if (r.gender && (stats.gender as any)[r.gender] !== undefined) (stats.gender as any)[r.gender]++;
-           if (r.age) {
-             if (r.age < 30) stats.age["Under 30"]++;
-             else stats.age["30 and Above"]++;
-           }
-           if (r.disabilityStatus && (stats.disability as any)[r.disabilityStatus] !== undefined) (stats.disability as any)[r.disabilityStatus]++;
+        // Use attendance when saved breakdowns are empty or all zero for that dimension
+        if (useAttendanceForGender) {
+          const g = normalizeGender(r.gender);
+          if (g) stats.gender[g]++;
+        }
+        if (useAttendanceForAge && r.age != null) {
+          if (r.age < 30) stats.age["Under 30"]++;
+          else stats.age["30 and Above"]++;
+        }
+        if (useAttendanceForDisability) {
+          const disCat = normalizeDisabilityCategory(r.disabilityStatus);
+          if (disCat && (stats.disability as any)[disCat] !== undefined) (stats.disability as any)[disCat]++;
         }
       });
+
+      // Refresh totals after attendance fallback
+      const finalGender = stats.gender.Male + stats.gender.Female;
+      const finalAge = stats.age["Under 30"] + stats.age["30 and Above"];
+      const finalDisability = Object.values(stats.disability).reduce((a, b) => a + (b as number), 0);
+      const finalOrg = Object.values(stats.organization).reduce((a, b) => a + (b as number), 0);
+      stats.total = Math.max(finalGender, finalAge, finalDisability, finalOrg, records.length);
 
       // Normalize activity type distribution if using disaggregations
       if (disaggregations.length > 0 || records.length > 0) {

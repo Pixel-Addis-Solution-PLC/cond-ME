@@ -57,7 +57,7 @@ export class LogframeController {
       const nodes = await this.nodeRepository.find({
         where: { projectId },
         order: { order: "ASC" },
-        relations: ["indicators"],
+        relations: ["indicators", "disaggregations"],
       });
 
       const buildTree = (parentId: string | null = null): any[] => {

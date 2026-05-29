@@ -1499,7 +1499,10 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
                 const key = (category.includes("under") || category.includes("<")) ? "under30" : "above30";
                 initialValues[`age-${key}`] = val;
              } else if (type === "disability") {
-                initialValues[`disability-${category}`] = val;
+                const key = category === "none" || category.startsWith("none (")
+                  ? "none (no disability)"
+                  : category;
+                initialValues[`disability-${key}`] = val;
              } else if (type === "organization") {
                 initialValues[`org-${d.category}`] = val;
              }
@@ -1533,7 +1536,60 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
       if (type === "under30") return attendanceRecords.filter((r: any) => r.age < 30).length;
       return attendanceRecords.filter((r: any) => r.age >= 30).length;
    };
-   const attendanceByDisability = (type: string) => attendanceRecords.filter((r: any) => r.disabilityStatus === type).length;
+   const attendanceByDisability = (type: string) => {
+      if (type === "None (No disability)") {
+         return attendanceRecords.filter((r: any) => {
+            const d = (r.disabilityStatus ?? "").trim().toLowerCase();
+            return d === "none" || d.startsWith("none (");
+         }).length;
+      }
+      return attendanceRecords.filter((r: any) => r.disabilityStatus === type).length;
+   };
+
+   const handleSave = async () => {
+      try {
+         await updateNode.mutateAsync({
+            id: activity.id,
+            actualValue: actualValue,
+            projectId: activity.projectId
+         });
+      } catch (err) {
+         console.error("Failed to save results", err);
+      }
+   };
+
+   const saveDisaggregations = useSaveDisaggregations();
+
+   const buildDisaggregationPayload = (values: Record<string, number>) => {
+      const data: Array<{ type: string; category: string; value: number }> = [];
+      data.push({ type: "GENDER", category: "Male", value: values["gender-male"] || 0 });
+      data.push({ type: "GENDER", category: "Female", value: values["gender-female"] || 0 });
+      data.push({ type: "AGE", category: "Under 30", value: values["age-under30"] || 0 });
+      data.push({ type: "AGE", category: "30 and Above", value: values["age-above30"] || 0 });
+      disabilityTypes.forEach(type => {
+         const category = type === "None (No disability)" ? "None" : type;
+         data.push({ type: "DISABILITY", category, value: values[`disability-${type.toLowerCase()}`] || 0 });
+      });
+      Object.keys(values).filter(k => k.startsWith("org-")).forEach(key => {
+         data.push({ type: "ORGANIZATION", category: key.replace("org-", ""), value: values[key] || 0 });
+      });
+      return data;
+   };
+
+   const persistDisaggregations = async (values: Record<string, number>) => {
+      await saveDisaggregations.mutateAsync({
+         nodeId: activity.id,
+         disaggregations: buildDisaggregationPayload(values),
+      });
+   };
+
+   const handleUpdateDisaggregations = async () => {
+      try {
+         await persistDisaggregations(disaggregationValues);
+      } catch (err) {
+         console.error("Failed to save disaggregations", err);
+      }
+   };
 
    const handlePullAttendance = (category: 'gender' | 'age' | 'disability' | 'org') => {
       const newValues = { ...disaggregationValues };
@@ -1556,52 +1612,6 @@ function ResultsSection({ activity, project, attendanceRecords }: { activity: an
    };
 
    const variance = actualValue - (activity.targetValue || 0);
-
-   const handleSave = async () => {
-      try {
-         await updateNode.mutateAsync({
-            id: activity.id,
-            actualValue: actualValue,
-            projectId: activity.projectId
-         });
-      } catch (err) {
-         console.error("Failed to save results", err);
-      }
-   };
-
-   const saveDisaggregations = useSaveDisaggregations();
-
-   const handleUpdateDisaggregations = async () => {
-      const data: any[] = [];
-      
-      // Gender
-      data.push({ type: "GENDER", category: "Male", value: disaggregationValues["gender-male"] || 0 });
-      data.push({ type: "GENDER", category: "Female", value: disaggregationValues["gender-female"] || 0 });
-      
-      // Age
-      data.push({ type: "AGE", category: "Under 30", value: disaggregationValues["age-under30"] || 0 });
-      data.push({ type: "AGE", category: "30+", value: disaggregationValues["age-above30"] || 0 });
-      
-      // Disability
-      disabilityTypes.forEach(type => {
-         data.push({ type: "DISABILITY", category: type, value: disaggregationValues[`disability-${type.toLowerCase()}`] || 0 });
-      });
-      
-      // Organization - Save all keys starting with org- (both predefined and custom)
-      Object.keys(disaggregationValues).filter(k => k.startsWith("org-")).forEach(key => {
-         const orgName = key.replace("org-", "");
-         data.push({ type: "ORGANIZATION", category: orgName, value: disaggregationValues[key] || 0 });
-      });
-      
-      try {
-         await saveDisaggregations.mutateAsync({
-            nodeId: activity.id,
-            disaggregations: data
-         });
-      } catch (err) {
-         console.error("Failed to save disaggregations", err);
-      }
-   };
 
    const updateDisaggregation = (key: string, value: number) => {
       setDisaggregationValues(prev => {

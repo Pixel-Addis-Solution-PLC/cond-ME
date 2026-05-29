@@ -15,7 +15,9 @@ import { useProjects } from "../hooks/useProjects";
 import { useLogframeTree } from "../hooks/useLogframe";
 import { cn } from "../lib/utils";
 import { Button } from "../components/ui/button";
+import { useToast } from "../hooks/use-toast";
 import { openPrintReport } from "../lib/printReport";
+import { exportProjectReportExcel } from "../lib/projectReportExport";
 import * as XLSX from "xlsx";
 
 const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
@@ -81,17 +83,20 @@ export default function Reports() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | undefined>(undefined);
   const [projectSearch, setProjectSearch] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportingProjectReport, setExportingProjectReport] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
   const { data: projects } = useProjects();
-  const { data: tree } = useLogframeTree(selectedProjectId);
+  const { data: tree, refetch: refetchTree } = useLogframeTree(selectedProjectId);
   const { data: stats, isLoading } = useAggregateReports(selectedProjectId, selectedNodeId);
+
+  const flattenActivities = (nodes: any[]): any[] =>
+    nodes.flatMap(n => n.type === "ACTIVITY" ? [n, ...flattenActivities(n.children || [])] : flattenActivities(n.children || []));
 
   // Flatten activities from tree
   const activities = useMemo(() => {
     if (!tree) return [];
-    const flatten = (nodes: any[]): any[] =>
-      nodes.flatMap(n => n.type === "ACTIVITY" ? [n, ...flatten(n.children || [])] : flatten(n.children || []));
-    return flatten(tree);
+    return flattenActivities(tree);
   }, [tree]);
 
   const filteredProjects = useMemo(() =>
@@ -100,11 +105,39 @@ export default function Reports() {
       p.code.toLowerCase().includes(projectSearch.toLowerCase())
     ), [projects, projectSearch]);
 
+  const selectedProject = selectedProjectId
+    ? projects?.find((p) => p.id === selectedProjectId)
+    : undefined;
+
   const scopeLabel = selectedNodeId
     ? activities.find(a => a.id === selectedNodeId)?.title || "Activity"
     : selectedProjectId
-    ? projects?.find(p => p.id === selectedProjectId)?.title || "Project"
+    ? selectedProject?.title || "Project"
     : "Global Dashboard";
+
+  const handleExportProjectReport = async () => {
+    if (!selectedProjectId || !selectedProject) return;
+    setExportingProjectReport(true);
+    setExportOpen(false);
+    try {
+      const { data: freshTree } = await refetchTree();
+      const exportActivities = flattenActivities(freshTree ?? tree ?? []);
+      await exportProjectReportExcel(selectedProjectId, selectedProject.title, exportActivities);
+      toast({
+        title: "Report exported",
+        description: `Downloaded Excel with ${activities.length} activit${activities.length === 1 ? "y" : "ies"}.`,
+      });
+    } catch (e) {
+      console.error(e);
+      toast({
+        variant: "destructive",
+        title: "Export failed",
+        description: "Could not build the project report file.",
+      });
+    } finally {
+      setExportingProjectReport(false);
+    }
+  };
 
   const genderData = stats ? Object.entries(stats.gender as Record<string, number>).map(([name, value]) => ({ name, value })) : [];
   const ageData = stats ? Object.entries(stats.age as Record<string, number>).map(([name, value]) => ({ name, value })) : [];
@@ -237,16 +270,33 @@ export default function Reports() {
                 <Button
                   variant="outline"
                   onClick={() => setExportOpen(v => !v)}
+                  disabled={exportingProjectReport}
                   className="rounded-full border-gray-200 text-gray-600 font-bold hover:bg-white shadow-sm gap-2"
                 >
-                  <Download size={15} /> Export <ChevronDown size={13} className={cn("transition-transform", exportOpen && "rotate-180")} />
+                  {exportingProjectReport ? (
+                    <Loader2 size={15} className="animate-spin" />
+                  ) : (
+                    <Download size={15} />
+                  )}
+                  Export <ChevronDown size={13} className={cn("transition-transform", exportOpen && "rotate-180")} />
                 </Button>
-                {exportOpen && stats && (
-                  <div className="absolute right-0 top-full mt-2 w-52 bg-[#2d2d2d] rounded-xl shadow-2xl z-50 py-1.5 overflow-hidden">
+                {exportOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-64 bg-[#2d2d2d] rounded-xl shadow-2xl z-50 py-1.5 overflow-hidden">
                     {[
-                      { icon: TableIcon, label: "Export as CSV", action: () => { exportCSV(stats, scopeLabel); setExportOpen(false); } },
-                      { icon: TableIcon, label: "Export as Excel", action: () => { exportExcel(stats, scopeLabel); setExportOpen(false); } },
-                      { icon: Printer, label: "Print / Save PDF", action: () => { setExportOpen(false); if (stats) openPrintReport(stats, scopeLabel); } },
+                      ...(selectedProjectId && activities.length > 0
+                        ? [{
+                            icon: TableIcon,
+                            label: "Project report (Excel template)",
+                            action: () => { void handleExportProjectReport(); },
+                          }]
+                        : []),
+                      ...(stats
+                        ? [
+                            { icon: TableIcon, label: "Summary CSV", action: () => { exportCSV(stats, scopeLabel); setExportOpen(false); } },
+                            { icon: TableIcon, label: "Summary Excel", action: () => { exportExcel(stats, scopeLabel); setExportOpen(false); } },
+                            { icon: Printer, label: "Print / Save PDF", action: () => { setExportOpen(false); openPrintReport(stats, scopeLabel); } },
+                          ]
+                        : []),
                     ].map(item => (
                       <button
                         key={item.label}
