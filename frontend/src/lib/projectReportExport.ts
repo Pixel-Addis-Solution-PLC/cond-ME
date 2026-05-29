@@ -1,11 +1,12 @@
 import * as XLSX from "xlsx";
 import api from "./api";
 
+type Disaggregation = { type: string; category: string; value: number };
+
 export type AggregateReportStats = {
   gender: Record<string, number>;
   age: Record<string, number>;
   disability?: Record<string, number>;
-  total?: number;
 };
 
 export type ProjectReportActivity = {
@@ -16,6 +17,7 @@ export type ProjectReportActivity = {
   targetValue?: number;
   actualValue?: number;
   metadata?: Record<string, unknown>;
+  disaggregations?: Disaggregation[];
 };
 
 export type ProjectReportRow = {
@@ -47,6 +49,48 @@ function pwdCount(disability?: Record<string, number>): number {
   );
 }
 
+/** Aggregate saved breakdown rows only — same source as the activity Results tab. */
+export function statsFromDisaggregations(
+  disaggregations?: Disaggregation[],
+): AggregateReportStats {
+  const stats: AggregateReportStats = {
+    gender: { Male: 0, Female: 0 },
+    age: { "Under 30": 0, "30 and Above": 0 },
+    disability: { None: 0, Visual: 0, Mental: 0, Physical: 0, Hearing: 0, "Speech/Other": 0 },
+  };
+
+  for (const d of disaggregations ?? []) {
+    const val = num(d.value);
+    const type = d.type?.toUpperCase();
+    const cat = d.category ?? "";
+    const catLower = cat.toLowerCase();
+
+    if (type === "GENDER") {
+      const cu = cat.toUpperCase();
+      if (cu === "MALE" || cu === "M") stats.gender.Male += val;
+      else if (cu === "FEMALE" || cu === "F") stats.gender.Female += val;
+    } else if (type === "AGE") {
+      if (catLower.includes("under") || cat === "<30") stats.age["Under 30"] += val;
+      else if (catLower.includes("above") || cat === ">30" || cat === "30+") stats.age["30 and Above"] += val;
+    } else if (type === "DISABILITY") {
+      const disCat = catLower.startsWith("none") ? "None" : cat;
+      if (disCat in (stats.disability as Record<string, number>)) {
+        (stats.disability as Record<string, number>)[disCat] += val;
+      }
+    }
+  }
+
+  return stats;
+}
+
+async function loadSavedDisaggregations(act: ProjectReportActivity): Promise<Disaggregation[]> {
+  if (act.disaggregations?.length) return act.disaggregations;
+  const { data } = await api.get<{ disaggregations?: Disaggregation[] }>(`/logframe/${act.id}`, {
+    headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
+  });
+  return data.disaggregations ?? [];
+}
+
 export function buildProjectReportRows(
   activities: ProjectReportActivity[],
   statsByActivityId: Map<string, AggregateReportStats>,
@@ -59,11 +103,10 @@ export function buildProjectReportRows(
       target > 0 ? Math.round((actual / target) * 100) : num(act.metadata?.rate);
 
     const stats = statsByActivityId.get(act.id);
-    const male = stats?.gender?.Male ?? stats?.gender?.male ?? 0;
-    const female = stats?.gender?.Female ?? stats?.gender?.female ?? 0;
-    const ageUnder30 = stats?.age?.["Under 30"] ?? stats?.age?.["<30"] ?? 0;
-    const age30Plus =
-      stats?.age?.["30 and Above"] ?? stats?.age?.[">30"] ?? stats?.age?.["30+"] ?? 0;
+    const male = stats?.gender?.Male ?? 0;
+    const female = stats?.gender?.Female ?? 0;
+    const ageUnder30 = stats?.age?.["Under 30"] ?? 0;
+    const age30Plus = stats?.age?.["30 and Above"] ?? 0;
 
     return {
       no: index + 1,
@@ -91,12 +134,10 @@ export function buildProjectReportWorkbook(
   const colCount = 13;
   const aoa: (string | number)[][] = [];
 
-  // Row 2 (Excel): project title across B–M
   const titleRow: (string | number)[] = ["", projectTitle];
   while (titleRow.length < colCount) titleRow.push("");
   aoa.push(titleRow);
 
-  // Row 3–4: two-line header (labels match client template)
   aoa.push([
     "No",
     "Activity Code",
@@ -171,19 +212,14 @@ export function buildProjectReportWorkbook(
 }
 
 export async function exportProjectReportExcel(
-  projectId: string,
+  _projectId: string,
   projectTitle: string,
   activities: ProjectReportActivity[],
 ): Promise<void> {
   const statsEntries = await Promise.all(
     activities.map(async (act) => {
-      try {
-        const stats = await fetchActivityStats(projectId, act.id);
-        return [act.id, stats] as const;
-      } catch (err) {
-        console.error(`Failed to fetch stats for activity ${act.id}:`, err);
-        return [act.id, { gender: {}, age: {}, disability: {} }] as const;
-      }
+      const disaggregations = await loadSavedDisaggregations(act);
+      return [act.id, statsFromDisaggregations(disaggregations)] as const;
     }),
   );
   const statsByActivityId = new Map<string, AggregateReportStats>(statsEntries);
@@ -192,15 +228,4 @@ export async function exportProjectReportExcel(
   const safeName = projectTitle.replace(/[^\w\-]+/g, "_").slice(0, 60);
   const date = new Date().toISOString().split("T")[0];
   XLSX.writeFile(wb, `project_report_${safeName}_${date}.xlsx`);
-}
-
-async function fetchActivityStats(
-  projectId: string,
-  nodeId: string,
-): Promise<AggregateReportStats> {
-  const { data } = await api.get<AggregateReportStats>("/attendance/reports", {
-    params: { projectId, nodeId, _: Date.now() },
-    headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
-  });
-  return data;
 }

@@ -87,15 +87,16 @@ export default function Reports() {
   const exportRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { data: projects } = useProjects();
-  const { data: tree } = useLogframeTree(selectedProjectId);
+  const { data: tree, refetch: refetchTree } = useLogframeTree(selectedProjectId);
   const { data: stats, isLoading } = useAggregateReports(selectedProjectId, selectedNodeId);
+
+  const flattenActivities = (nodes: any[]): any[] =>
+    nodes.flatMap(n => n.type === "ACTIVITY" ? [n, ...flattenActivities(n.children || [])] : flattenActivities(n.children || []));
 
   // Flatten activities from tree
   const activities = useMemo(() => {
     if (!tree) return [];
-    const flatten = (nodes: any[]): any[] =>
-      nodes.flatMap(n => n.type === "ACTIVITY" ? [n, ...flatten(n.children || [])] : flatten(n.children || []));
-    return flatten(tree);
+    return flattenActivities(tree);
   }, [tree]);
 
   const filteredProjects = useMemo(() =>
@@ -119,7 +120,9 @@ export default function Reports() {
     setExportingProjectReport(true);
     setExportOpen(false);
     try {
-      await exportProjectReportExcel(selectedProjectId, selectedProject.title, activities);
+      const { data: freshTree } = await refetchTree();
+      const exportActivities = flattenActivities(freshTree ?? tree ?? []);
+      await exportProjectReportExcel(selectedProjectId, selectedProject.title, exportActivities);
       toast({
         title: "Report exported",
         description: `Downloaded Excel with ${activities.length} activit${activities.length === 1 ? "y" : "ies"}.`,

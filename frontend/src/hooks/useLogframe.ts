@@ -183,7 +183,11 @@ export function useSaveDisaggregations() {
       return data;
     },
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({ queryKey: ["logframe", "node", variables.nodeId] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["logframe", "node", variables.nodeId] }),
+        queryClient.invalidateQueries({ queryKey: ["logframe"] }),
+        queryClient.invalidateQueries({ queryKey: ["aggregate-reports"] }),
+      ]);
     },
   });
 }
