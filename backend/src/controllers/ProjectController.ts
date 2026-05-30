@@ -3,6 +3,7 @@ import { AppDataSource } from "../data-source";
 import { Project } from "../entities/Project";
 import { Indicator } from "../entities/Indicator";
 import { IndicatorResult } from "../entities/IndicatorResult";
+import { LogframeNode, LogframeNodeType } from "../entities/LogframeNode";
 import { z } from "zod";
 
 const projectSchema = z.object({
@@ -34,9 +35,10 @@ export class ProjectController {
   private projectRepository = AppDataSource.getRepository(Project);
   private indicatorRepository = AppDataSource.getRepository(Indicator);
   private resultRepository = AppDataSource.getRepository(IndicatorResult);
+  private nodeRepository = AppDataSource.getRepository(LogframeNode);
 
-  // Calculate real progress: average of (latestActual / target) per indicator
-  private async calcProgress(projectId: string): Promise<number> {
+  /** Progress from indicator results (latest actual / target per indicator). */
+  private async calcIndicatorProgress(projectId: string): Promise<number | null> {
     const indicators = await this.indicatorRepository
       .createQueryBuilder("ind")
       .innerJoin("ind.node", "node")
@@ -46,10 +48,9 @@ export class ProjectController {
       .select(["ind.id", "ind.targetValue"])
       .getMany();
 
-    if (indicators.length === 0) return 0;
+    if (indicators.length === 0) return null;
 
     const ratios = await Promise.all(indicators.map(async (ind) => {
-      // Get the most recent actual value
       const latest = await this.resultRepository
         .createQueryBuilder("r")
         .where("r.indicatorId = :id", { id: ind.id })
@@ -63,6 +64,33 @@ export class ProjectController {
 
     const avg = ratios.reduce((sum, r) => sum + r, 0) / ratios.length;
     return Math.round(avg * 100);
+  }
+
+  /** Progress from logframe activities (actual / target per activity). */
+  private async calcActivityProgress(projectId: string): Promise<number> {
+    const activities = await this.nodeRepository.find({
+      where: { projectId, type: LogframeNodeType.ACTIVITY },
+      select: ["targetValue", "actualValue"],
+    });
+
+    const withTarget = activities.filter(
+      (a) => a.targetValue != null && Number(a.targetValue) > 0,
+    );
+
+    if (withTarget.length === 0) return 0;
+
+    const ratios = withTarget.map((a) =>
+      Math.min(1, Number(a.actualValue ?? 0) / Number(a.targetValue)),
+    );
+
+    const avg = ratios.reduce((sum, r) => sum + r, 0) / ratios.length;
+    return Math.round(avg * 100);
+  }
+
+  private async calcProgress(projectId: string): Promise<number> {
+    const fromIndicators = await this.calcIndicatorProgress(projectId);
+    if (fromIndicators !== null) return fromIndicators;
+    return this.calcActivityProgress(projectId);
   }
 
   async getAll(req: Request, res: Response) {

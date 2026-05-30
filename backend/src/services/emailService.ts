@@ -122,7 +122,7 @@ function buildEmailHtml(opts: DeadlineEmailOptions): string {
           <!-- CTA -->
           <tr>
             <td style="padding:0 40px 32px;" align="center">
-              <a href="https://eportal.cond-net.org"
+              <a href="https://emportal.cond-net.org"
                 style="display:inline-block;background:#2563eb;color:#ffffff;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:14px 36px;border-radius:8px;text-decoration:none;box-shadow:0 4px 12px rgba(37,99,235,0.3);">
                 Open Portal →
               </a>
