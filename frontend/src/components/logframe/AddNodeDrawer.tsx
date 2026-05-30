@@ -451,12 +451,9 @@ export default function AddNodeDrawer({
                     <SelectValue placeholder="Search..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {(project?.metadata?.responsibles || []).length > 0
-                      ? (project!.metadata!.responsibles as string[]).map((r: string) => (
-                          <SelectItem key={r} value={r}>{r}</SelectItem>
-                        ))
-                      : users?.map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)
-                    }
+                    {(users || []).map((u) => (
+                      <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </section>
