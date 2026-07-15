@@ -45,6 +45,7 @@ export interface Project {
   sectors?: string[];
   implementingPartners?: string[];
   indicatorCount?: number;
+  activityCount?: number;
   progress?: number;
   metadata?: Record<string, any>;
   createdAt: string;

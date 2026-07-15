@@ -114,12 +114,22 @@ export default function ActivityDetail() {
 
   const handleStatusChange = (newStatus: string) => {
     if (!activity) return;
+    // Auto-compute implementation rate based on status
+    let rate = activity.metadata?.rate || 0;
+    if (newStatus === "Completed") {
+      rate = 100;
+    } else if (newStatus === "Not Started") {
+      rate = 0;
+    } else if ((activity.targetValue || 0) > 0) {
+      rate = Math.min(100, Math.round(((activity.actualValue || 0) / activity.targetValue!) * 100));
+    }
     updateNode.mutate({
       id: activity.id,
       projectId: id!,
       metadata: {
         ...activity.metadata,
-        status: newStatus
+        status: newStatus,
+        rate
       }
     });
   };
@@ -210,7 +220,11 @@ export default function ActivityDetail() {
   }
 
   const isFavorite = activity.metadata?.isFavorite;
-  const progress = activity.metadata?.rate || 0;
+  const progress = activity.metadata?.rate ?? (
+    (activity.targetValue || 0) > 0
+      ? Math.min(100, Math.round(((activity.actualValue || 0) / activity.targetValue!) * 100))
+      : 0
+  );
   const status = activity.metadata?.status || "NOT STARTED";
 
   const months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
