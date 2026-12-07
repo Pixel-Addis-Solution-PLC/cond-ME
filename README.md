@@ -1,6 +1,6 @@
-# Logalto
+# Cond-M&E
 
-Logalto helps project teams plan their work, collect results, and see whether a project is on track. It is built for organizations that manage several projects at once and need one place for plans, numbers, forms, and files.
+Cond-M&E helps project teams plan their work, collect results, and see whether a project is on track. It is built for organizations that manage several projects at once and need one place for plans, numbers, forms, and files.
 
 ## What you can do
 
