@@ -3,6 +3,9 @@ import { AppDataSource } from "../data-source";
 import { LogframeNode, LogframeNodeType, MeasuringUnit } from "../entities/LogframeNode";
 import { ActivityDisaggregation } from "../entities/ActivityDisaggregation";
 import { Indicator, IndicatorDataType, IndicatorDirection } from "../entities/Indicator";
+import { Project } from "../entities/Project";
+import { User } from "../entities/User";
+import { sendActivityCompletedEmail, sendActivityAssignedEmail } from "../services/emailService";
 import { z } from "zod";
 import { IsNull } from "typeorm";
 import { Readable } from "stream";
@@ -81,8 +84,16 @@ export class LogframeController {
   async create(req: Request, res: Response) {
     try {
       const validatedData = nodeSchema.parse(req.body);
-      const node = this.nodeRepository.create(validatedData as any);
+      const node = Object.assign(new LogframeNode(), validatedData);
       const result = await this.nodeRepository.save(node);
+
+      // Send assignment notification for new activities with responsibles
+      if (result.type === LogframeNodeType.ACTIVITY) {
+        this.sendAssignmentNotification(result).catch((err: unknown) =>
+          console.error("[Notifications] Failed to send assignment email:", err)
+        );
+      }
+
       return res.status(201).json(result);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -442,6 +453,10 @@ export class LogframeController {
       if (data.targetValue !== undefined) node.targetValue = data.targetValue;
       if (data.actualValue !== undefined) node.actualValue = data.actualValue;
       
+      // Detect status change to "Completed" and capture old status before merge
+      const oldStatus = node.metadata?.status;
+      const newStatus = data.metadata?.status;
+
       // Merge or overwrite metadata
       if (data.metadata !== undefined) {
         let currentMetadata = node.metadata || {};
@@ -459,10 +474,181 @@ export class LogframeController {
       }
 
       const result = await this.nodeRepository.save(node);
+
+      // Fire-and-forget completion notification
+      if (newStatus === "Completed" && oldStatus !== "Completed") {
+        this.sendCompletionNotification(result).catch(err =>
+          console.error("[Notifications] Failed to send completion email:", err)
+        );
+      }
+
       return res.json(result);
     } catch (error) {
       console.error("Error updating logframe node:", error);
       return res.status(500).json({ message: "Internal server error" });
+    }
+  }
+
+  private async sendCompletionNotification(node: LogframeNode): Promise<void> {
+    // Collect responsible persons
+    const responsibles: string[] = [];
+    if (Array.isArray(node.metadata?.responsibles)) {
+      for (const r of node.metadata.responsibles) {
+        if (typeof r === "string" && r.trim()) responsibles.push(r.trim());
+      }
+    }
+    if (typeof node.metadata?.responsible === "string" && node.metadata.responsible.trim()) {
+      responsibles.push(node.metadata.responsible.trim());
+    }
+
+    if (responsibles.length === 0) {
+      console.log(`[Notifications] Activity "${node.title}" completed but has no responsibles — skipping email`);
+      return;
+    }
+
+    // Resolve names → emails
+    const userRepo = AppDataSource.getRepository(User);
+    const allUsers = await userRepo.find({ where: { isActive: true } });
+
+    const recipients: { email: string; name: string }[] = [];
+    const seen = new Set<string>();
+
+    for (const responsible of responsibles) {
+      let email: string | undefined;
+      let name = responsible;
+
+      if (responsible.includes("@")) {
+        email = responsible;
+        const user = allUsers.find(u => u.email.toLowerCase() === responsible.toLowerCase());
+        if (user) name = user.name;
+      } else {
+        const user = allUsers.find(u => u.name.toLowerCase() === responsible.toLowerCase());
+        if (user) {
+          email = user.email;
+          name = user.name;
+        }
+      }
+
+      if (email && !seen.has(email)) {
+        seen.add(email);
+        recipients.push({ email, name });
+      }
+    }
+
+    if (recipients.length === 0) {
+      console.log(`[Notifications] Could not resolve emails for activity "${node.title}" responsibles`);
+      return;
+    }
+
+    // Get project info
+    let projectTitle = "Unknown Project";
+    let projectLabel = "";
+    const project = await AppDataSource.getRepository(Project).findOneBy({ id: node.projectId });
+    if (project) {
+      projectTitle = project.title;
+      projectLabel = project.code || "";
+    }
+
+    const completedDate = new Date().toISOString().slice(0, 10);
+
+    for (const recipient of recipients) {
+      try {
+        await sendActivityCompletedEmail({
+          to: recipient.email,
+          recipientName: recipient.name,
+          activityTitle: node.title,
+          activityCode: node.code || "",
+          projectLabel,
+          projectTitle,
+          completedDate,
+          actualValue: node.actualValue ? Number(node.actualValue) : undefined,
+          targetValue: node.targetValue ? Number(node.targetValue) : undefined,
+        });
+        console.log(`[Notifications] ✅ Sent completion email for "${node.title}" → ${recipient.email}`);
+      } catch (emailErr) {
+        console.error(`[Notifications] ❌ Failed to send completion email to ${recipient.email}:`, emailErr);
+      }
+    }
+  }
+
+  private async sendAssignmentNotification(node: LogframeNode): Promise<void> {
+    // Collect responsible persons from metadata
+    const responsibles: string[] = [];
+    if (Array.isArray(node.metadata?.responsibles)) {
+      for (const r of node.metadata.responsibles) {
+        if (typeof r === "string" && r.trim()) responsibles.push(r.trim());
+      }
+    }
+    if (typeof node.metadata?.responsible === "string" && node.metadata.responsible.trim()) {
+      responsibles.push(node.metadata.responsible.trim());
+    }
+
+    if (responsibles.length === 0) {
+      return; // No responsibles assigned — nothing to notify
+    }
+
+    // Resolve names → emails
+    const userRepo = AppDataSource.getRepository(User);
+    const allUsers = await userRepo.find({ where: { isActive: true } });
+
+    const recipients: { email: string; name: string }[] = [];
+    const seen = new Set<string>();
+
+    for (const responsible of responsibles) {
+      let email: string | undefined;
+      let name = responsible;
+
+      if (responsible.includes("@")) {
+        email = responsible;
+        const user = allUsers.find(u => u.email.toLowerCase() === responsible.toLowerCase());
+        if (user) name = user.name;
+      } else {
+        const user = allUsers.find(u => u.name.toLowerCase() === responsible.toLowerCase());
+        if (user) {
+          email = user.email;
+          name = user.name;
+        }
+      }
+
+      if (email && !seen.has(email)) {
+        seen.add(email);
+        recipients.push({ email, name });
+      }
+    }
+
+    if (recipients.length === 0) {
+      console.log(`[Notifications] Could not resolve emails for activity "${node.title}" responsibles`);
+      return;
+    }
+
+    // Get project info
+    let projectTitle = "Unknown Project";
+    let projectLabel = "";
+    const project = await AppDataSource.getRepository(Project).findOneBy({ id: node.projectId });
+    if (project) {
+      projectTitle = project.title;
+      projectLabel = project.code || "";
+    }
+
+    for (const recipient of recipients) {
+      try {
+        await sendActivityAssignedEmail({
+          to: recipient.email,
+          recipientName: recipient.name,
+          activityTitle: node.title,
+          activityCode: node.code || "",
+          projectLabel,
+          projectTitle,
+          startDate: node.metadata?.startDate || node.metadata?.plannedTimeline?.[0]?.startDate,
+          endDate: node.metadata?.endDate || node.metadata?.plannedTimeline?.[0]?.endDate,
+          status: node.metadata?.status || "Not Started",
+          targetValue: node.targetValue ? Number(node.targetValue) : undefined,
+          unit: node.unit || undefined,
+        });
+        console.log(`[Notifications] ✅ Sent assignment email for "${node.title}" → ${recipient.email}`);
+      } catch (emailErr: unknown) {
+        console.error(`[Notifications] ❌ Failed to send assignment email to ${recipient.email}:`, emailErr);
+      }
     }
   }
 

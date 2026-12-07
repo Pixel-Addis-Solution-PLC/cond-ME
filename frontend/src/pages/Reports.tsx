@@ -122,6 +122,7 @@ export default function Reports() {
     try {
       const { data: freshTree } = await refetchTree();
       const exportActivities = flattenActivities(freshTree ?? tree ?? []);
+<<<<<<< Updated upstream
       if (exportActivities.length === 0) {
         throw new Error("No activities found for this project.");
       }
@@ -129,6 +130,12 @@ export default function Reports() {
       toast({
         title: "Report exported",
         description: `Downloaded Excel with ${exportActivities.length} activit${exportActivities.length === 1 ? "y" : "ies"}.`,
+=======
+      await exportProjectReportExcel(selectedProjectId, selectedProject.title, exportActivities);
+      toast({
+        title: "Report exported",
+        description: `Downloaded Excel with ${activities.length} activit${activities.length === 1 ? "y" : "ies"}.`,
+>>>>>>> Stashed changes
       });
     } catch (e) {
       console.error(e);

@@ -125,29 +125,29 @@ export default function Dashboard() {
   const firstName = user?.name?.split(' ')[0] || "User";
 
   // Chart Data Preparation
-  const genderData = aggregateData ? [
-    { name: 'Male', value: aggregateData.gender.Male },
-    { name: 'Female', value: aggregateData.gender.Female }
+  const genderData = aggregateData?.gender ? [
+    { name: 'Male', value: aggregateData.gender.Male ?? 0 },
+    { name: 'Female', value: aggregateData.gender.Female ?? 0 }
   ] : [];
 
-  const ageData = aggregateData ? [
-    { name: 'Under 30', value: aggregateData.age["Under 30"] },
-    { name: '30 and Above', value: aggregateData.age["30 and Above"] }
+  const ageData = aggregateData?.age ? [
+    { name: 'Under 30', value: aggregateData.age["Under 30"] ?? 0 },
+    { name: '30 and Above', value: aggregateData.age["30 and Above"] ?? 0 }
   ] : [];
 
-  const disabilityData = aggregateData ? Object.entries(aggregateData.disability)
-    .filter(([_, val]) => val > 0)
-    .map(([name, value]) => ({ name, value })) : [];
+  const disabilityData = aggregateData?.disability ? Object.entries(aggregateData.disability)
+    .filter(([_, val]) => (val as number) > 0)
+    .map(([name, value]) => ({ name, value: value as number })) : [];
 
-  const orgData = aggregateData ? Object.entries(aggregateData.organization)
+  const orgData = aggregateData?.organization ? Object.entries(aggregateData.organization)
     .sort((a: any, b: any) => b[1] - a[1])
     .slice(0, 5)
-    .map(([name, value]) => ({ name, value })) : [];
+    .map(([name, value]) => ({ name, value: value as number })) : [];
 
-  const typeData = aggregateData ? Object.entries(aggregateData.activityType)
+  const typeData = aggregateData?.activityType ? Object.entries(aggregateData.activityType)
     .sort((a: any, b: any) => b[1] - a[1])
     .slice(0, 5)
-    .map(([name, value]) => ({ name, value })) : [];
+    .map(([name, value]) => ({ name, value: value as number })) : [];
 
   const COLORS = ['#0ea5e9', '#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#f59e0b'];
 

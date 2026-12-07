@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+<<<<<<< Updated upstream
 
 type Disaggregation = { type: string; category: string; value: number };
 
@@ -12,6 +13,12 @@ export const DISABILITY_EXPORT_COLUMNS = [
   { key: "None", label: "None" },
 ] as const;
 
+=======
+import api from "./api";
+
+type Disaggregation = { type: string; category: string; value: number };
+
+>>>>>>> Stashed changes
 export type AggregateReportStats = {
   gender: Record<string, number>;
   age: Record<string, number>;
@@ -42,12 +49,16 @@ export type ProjectReportRow = {
   female: number;
   ageUnder30: number;
   age30Plus: number;
+<<<<<<< Updated upstream
   disabilityVisual: number;
   disabilityMental: number;
   disabilityPhysical: number;
   disabilityHearing: number;
   disabilitySpeechOther: number;
   disabilityNone: number;
+=======
+  pwd: number;
+>>>>>>> Stashed changes
 };
 
 function num(v: unknown): number {
@@ -55,6 +66,7 @@ function num(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+<<<<<<< Updated upstream
 function normalizeDisabilityKey(cat: string): string | null {
   const cl = cat.trim().toLowerCase();
   if (cl.startsWith("none")) return "None";
@@ -64,6 +76,14 @@ function normalizeDisabilityKey(cat: string): string | null {
   if (cl === "hearing") return "Hearing";
   if (cl === "speech/other" || cl.startsWith("speech")) return "Speech/Other";
   return null;
+=======
+function pwdCount(disability?: Record<string, number>): number {
+  if (!disability) return 0;
+  return Object.entries(disability).reduce(
+    (sum, [name, value]) => (name === "None" ? sum : sum + num(value)),
+    0,
+  );
+>>>>>>> Stashed changes
 }
 
 /** Aggregate saved breakdown rows only — same source as the activity Results tab. */
@@ -90,8 +110,13 @@ export function statsFromDisaggregations(
       if (catLower.includes("under") || cat === "<30") stats.age["Under 30"] += val;
       else if (catLower.includes("above") || cat === ">30" || cat === "30+") stats.age["30 and Above"] += val;
     } else if (type === "DISABILITY") {
+<<<<<<< Updated upstream
       const disCat = normalizeDisabilityKey(cat);
       if (disCat && disCat in (stats.disability as Record<string, number>)) {
+=======
+      const disCat = catLower.startsWith("none") ? "None" : cat;
+      if (disCat in (stats.disability as Record<string, number>)) {
+>>>>>>> Stashed changes
         (stats.disability as Record<string, number>)[disCat] += val;
       }
     }
@@ -100,6 +125,7 @@ export function statsFromDisaggregations(
   return stats;
 }
 
+<<<<<<< Updated upstream
 function disabilityValues(stats?: AggregateReportStats) {
   const d = stats?.disability ?? {};
   return {
@@ -110,6 +136,14 @@ function disabilityValues(stats?: AggregateReportStats) {
     disabilitySpeechOther: num(d["Speech/Other"]),
     disabilityNone: num(d.None),
   };
+=======
+async function loadSavedDisaggregations(act: ProjectReportActivity): Promise<Disaggregation[]> {
+  if (act.disaggregations?.length) return act.disaggregations;
+  const { data } = await api.get<{ disaggregations?: Disaggregation[] }>(`/logframe/${act.id}`, {
+    headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
+  });
+  return data.disaggregations ?? [];
+>>>>>>> Stashed changes
 }
 
 export function buildProjectReportRows(
@@ -124,6 +158,13 @@ export function buildProjectReportRows(
       target > 0 ? Math.round((actual / target) * 100) : num(act.metadata?.rate);
 
     const stats = statsByActivityId.get(act.id);
+<<<<<<< Updated upstream
+=======
+    const male = stats?.gender?.Male ?? 0;
+    const female = stats?.gender?.Female ?? 0;
+    const ageUnder30 = stats?.age?.["Under 30"] ?? 0;
+    const age30Plus = stats?.age?.["30 and Above"] ?? 0;
+>>>>>>> Stashed changes
 
     return {
       no: index + 1,
@@ -134,11 +175,19 @@ export function buildProjectReportRows(
       actual,
       variance,
       percentage,
+<<<<<<< Updated upstream
       male: num(stats?.gender?.Male),
       female: num(stats?.gender?.Female),
       ageUnder30: num(stats?.age?.["Under 30"]),
       age30Plus: num(stats?.age?.["30 and Above"]),
       ...disabilityValues(stats),
+=======
+      male: num(male),
+      female: num(female),
+      ageUnder30: num(ageUnder30),
+      age30Plus: num(age30Plus),
+      pwd: pwdCount(stats?.disability),
+>>>>>>> Stashed changes
     };
   });
 }
@@ -148,15 +197,23 @@ export function buildProjectReportWorkbook(
   projectTitle: string,
   rows: ProjectReportRow[],
 ): XLSX.WorkBook {
+<<<<<<< Updated upstream
   const disabilityStartCol = 12;
   const colCount = disabilityStartCol + DISABILITY_EXPORT_COLUMNS.length;
+=======
+  const colCount = 13;
+>>>>>>> Stashed changes
   const aoa: (string | number)[][] = [];
 
   const titleRow: (string | number)[] = ["", projectTitle];
   while (titleRow.length < colCount) titleRow.push("");
   aoa.push(titleRow);
 
+<<<<<<< Updated upstream
   const headerRow1: (string | number)[] = [
+=======
+  aoa.push([
+>>>>>>> Stashed changes
     "No",
     "Activity Code",
     "Activity Descrpition",
@@ -170,6 +227,7 @@ export function buildProjectReportWorkbook(
     "Age",
     "",
     "Disability",
+<<<<<<< Updated upstream
   ];
   while (headerRow1.length < colCount) headerRow1.push("");
   aoa.push(headerRow1);
@@ -180,6 +238,10 @@ export function buildProjectReportWorkbook(
     ...DISABILITY_EXPORT_COLUMNS.map((c) => c.label),
   ];
   aoa.push(headerRow2);
+=======
+  ]);
+  aoa.push(["", "", "", "", "", "", "", "", "M", "F", "<30", ">30", "PWD"]);
+>>>>>>> Stashed changes
 
   for (const r of rows) {
     aoa.push([
@@ -195,12 +257,16 @@ export function buildProjectReportWorkbook(
       r.female,
       r.ageUnder30,
       r.age30Plus,
+<<<<<<< Updated upstream
       r.disabilityVisual,
       r.disabilityMental,
       r.disabilityPhysical,
       r.disabilityHearing,
       r.disabilitySpeechOther,
       r.disabilityNone,
+=======
+      r.pwd,
+>>>>>>> Stashed changes
     ]);
   }
 
@@ -218,7 +284,11 @@ export function buildProjectReportWorkbook(
     { s: { r: 1, c: 7 }, e: { r: 2, c: 7 } },
     { s: { r: 1, c: 8 }, e: { r: 1, c: 9 } },
     { s: { r: 1, c: 10 }, e: { r: 1, c: 11 } },
+<<<<<<< Updated upstream
     { s: { r: 1, c: disabilityStartCol }, e: { r: 1, c: colCount - 1 } },
+=======
+    { s: { r: 1, c: 12 }, e: { r: 2, c: 12 } },
+>>>>>>> Stashed changes
   ];
 
   ws["!cols"] = [
@@ -235,11 +305,14 @@ export function buildProjectReportWorkbook(
     { wch: 6 },
     { wch: 6 },
     { wch: 8 },
+<<<<<<< Updated upstream
     { wch: 8 },
     { wch: 9 },
     { wch: 8 },
     { wch: 12 },
     { wch: 8 },
+=======
+>>>>>>> Stashed changes
   ];
 
   const wb = XLSX.utils.book_new();
@@ -247,6 +320,7 @@ export function buildProjectReportWorkbook(
   return wb;
 }
 
+<<<<<<< Updated upstream
 /** Build Excel from activities already loaded with saved disaggregations (one tree fetch). */
 export function exportProjectReportExcel(
   projectTitle: string,
@@ -255,6 +329,20 @@ export function exportProjectReportExcel(
   const statsByActivityId = new Map<string, AggregateReportStats>(
     activities.map((act) => [act.id, statsFromDisaggregations(act.disaggregations)] as const),
   );
+=======
+export async function exportProjectReportExcel(
+  _projectId: string,
+  projectTitle: string,
+  activities: ProjectReportActivity[],
+): Promise<void> {
+  const statsEntries = await Promise.all(
+    activities.map(async (act) => {
+      const disaggregations = await loadSavedDisaggregations(act);
+      return [act.id, statsFromDisaggregations(disaggregations)] as const;
+    }),
+  );
+  const statsByActivityId = new Map<string, AggregateReportStats>(statsEntries);
+>>>>>>> Stashed changes
   const rows = buildProjectReportRows(activities, statsByActivityId);
   const wb = buildProjectReportWorkbook(projectTitle, rows);
   const safeName = projectTitle.replace(/[^\w\-]+/g, "_").slice(0, 60);

@@ -7,6 +7,12 @@ const PORT = process.env.PORT || 3000;
 AppDataSource.initialize()
   .then(() => {
     console.log("Data Source has been initialized!");
+
+    // Start the activity deadline email notification scheduler
+    startNotificationScheduler().catch((err) => {
+      console.error("[Notifications] Scheduler failed to start:", err);
+    });
+
     app.listen(PORT, () => {
       console.log(`Server is running on http://localhost:${PORT}`);
     });
