@@ -31,3 +31,14 @@ npm run dev
 ```
 
 Open the address the frontend prints in the terminal. Edit the copied env files if your database or API address is different.
+
+## Licence
+
+This project is distributed under the **MIT License** — see the [LICENSE](./LICENSE) file.
+
+This licence was added during the project closure so that the platform can be reused and adapted by other organisations, particularly to build comparable monitoring and evaluation tools in other electoral contexts.
+
+## Credits
+
+- **Led by:** Consortium for Networking and Development (COND)
+- **Supported by:** AfricTivistes — Election Civic Tech Fund
